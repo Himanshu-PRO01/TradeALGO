@@ -1,0 +1,75 @@
+name: Temporary cleanup deletions
+on:
+  push:
+    branches: ["fix/professional-cleanup"]
+    paths: [".github/workflows/cleanup-deletions.yml"]
+permissions:
+  contents: write
+jobs:
+  cleanup:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: fix/professional-cleanup
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Delete remaining cleanup files
+        run: |
+          test "$(find graphify-out -type f | wc -l)" -eq 126
+          rm -rf graphify-out
+          rm paper_trades.db
+          rm .github/workflows/cleanup-deletions.yml
+          while read -r f; do rm "$f"; done <<'EOF'
+          pages/1_Position_size.py
+          pages/2_Journal_and_report.py
+          pages/3_Practice_room.py
+          pages/4_Option_breakeven_and_ruin.py
+          pages/5_Backtest.py
+          pages/6_Reality_check.py
+          pages/7_Test_lab.py
+          pages/8_Feedback.py
+          pages/8_Market_research_agent.py
+          pages/13_Auto_Tester.py
+          pages/14_Upstox_Sandbox.py
+          pages/15_Strategy_Scanner.py
+          pages/16_Paper_Trading.py
+          pages/17_Sandbox_Rehearsal.py
+          pages/18_How_TradeALGO_Works.py
+          pages/19_How_to_Build_a_Strategy.py
+          pages/20_Signal_Alerts.py
+          pages/21_AI_Strategy_Agent.py
+          pages/22_Profile.py
+          pages/23_Live_Markets.py
+          pages/24_OpenAlgo_Execution.py
+          pages/25_Dynamic_Options.py
+          pages/26_Tick_Engine.py
+          pages/27_Agent_Simulation_Lab.py
+          pages/28_Swarm_Simulation_Lab.py
+          EOF
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install flake8 pytest
+          if [ -f requirements.txt ]; then pip install -r requirements.txt; fi
+      - name: Lint with flake8
+        run: flake8 . --count --select=E9,F63,F7,F82 --show-source --statistics
+      - name: Test with pytest
+        run: pytest
+      - name: Commit deletions only
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -u
+          git diff --cached --name-status
+          if git diff --cached --name-status | grep -qv '^D'; then
+            echo "Refusing: staged changes are not deletions only"; exit 1
+          fi
+          COUNT=$(git diff --cached --name-only | wc -l)
+          echo "Staged deletions: $COUNT"
+          if [ "$COUNT" -ne 153 ]; then
+            echo "Refusing: expected 153 deletions, got $COUNT"; exit 1
+          fi
+          git commit -m "Professional cleanup: complete deletions (182/182)"
+          git push origin HEAD:fix/professional-cleanup
