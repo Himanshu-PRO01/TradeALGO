@@ -916,15 +916,63 @@ header[data-testid="stHeader"], [data-testid="stToolbar"] {
 # 1. Top bar: real status only, no invented market values or fake search.
 # ---------------------------------------------------------------------------
 token = market_data_token()
-feed_label = "Market feed configured" if token else "Market feed not configured"
 
-st.markdown(f"""
+
+def _feed_state(feed_token, hub_status=None):
+    """Single source of truth for every market-feed status string on this page.
+
+    Derived once from the token + hub connection state, so the topbar, desk
+    status, workflow and body copy can never disagree (e.g. "configured" in
+    the header while the body says "not configured" during CONNECTING).
+    """
+    hub_status = hub_status or {}
+    if not feed_token:
+        return {
+            "label": "Market feed not configured",
+            "hud": "NOT CONFIGURED",
+            "status_text": "Not configured",
+            "no_price_message": "Market feed is not configured, so there are no live prices to show.",
+            "chart_message": "No live chart to show yet — the market feed is not configured, and we will not draw a fake one.",
+            "detail": "Feed token not configured",
+        }
+    if hub_status.get("connected"):
+        return {
+            "label": "Market feed live",
+            "hud": "LIVE",
+            "status_text": "LIVE",
+            "no_price_message": "Market feed is connected, but no live prices are available yet — the market may be closed.",
+            "chart_message": "No live chart to show yet — the market feed is connected, but no candles are available yet, and we will not draw a fake one.",
+            "detail": "Upstox live market feed",
+        }
+    if hub_status.get("last_error"):
+        return {
+            "label": "Market feed error",
+            "hud": "ERROR",
+            "status_text": "ERROR",
+            "no_price_message": "Market feed is configured but could not connect, so there are no live prices to show.",
+            "chart_message": "No live chart to show yet — the market feed is configured but could not connect, and we will not draw a fake one.",
+            "detail": "Upstox feed configured · connection error",
+        }
+    return {
+        "label": "Market feed connecting",
+        "hud": "CONNECTING",
+        "status_text": "CONNECTING",
+        "no_price_message": "Market feed is configured and connecting, so there are no live prices to show yet.",
+        "chart_message": "No live chart to show yet — the market feed is configured and connecting, and we will not draw a fake one.",
+        "detail": "Upstox feed configured · connecting",
+    }
+
+
+# Topbar and hero are rendered through placeholders filled after the hub
+# status is known, so every status string comes from one _feed_state() call.
+topbar_slot = st.empty()
+topbar_template = """
 <div class="ta-topbar">
   <div class="ta-brand-wrap">
     <div class="ta-brand">📈 Trade<b>ALGO</b></div>
     <span class="ta-live-badge">PAPER ONLY</span>
   </div>
-  <div class="ta-status-note">{feed_label} · Live orders OFF</div>
+  <div class="ta-status-note">{label} · Live orders OFF</div>
   <div class="ta-user">
     <span class="ta-avatar">G</span>
     <div class="ta-user-meta">
@@ -933,7 +981,7 @@ st.markdown(f"""
     </div>
   </div>
 </div>
-""", unsafe_allow_html=True)
+"""
 
 # ---------------------------------------------------------------------------
 # 2. Safety strip (one clear status; wording kept explicit for safety tests)
@@ -954,7 +1002,8 @@ st.markdown("""
 # ---------------------------------------------------------------------------
 # 3. Compact hero: one clear first action, matching sidebar names.
 # ---------------------------------------------------------------------------
-st.markdown(f"""
+hero_slot = st.empty()
+hero_template = """
 <section class="ta-hero">
   <div class="ta-hero-content">
     <div class="ta-kicker"><span class="ta-kicker-dot"></span> MARKET DESK · RESEARCH &amp; PAPER TRADING</div>
@@ -974,7 +1023,7 @@ st.markdown(f"""
       <div class="ta-hud-body">
         <div class="ta-hud-row"><span>EXECUTION MODE</span><b>PAPER ONLY</b></div>
         <div class="ta-hud-row"><span>LIVE ORDERS</span><b class="green">OFF</b></div>
-        <div class="ta-hud-row"><span>MARKET FEED</span><b class="blue">{"CONFIGURED" if token else "NOT CONFIGURED"}</b></div>
+        <div class="ta-hud-row"><span>MARKET FEED</span><b class="blue">{hud}</b></div>
       </div>
       <div class="ta-hud-mantra">
         <div class="ta-mantra-text">DISCIPLINE BEATS EMOTION</div>
@@ -982,7 +1031,7 @@ st.markdown(f"""
     </div>
   </div>
 </section>
-""", unsafe_allow_html=True)
+"""
 
 # ---------------------------------------------------------------------------
 # 4. Market controls & live hub data (only when a feed token exists)
@@ -1003,15 +1052,14 @@ if token:
 latest = None
 bars = pd.DataFrame()
 analysis = pd.DataFrame()
-status_text = "Not configured"
+hub_status = {}
 if token:
     instrument_key = INSTRUMENTS[market_label]
     hub = get_market_hub(token)
     hub.start([instrument_key])
-    status = hub.status()
+    hub_status = hub.status()
     latest = hub.latest(instrument_key)
     bars = hub.snapshot(instrument_key, max_bars=window, interval_minutes=timeframe, latest_session_only=True)
-    status_text = "LIVE" if status.get("connected") else ("CONNECTING" if not status.get("last_error") else "ERROR")
 
     if latest and not bars.empty:
         def _wma(series, period):
@@ -1029,6 +1077,11 @@ if token:
         loc = (((2 * analysis["close"]) - analysis["high"] - analysis["low"]) / rng).clip(-1, 1).fillna(0)
         analysis["Order-flow delta"] = analysis["volume"].fillna(0) * loc
         analysis["Cumulative delta"] = analysis["Order-flow delta"].cumsum()
+
+feed = _feed_state(token, hub_status)
+status_text = feed["status_text"]
+topbar_slot.markdown(topbar_template.format(label=feed["label"]), unsafe_allow_html=True)
+hero_slot.markdown(hero_template.format(hud=feed["hud"]), unsafe_allow_html=True)
 
 price = float(latest["price"]) if latest else None
 change = (price - float(bars["close"].iloc[-2])) if price is not None and len(bars) >= 2 else None
@@ -1071,8 +1124,8 @@ else:
     with st.container(border=True):
         st.markdown("#### Start here — no live feed needed")
         st.caption(
-            "Market feed is not configured, so there are no live prices to show. "
-            "Everything below works right now with sample and historical data."
+            feed["no_price_message"]
+            + " Everything below works right now with sample and historical data."
         )
         step_cols = st.columns(3)
         steps = [
@@ -1105,9 +1158,9 @@ with col_left:
             ui.show_chart(charts.candlestick(analysis if not analysis.empty else bars,
                                             height=260, max_bars=window, volume=False,
                                             interval_minutes=timeframe))
-            st.caption("Candles from the configured market feed, rescaled to the visible range.")
+            st.caption("Candles from the market feed, rescaled to the visible range.")
         else:
-            st.info("No live chart to show yet — the market feed is not configured, and we will not draw a fake one.")
+            st.info(feed["chart_message"])
             ui.page_link("pages/05_Backtest.py", label="📊 Run a sample Backtest instead", use_container_width=False)
 
     st.markdown(f"""
@@ -1201,7 +1254,7 @@ with col_right:
         <div class="ta-row">
           <div class="ta-row-left">
             <span>{market_label}</span>
-            <small>{"Upstox live market feed" if token else "Feed token not configured"}</small>
+            <small>{feed["detail"]}</small>
           </div>
           <span class="ta-badge-state {'connected' if status_text == 'LIVE' else 'safe'}">● {status_text}</span>
         </div>
