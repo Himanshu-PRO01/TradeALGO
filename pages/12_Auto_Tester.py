@@ -9,7 +9,7 @@ from algobot.config import ConfigError, load_config, validate_config
 from algobot.lab import run_lab
 from algobot.worlds import REGIMES
 
-ui.setup("Auto Tester", "🤖")
+ui.setup("Auto Tester", "⚙️")
 ui.header(
     "Auto Tester",
     "Automatically generate and stress-test deterministic strategy variants. "

@@ -19,7 +19,7 @@ from algobot.upstox_sandbox import (
 
 SIDE_KEY = "upstox_sandbox_side"
 
-ui.setup("Upstox Sandbox", "🧪")
+ui.setup("Upstox Sandbox", "🏦")
 ui.header(
     "Upstox Sandbox",
     "Connect the private sandbox token, test the order lifecycle, and keep live trading completely separate.",

@@ -6,7 +6,7 @@ from algobot import ui
 from algobot.market_agent import fetch_news, fetch_yfinance, fetch_openalgo, merge_sources
 from algobot.market_agent_v2 import run_v2, source_check, fetch_upstox, fetch_nse_history
 
-ui.setup("Market Research Agent","🧠")
+ui.setup("Market Research Agent","🔎")
 ui.header("Market Research Agent","Multi-source → parameter search → walk-forward → reality check. Research only; no orders.","research:Agent")
 with st.expander("What the agent does",expanded=True):
     st.markdown("v2 validates available price sources, searches transparent strategy parameters, selects only inside training windows, tests the next unseen window, and reality-checks the strongest candidates. News is context only.")

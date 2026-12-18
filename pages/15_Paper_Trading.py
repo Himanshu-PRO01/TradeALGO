@@ -27,7 +27,7 @@ with kill_switch_scope() as switch:
 
     st.subheader("Kill switch")
     st.caption(
-        "This is the same shared switch that will gate Live Trading once your brother turns that on. "
+        "This is the same shared switch that will gate Live Trading once live trading is deliberately enabled. "
         "Proving it stops NEW paper entries correctly here, before it is ever load-bearing for real money."
     )
     if ks_status["halted"]:

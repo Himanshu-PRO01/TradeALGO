@@ -14,7 +14,7 @@ from algobot.dynamic_options import (
     validate_option_chain,
 )
 
-ui.setup("Dynamic Options", "🎯")
+ui.setup("Dynamic Options", "🎛️")
 ui.header(
     "Dynamic CE / PE Strategy",
     "Select a real CE/PE contract from an option-chain file and optionally roll the strike as the underlying moves.",

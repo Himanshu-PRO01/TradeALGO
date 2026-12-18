@@ -8,8 +8,8 @@ from algobot.appstate import is_hosted
 from algobot.feedback import AREAS, KINDS, PRIORITIES, FeedbackError, FeedbackStore
 
 ui.setup("Feedback", "💬")
-ui.header("Feedback", "You know trading better than the developer does. Tell him what is wrong, confusing or missing, in "
-          "trading words. Then send him the text or the file.", mode="journal:Your suggestions")
+ui.header("Feedback", "You know trading best. Tell us what is wrong, confusing or missing, in "
+          "trading words, then save it here.", mode="journal:Your suggestions")
 
 if "feedback_store" not in st.session_state:
     st.session_state["feedback_store"] = FeedbackStore(None if is_hosted() else os.environ.get("ALGOBOT_FEEDBACK", "feedback.csv"))
@@ -43,7 +43,7 @@ with right:
         for item in reversed(store.items[-6:]):
             st.markdown(f"**[{item.priority}] {item.area}**: {item.kind}")
             st.caption(item.message)
-        st.markdown("##### Send them to the developer")
+        st.markdown("##### Share your suggestions")
         st.text_area("Copy this into WhatsApp", store.to_text(), height=180, key="fb_share")
         st.download_button("Download as a file (CSV)", store.to_csv(), "algobot_feedback.csv", "text/csv", key="fb_download")
         if not is_hosted():

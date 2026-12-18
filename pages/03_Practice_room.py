@@ -3,7 +3,7 @@
 Now has three modes:
   1. Fake (synthetic)  — generated price path, fully offline
   2. Real market (historical replay) — past bars replayed bar-by-bar
-  3. ★ LIVE (real-time) ★  — streams the current index, lets your brother place
+  3. ★ LIVE (real-time) ★  — streams the current index, lets you place
      REAL Upstox Sandbox orders (fake money, real API), and shows an AI
      suggestion panel that analyses live conditions.
 
