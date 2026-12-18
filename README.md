@@ -1,5 +1,7 @@
 # TradeALGO
 
+[![Python package](https://github.com/Himanshu-PRO01/TradeALGO/actions/workflows/python-package.yml/badge.svg)](https://github.com/Himanshu-PRO01/TradeALGO/actions/workflows/python-package.yml)
+
 Indian algo-trading strategy testing and paper-trading platform built with Python and Streamlit.
 
 Live app: https://tradingalgov2.streamlit.app
