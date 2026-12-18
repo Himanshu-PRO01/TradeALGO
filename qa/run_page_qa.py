@@ -21,7 +21,7 @@ def main() -> int:
     real = load_prices()
     data.generate_sample_data = lambda days=60, seed=42, **kw: real.iloc[: int(days) * 75].copy()
 
-    at = AppTest.from_file(os.path.join(ROOT, "pages", "5_Backtest.py"), default_timeout=180)
+    at = AppTest.from_file(os.path.join(ROOT, "pages", "05_Backtest.py"), default_timeout=180)
     at.run()
     at.radio(key="strategy_kind").set_value("Write my own rules (advanced)").run()
     at.text_area(key="rules_text").set_value(yaml.safe_dump(RAW["strategy"]["params"], sort_keys=False)).run()
@@ -47,7 +47,7 @@ def main() -> int:
     print("page net", page_net, "| engine net", round(ref["net_pnl"]))
     ok = abs(page_net - round(ref["net_pnl"])) <= 1 and int(mets["Trades"]) == ref["trades"]
 
-    rc = AppTest.from_file(os.path.join(ROOT, "pages", "6_Reality_check.py"), default_timeout=300)
+    rc = AppTest.from_file(os.path.join(ROOT, "pages", "06_Reality_check.py"), default_timeout=300)
     rc.session_state["last_raw"] = at.session_state["last_raw"]
     rc.session_state["last_prices"] = at.session_state["last_prices"]
     rc.run()

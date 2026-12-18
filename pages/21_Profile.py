@@ -125,9 +125,9 @@ st.markdown('<div class="profile-section">🧭 Your research journey</div>', uns
 
 steps = [
     ("01", "Build", "Create measurable trading rules.", "pages/10_Strategy_Builder.py"),
-    ("02", "AI Research", "Use the AI Strategy Agent to inspect the idea.", "pages/21_AI_Strategy_Agent.py"),
-    ("03", "Backtest", "Replay the strategy against historical prices.", "pages/5_Backtest.py"),
-    ("04", "Reality Check", "Challenge the result before moving forward.", "pages/6_Reality_check.py"),
+    ("02", "AI Research", "Use the AI Strategy Agent to inspect the idea.", "pages/20_AI_Strategy_Agent.py"),
+    ("03", "Backtest", "Replay the strategy against historical prices.", "pages/05_Backtest.py"),
+    ("04", "Reality Check", "Challenge the result before moving forward.", "pages/06_Reality_check.py"),
 ]
 cols = st.columns(4)
 for col, (num, title, desc, path) in zip(cols, steps):

@@ -20,14 +20,14 @@ class Persona:
     preferred_pages: tuple[str, ...]
 
 PERSONAS = (
-    Persona("beginner","learn safely",.35,.80,.75,.35,.20,("5_Backtest.py","6_Reality_check.py","16_Paper_Trading.py")),
-    Persona("risk_manager","avoid loss and rule violations",.15,.95,.45,.20,-.10,("6_Reality_check.py","1_Position_size.py","7_Test_lab.py")),
-    Persona("momentum_trader","find robust trend behavior",.80,.60,.55,.55,.55,("5_Backtest.py","7_Test_lab.py","15_Strategy_Scanner.py")),
-    Persona("contrarian","find failure modes",.65,.70,.90,.80,-.45,("6_Reality_check.py","7_Test_lab.py","24_Options_Breakeven.py")),
-    Persona("optimizer","compare many scenarios",.70,.85,.95,.65,.15,("7_Test_lab.py","15_Strategy_Scanner.py","13_Auto_Tester.py")),
-    Persona("impatient","get a usable answer quickly",.90,.20,.60,.90,.70,("5_Backtest.py","16_Paper_Trading.py")),
-    Persona("power_user","stress every safe workflow",.75,.90,1.00,.90,.10,("5_Backtest.py","6_Reality_check.py","7_Test_lab.py","15_Strategy_Scanner.py","16_Paper_Trading.py","17_Sandbox_Rehearsal.py")),
-    Persona("adversarial_tester","break unsafe assumptions without trading",.50,.70,1.00,1.00,0.0,("5_Backtest.py","6_Reality_check.py","7_Test_lab.py")),
+    Persona("beginner","learn safely",.35,.80,.75,.35,.20,("05_Backtest.py","06_Reality_check.py","15_Paper_Trading.py")),
+    Persona("risk_manager","avoid loss and rule violations",.15,.95,.45,.20,-.10,("06_Reality_check.py","01_Position_size.py","07_Test_lab.py")),
+    Persona("momentum_trader","find robust trend behavior",.80,.60,.55,.55,.55,("05_Backtest.py","07_Test_lab.py","14_Strategy_Scanner.py")),
+    Persona("contrarian","find failure modes",.65,.70,.90,.80,-.45,("06_Reality_check.py","07_Test_lab.py","24_Options_Breakeven.py")),
+    Persona("optimizer","compare many scenarios",.70,.85,.95,.65,.15,("07_Test_lab.py","14_Strategy_Scanner.py","12_Auto_Tester.py")),
+    Persona("impatient","get a usable answer quickly",.90,.20,.60,.90,.70,("05_Backtest.py","15_Paper_Trading.py")),
+    Persona("power_user","stress every safe workflow",.75,.90,1.00,.90,.10,("05_Backtest.py","06_Reality_check.py","07_Test_lab.py","14_Strategy_Scanner.py","15_Paper_Trading.py","16_Sandbox_Rehearsal.py")),
+    Persona("adversarial_tester","break unsafe assumptions without trading",.50,.70,1.00,1.00,0.0,("05_Backtest.py","06_Reality_check.py","07_Test_lab.py")),
 )
 
 @dataclass
@@ -121,7 +121,7 @@ def run_swarm(cfg: dict, *, agents:int=8, rounds:int=4, days_per_round:int=8, se
                        float(np.mean(np.array(pnls)>0)*100) if pnls else 0.0,
                        sum(not e.risk_ok for e in all_episodes),consensus,tuple(failures))
 
-SAFE_WEB_PAGES=("5_Backtest.py","6_Reality_check.py","7_Test_lab.py","15_Strategy_Scanner.py")
+SAFE_WEB_PAGES=("05_Backtest.py","06_Reality_check.py","07_Test_lab.py","14_Strategy_Scanner.py")
 
 @dataclass(frozen=True)
 class JourneyResult:
@@ -141,7 +141,7 @@ class WebsiteSwarmReport:
 
 def plan_journey(persona:Persona,budget:int=5)->tuple[str,...]:
     pages=[p for p in persona.preferred_pages if p in SAFE_WEB_PAGES]
-    return tuple((pages or ["5_Backtest.py"])[:max(1,budget)])
+    return tuple((pages or ["05_Backtest.py"])[:max(1,budget)])
 
 def summarize_website_journeys(journeys:Iterable[JourneyResult])->WebsiteSwarmReport:
     rows=tuple(journeys)

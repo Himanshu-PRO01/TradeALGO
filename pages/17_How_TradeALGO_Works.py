@@ -100,9 +100,9 @@ a, b, c = st.columns(3)
 with a:
     ui.page_link("pages/10_Strategy_Builder.py", label="🧠 Open Strategy Builder", icon="🧠", use_container_width=True)
 with b:
-    ui.page_link("pages/5_Backtest.py", label="📊 Open Backtest", icon="📊", use_container_width=True)
+    ui.page_link("pages/05_Backtest.py", label="📊 Open Backtest", icon="📊", use_container_width=True)
 with c:
-    ui.page_link("pages/6_Reality_check.py", label="🛡️ Open Reality Check", icon="🛡️", use_container_width=True)
+    ui.page_link("pages/06_Reality_check.py", label="🛡️ Open Reality Check", icon="🛡️", use_container_width=True)
 
 st.markdown("### 🔐 Safety architecture")
 st.markdown(

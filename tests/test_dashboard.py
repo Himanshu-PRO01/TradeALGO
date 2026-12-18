@@ -6,7 +6,7 @@ pytest.importorskip("streamlit")
 from streamlit.testing.v1 import AppTest  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-APP = os.path.join(ROOT, "pages", "5_Backtest.py")
+APP = os.path.join(ROOT, "pages", "05_Backtest.py")
 
 
 def fresh():

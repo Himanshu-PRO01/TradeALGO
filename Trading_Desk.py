@@ -1167,9 +1167,9 @@ with col_right:
 
     qa = st.columns(2)
     quick_actions = [
-        ("pages/5_Backtest.py", "📊 Backtest", "Evaluate on tick data →"),
-        ("pages/3_Practice_room.py", "🎮 Practice", "Trade with zero risk →"),
-        ("pages/6_Reality_check.py", "🛡 Reality", "Stress-test strategy edge →"),
+        ("pages/05_Backtest.py", "📊 Backtest", "Evaluate on tick data →"),
+        ("pages/03_Practice_room.py", "🎮 Practice", "Trade with zero risk →"),
+        ("pages/06_Reality_check.py", "🛡 Reality", "Stress-test strategy edge →"),
         ("pages/10_Strategy_Builder.py", "💡 Strategy", "Construct multi-factor models →"),
     ]
     for idx, (path, label, desc) in enumerate(quick_actions):
@@ -1258,9 +1258,9 @@ st.markdown("""
     <b>📈 TradeALGO Terminal</b> &nbsp;·&nbsp; v1.0.0 &nbsp;·&nbsp; <span>Built for Disciplined Quant Traders</span>
   </div>
   <div>
-    <a href="pages/18_How_TradeALGO_Works.py">How It Works</a>
-    <a href="pages/8_Feedback.py">Feedback</a>
-    <a href="pages/22_Profile.py">Profile</a>
+    <a href="pages/17_How_TradeALGO_Works.py">How It Works</a>
+    <a href="pages/08_Feedback.py">Feedback</a>
+    <a href="pages/21_Profile.py">Profile</a>
   </div>
 </div>
 """, unsafe_allow_html=True)

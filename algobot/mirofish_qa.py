@@ -10,8 +10,8 @@ import time
 from pathlib import Path
 
 SAFE_PAGES = (
-    "5_Backtest.py", "6_Reality_check.py", "7_Test_lab.py",
-    "15_Strategy_Scanner.py", "27_Agent_Simulation_Lab.py", "28_Swarm_Simulation_Lab.py",
+    "05_Backtest.py", "06_Reality_check.py", "07_Test_lab.py",
+    "14_Strategy_Scanner.py", "26_Agent_Simulation_Lab.py", "27_Swarm_Simulation_Lab.py",
 )
 SAFE_ACTION_WORDS = ("run","test","scan","backtest","reality","simulate","research","refresh","validate","check","calculate")
 BLOCKED_ACTION_WORDS = ("live","order","broker","openalgo","execute","buy","sell","place order","credentials","token","api key")

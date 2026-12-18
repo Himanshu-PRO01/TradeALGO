@@ -24,3 +24,13 @@ site-check-artifacts/
 graphify-out/.graphify_python
 graphify-out/.graphify_root
 graphify-out/cache/
+*.log
+audit_logs/
+graphify-out/
+.agents/
+.claude/
+.codex/
+.cursor/
+.gemini/
+CHATGPT_ACTIVITY_LOG.md
+data/learning_memory.json

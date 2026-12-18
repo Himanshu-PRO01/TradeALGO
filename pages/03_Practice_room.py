@@ -11,7 +11,7 @@ Now has three modes:
        - an Upstox Analytics/market-data token is configured (Streamlit Secrets
          or env var UPSTOX_ANALYTICS_TOKEN / UPSTOX_ACCESS_TOKEN) -> true
          real-time ticks via the shared algobot.live_market hub, the same feed
-         pages/23_Live_Markets.py and pages/26_Tick_Engine.py use.
+         pages/22_Live_Markets.py and pages/25_Tick_Engine.py use.
        - no token configured -> falls back to yfinance, polled every 60 s
          (delayed, free data). This is the only option shown when no token
          is set.

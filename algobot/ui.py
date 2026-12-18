@@ -1802,15 +1802,15 @@ html::-webkit-scrollbar-thumb:hover {
 
 
 WORKFLOW_STEPS = [
-    ("guide", "How TradeALGO Works", "pages/18_How_TradeALGO_Works.py"),
+    ("guide", "How TradeALGO Works", "pages/17_How_TradeALGO_Works.py"),
     ("strategy", "Strategy Builder", "pages/10_Strategy_Builder.py"),
-    ("ai", "AI Strategy Agent", "pages/21_AI_Strategy_Agent.py"),
-    ("backtest", "Backtest", "pages/5_Backtest.py"),
-    ("auto", "Auto Tester", "pages/13_Auto_Tester.py"),
-    ("reality", "Reality Check", "pages/6_Reality_check.py"),
-    ("paper", "Paper Trading", "pages/16_Paper_Trading.py"),
-    ("sandbox", "Upstox Sandbox", "pages/14_Upstox_Sandbox.py"),
-    ("rehearsal", "Sandbox Rehearsal", "pages/17_Sandbox_Rehearsal.py"),
+    ("ai", "AI Strategy Agent", "pages/20_AI_Strategy_Agent.py"),
+    ("backtest", "Backtest", "pages/05_Backtest.py"),
+    ("auto", "Auto Tester", "pages/12_Auto_Tester.py"),
+    ("reality", "Reality Check", "pages/06_Reality_check.py"),
+    ("paper", "Paper Trading", "pages/15_Paper_Trading.py"),
+    ("sandbox", "Upstox Sandbox", "pages/13_Upstox_Sandbox.py"),
+    ("rehearsal", "Sandbox Rehearsal", "pages/16_Sandbox_Rehearsal.py"),
     ("live", "Live Trading", "pages/11_Live_Trading.py"),
 ]
 
@@ -1857,39 +1857,39 @@ def _menu() -> None:
         )
         sections = [
             ("Start Here", [
-                ("🗺️", "How TradeALGO Works", "pages/18_How_TradeALGO_Works.py"),
+                ("🗺️", "How TradeALGO Works", "pages/17_How_TradeALGO_Works.py"),
             ]),
             ("Trade Desk", [
                 ("🏠", "Trading Desk", home_page),
-                ("🧮", "Position Size", "pages/1_Position_size.py"),
-                ("📒", "Journal & Report", "pages/2_Journal_and_report.py"),
+                ("🧮", "Position Size", "pages/01_Position_size.py"),
+                ("📒", "Journal & Report", "pages/02_Journal_and_report.py"),
             ]),
             ("Practice", [
-                ("🎯", "Practice Room", "pages/3_Practice_room.py"),
-                ("⏳", "Option Breakeven & Ruin", "pages/4_Option_breakeven_and_ruin.py"),
+                ("🎯", "Practice Room", "pages/03_Practice_room.py"),
+                ("⏳", "Option Breakeven & Ruin", "pages/04_Option_breakeven_and_ruin.py"),
             ]),
             ("Research", [
-                ("📊", "Backtest", "pages/5_Backtest.py"),
-                ("🎯", "Dynamic Options", "pages/25_Dynamic_Options.py"),
-                ("⚡", "Tick Engine", "pages/26_Tick_Engine.py"),
-                ("🛡️", "Reality Check", "pages/6_Reality_check.py"),
-                ("🧪", "Test Lab", "pages/7_Test_lab.py"),
+                ("📊", "Backtest", "pages/05_Backtest.py"),
+                ("🎯", "Dynamic Options", "pages/24_Dynamic_Options.py"),
+                ("⚡", "Tick Engine", "pages/25_Tick_Engine.py"),
+                ("🛡️", "Reality Check", "pages/06_Reality_check.py"),
+                ("🧪", "Test Lab", "pages/07_Test_lab.py"),
             ]),
             ("Automation", [
                 ("🧠", "Strategy Builder", "pages/10_Strategy_Builder.py"),
-                ("🤖", "AI Strategy Agent", "pages/21_AI_Strategy_Agent.py"),
-                ("🧪", "Auto Tester", "pages/13_Auto_Tester.py"),
-                ("🔬", "Strategy Scanner", "pages/15_Strategy_Scanner.py"),
-                ("📝", "Paper Trading", "pages/16_Paper_Trading.py"),
-                ("🎬", "Sandbox Rehearsal", "pages/17_Sandbox_Rehearsal.py"),
-                ("🧪", "Upstox Sandbox", "pages/14_Upstox_Sandbox.py"),
-                ("📲", "Signal Alerts", "pages/20_Signal_Alerts.py"),
-                ("📈", "Live Markets", "pages/23_Live_Markets.py"),
-                ("🔌", "OpenAlgo Execution", "pages/24_OpenAlgo_Execution.py"),
+                ("🤖", "AI Strategy Agent", "pages/20_AI_Strategy_Agent.py"),
+                ("🧪", "Auto Tester", "pages/12_Auto_Tester.py"),
+                ("🔬", "Strategy Scanner", "pages/14_Strategy_Scanner.py"),
+                ("📝", "Paper Trading", "pages/15_Paper_Trading.py"),
+                ("🎬", "Sandbox Rehearsal", "pages/16_Sandbox_Rehearsal.py"),
+                ("🧪", "Upstox Sandbox", "pages/13_Upstox_Sandbox.py"),
+                ("📲", "Signal Alerts", "pages/19_Signal_Alerts.py"),
+                ("📈", "Live Markets", "pages/22_Live_Markets.py"),
+                ("🔌", "OpenAlgo Execution", "pages/23_OpenAlgo_Execution.py"),
             ]),
             ("More", [
-                ("👤", "My Profile", "pages/22_Profile.py"),
-                ("💬", "Feedback", "pages/8_Feedback.py"),
+                ("👤", "My Profile", "pages/21_Profile.py"),
+                ("💬", "Feedback", "pages/08_Feedback.py"),
             ]),
             ("Execution", [
                 ("🔴", "Live Trading", "pages/11_Live_Trading.py"),
@@ -1993,28 +1993,28 @@ def pill(text: str, tone: str = "green") -> str:
 
 def _top_menu_links() -> list[tuple[str, str, str]]:
     return [
-        ("🗺️", "How TradeALGO Works", "pages/18_How_TradeALGO_Works.py"),
+        ("🗺️", "How TradeALGO Works", "pages/17_How_TradeALGO_Works.py"),
         ("🏠", "Trading Desk", "dashboard.py"),
-        ("🧮", "Position Size", "pages/1_Position_size.py"),
-        ("📒", "Journal & Report", "pages/2_Journal_and_report.py"),
-        ("🎯", "Practice Room", "pages/3_Practice_room.py"),
-        ("📊", "Backtest", "pages/5_Backtest.py"),
-        ("🎯", "Dynamic Options", "pages/25_Dynamic_Options.py"),
-        ("⚡", "Tick Engine", "pages/26_Tick_Engine.py"),
-        ("🛡️", "Reality Check", "pages/6_Reality_check.py"),
-        ("🧪", "Test Lab", "pages/7_Test_lab.py"),
-        ("🧬", "Agent Simulation Lab", "pages/27_Agent_Simulation_Lab.py"),
-        ("🧬", "Swarm Simulation Lab", "pages/28_Swarm_Simulation_Lab.py"),
+        ("🧮", "Position Size", "pages/01_Position_size.py"),
+        ("📒", "Journal & Report", "pages/02_Journal_and_report.py"),
+        ("🎯", "Practice Room", "pages/03_Practice_room.py"),
+        ("📊", "Backtest", "pages/05_Backtest.py"),
+        ("🎯", "Dynamic Options", "pages/24_Dynamic_Options.py"),
+        ("⚡", "Tick Engine", "pages/25_Tick_Engine.py"),
+        ("🛡️", "Reality Check", "pages/06_Reality_check.py"),
+        ("🧪", "Test Lab", "pages/07_Test_lab.py"),
+        ("🧬", "Agent Simulation Lab", "pages/26_Agent_Simulation_Lab.py"),
+        ("🧬", "Swarm Simulation Lab", "pages/27_Swarm_Simulation_Lab.py"),
         ("🧠", "Strategy Builder", "pages/10_Strategy_Builder.py"),
-        ("🤖", "AI Strategy Agent", "pages/21_AI_Strategy_Agent.py"),
-        ("🧪", "Auto Tester", "pages/13_Auto_Tester.py"),
-        ("🔬", "Strategy Scanner", "pages/15_Strategy_Scanner.py"),
-        ("📝", "Paper Trading", "pages/16_Paper_Trading.py"),
-        ("🎬", "Sandbox Rehearsal", "pages/17_Sandbox_Rehearsal.py"),
-        ("🧪", "Upstox Sandbox", "pages/14_Upstox_Sandbox.py"),
-        ("📲", "Signal Alerts", "pages/20_Signal_Alerts.py"),
-        ("📈", "Live Markets", "pages/23_Live_Markets.py"),
-        ("🔌", "OpenAlgo Execution", "pages/24_OpenAlgo_Execution.py"),
+        ("🤖", "AI Strategy Agent", "pages/20_AI_Strategy_Agent.py"),
+        ("🧪", "Auto Tester", "pages/12_Auto_Tester.py"),
+        ("🔬", "Strategy Scanner", "pages/14_Strategy_Scanner.py"),
+        ("📝", "Paper Trading", "pages/15_Paper_Trading.py"),
+        ("🎬", "Sandbox Rehearsal", "pages/16_Sandbox_Rehearsal.py"),
+        ("🧪", "Upstox Sandbox", "pages/13_Upstox_Sandbox.py"),
+        ("📲", "Signal Alerts", "pages/19_Signal_Alerts.py"),
+        ("📈", "Live Markets", "pages/22_Live_Markets.py"),
+        ("🔌", "OpenAlgo Execution", "pages/23_OpenAlgo_Execution.py"),
         ("🔴", "Live Trading", "pages/11_Live_Trading.py"),
     ]
 
@@ -2078,8 +2078,8 @@ def header(title: str, subtitle: str = "", mode: Optional[str] = None) -> None:
             gap="small",
         ):
             page_link("dashboard.py", label="⌂ Home", use_container_width=False)
-            page_link("pages/22_Profile.py", label="👤 Profile", use_container_width=False)
-            page_link("pages/8_Feedback.py", label="💬 Feedback", use_container_width=False)
+            page_link("pages/21_Profile.py", label="👤 Profile", use_container_width=False)
+            page_link("pages/08_Feedback.py", label="💬 Feedback", use_container_width=False)
             st.toggle(
                 "🌙",
                 value=is_dark_mode(),
