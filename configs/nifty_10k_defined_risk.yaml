@@ -1,0 +1,23 @@
+# NIFTY intraday debit spread for Rs 10,000 capital -- PAPER / BACKTEST ONLY.
+# Live execution is locked in this repo; this file cannot place real orders.
+# Small-profit discipline: one trade a day, small target, hard loss stops.
+# Honest floor: 4 spread legs pay ~Rs 125 charges, so per-trade net risk
+# cannot honestly be Rs 100-150. Worst day here is about Rs 295.
+nifty_spread:
+  capital: 10000
+  lot_size: 65
+  spread_width: 50
+  max_debit_points: 35
+  per_trade_stop_rupees: 170
+  per_trade_target_rupees: 380
+  daily_profit_lock_rupees: 200
+  max_daily_loss_rupees: 300
+  max_weekly_loss_rupees: 600
+  max_trades_per_day: 1
+  assumed_iv_pct: 14
+  bid_ask_haircut_points: 1.0
+  entry_start: "09:45"
+  entry_end: "13:30"
+  square_off: "15:10"
+  skip_expiry_day: true
+  signal_mode: "trend_pullback"
