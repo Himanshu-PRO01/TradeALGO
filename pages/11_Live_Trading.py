@@ -7,7 +7,7 @@ from algobot.execution_policy import require_live_disabled
 
 require_live_disabled()
 
-ui.setup("Live Trading", "🔴")
+ui.setup("Live Trading", "🔒")
 ui.header(
     "Live Trading",
     "A clear control surface for the future live phase. Real order execution is intentionally locked in this build.",

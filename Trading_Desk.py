@@ -778,7 +778,7 @@ header[data-testid="stHeader"], [data-testid="stToolbar"] {
 }
 
 .ta-badge-state {
-  font-size: 0.66rem;
+  font-size: 0.75rem;
   font-weight: 800;
   padding: 3px 8px;
   border-radius: 5px;
@@ -894,8 +894,11 @@ header[data-testid="stHeader"], [data-testid="stToolbar"] {
   .ta-search { display: none; }
   .ta-safety-strip { flex-direction: column; align-items: flex-start; gap: 6px; }
   .ta-hero-title { font-size: 1.85rem; }
-  .ta-kpis { grid-template-columns: 1fr; }
+  .ta-kpis { grid-template-columns: 1fr 1fr; gap: 10px; }
+  .ta-hero-hud { display: none; }
+  .ta-btn { min-height: 44px; display: inline-flex; align-items: center; }
   .ta-footer { flex-direction: column; gap: 8px; align-items: flex-start; }
+  .ta-footer a { display: inline-flex; align-items: center; min-height: 44px; margin-left: 0; margin-right: 14px; }
 }
 
 .ta-btn, .ta-btn:hover, .ta-footer a { text-decoration: none !important; }
@@ -906,8 +909,10 @@ header[data-testid="stHeader"], [data-testid="stToolbar"] {
 .ta-step-text { color:#9fb0c3; font-size:0.85rem; line-height:1.45; margin-bottom:10px; }
 @media (max-width: 600px) {
   .ta-hero { padding: 16px; }
-  .ta-user { display: none; }
-  .ta-topbar { flex-wrap: wrap; padding: 10px 12px; }
+  /* Guest / Paper account stays visible on phones, just compact. */
+  .ta-user { display: flex; }
+  .ta-status-note { white-space: normal; }
+  .ta-topbar { flex-wrap: wrap; padding: 10px 12px; gap: 8px; }
 }
 </style>
 """, unsafe_allow_html=True)

@@ -165,7 +165,7 @@ if st.button("Load supplied New Era Strategy 1.0 profile", key="load_new_era_pro
         "take_profit": "Target ratio 2R by default, calculated from the signal-bar close and the signal-bar-derived stop distance.",
         "skip_trade": "Only formation/signal processing from 09:15 to before 15:00. The supplied script also squares off at the day-close window.",
         "position_sizing": "Pine strategy qty = 1.",
-        "notes": "Source: brother-supplied TradingView Pine Script 'New Era Strategy 1.0'. This profile records the source rules; it does not silently alter them. The deterministic backtester has a dedicated new_era_1_0 implementation."
+        "notes": "Source: supplied TradingView Pine Script 'New Era Strategy 1.0'. This profile records the source rules; it does not silently alter them. The deterministic backtester has a dedicated new_era_1_0 implementation."
     }
     st.success("New Era Strategy 1.0 profile loaded. Review the captured rules before backtesting.")
 

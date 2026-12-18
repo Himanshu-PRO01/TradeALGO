@@ -10,7 +10,7 @@ from algobot.agent_research import run_agent_research, run_real_data_research
 from algobot.mirofish_qa import build_strategy_evidence, run_website_swarm
 from algobot.live_data import INTERVALS, MARKETS, fetch_ohlc, LiveDataError
 
-ui.setup("Swarm Simulation Lab", "🧬")
+ui.setup("Swarm Simulation Lab", "🐝")
 ui.header(
     "Swarm Simulation Lab",
     "Adaptive agents, social debate, memory, knowledge graph and safe website journeys.",

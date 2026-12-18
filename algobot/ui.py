@@ -1391,6 +1391,58 @@ input, textarea {
     color: #F1F5F9;
     line-height: 1.5;
 }
+
+/* ---------- Clean-site pass (phase 2): readable text, one nav, mobile ---------- */
+[data-testid="stCaptionContainer"], .ab-card p, .ta-page-head p,
+.ab-strip .lab, [data-testid="stMetricLabel"], .ab-menu-status,
+.ta-sidebar-tag, .st-key-utility_bar .ta-utility-tag, [data-baseweb="tab"] {
+    color:#9fb0c3 !important;
+}
+.ab-strip .lab, [data-testid="stMetricLabel"], .ab-menu-status,
+.ta-sidebar-tag, .st-key-utility_bar .ta-utility-tag, .ta-page-head .kicker,
+.ab-pill { font-size:.75rem !important; }
+.ta-guest-label {
+    display:inline-flex; align-items:center; gap:6px;
+    margin:8px 0 2px 40px; padding:4px 10px;
+    border:1px solid #26384a; border-radius:999px;
+    background:rgba(37,99,235,.10); color:#c7d6e8;
+    font-size:.78rem; font-weight:700; white-space:nowrap;
+}
+.st-key-top_menu_drawer .ta-guest-label { margin:6px 0 10px; }
+[data-testid="stSidebar"] [data-testid="stExpander"] summary {
+    min-height:44px; align-items:center; font-weight:800;
+}
+@media (max-width:768px) {
+    html, body { overflow-x:hidden !important; }
+    [data-testid="stSidebar"] {
+        width:min(86vw,320px) !important;
+        min-width:min(86vw,320px) !important;
+        max-width:min(86vw,320px) !important;
+        z-index:100001 !important;
+    }
+    [data-testid="stSidebar"] > div:first-child {
+        width:min(86vw,320px) !important;
+        min-width:min(86vw,320px) !important;
+        max-width:min(86vw,320px) !important;
+    }
+    [data-testid="stMainBlockContainer"] { max-width:100vw !important; }
+    [data-testid="stSidebar"] [data-testid="stPageLink"] a,
+    .st-key-top_menu_drawer [data-testid="stPageLink"] a { min-height:48px !important; }
+    .stButton > button, .stDownloadButton > button,
+    [data-testid="stFormSubmitButton"] > button,
+    .stTabs [data-baseweb="tab"],
+    [data-testid="stExpander"] summary { min-height:44px !important; }
+    .ta-back-to-top { width:44px !important; height:44px !important; }
+    /* KPI / metric rows: two columns on phones instead of one long stack */
+    [data-testid="stHorizontalBlock"]:has([data-testid="stMetric"]) {
+        flex-wrap:wrap !important;
+    }
+    [data-testid="stHorizontalBlock"]:has([data-testid="stMetric"]) > div {
+        flex:1 1 44% !important; min-width:44% !important;
+    }
+    .ab-pills { flex-wrap:wrap !important; overflow-x:visible !important; }
+    .st-key-utility_bar [data-testid="stHorizontalBlock"] { flex-wrap:wrap !important; }
+}
 </style>
 """
 
@@ -1852,6 +1904,7 @@ def _menu() -> None:
                     <span class="ta-sidebar-word">Trade<span>ALGO</span></span>
                 </div>
                 <div class="ta-sidebar-tag">TEST · ANALYZE · IMPROVE</div>
+                <div class="ta-guest-label">👤 Guest · Paper account</div>
             </div>''',
             unsafe_allow_html=True,
         )
@@ -1872,12 +1925,9 @@ def _menu() -> None:
             ("Research", [
                 ("📊", "Backtest", "pages/05_Backtest.py"),
                 ("🎛️", "Dynamic Options", "pages/24_Dynamic_Options.py"),
-                ("⚡", "Tick Engine", "pages/25_Tick_Engine.py"),
                 ("🛡️", "Reality Check", "pages/06_Reality_check.py"),
                 ("🧪", "Test Lab", "pages/07_Test_lab.py"),
                 ("🔎", "Market Research Agent", "pages/09_Market_research_agent.py"),
-                ("🧬", "Agent Simulation Lab", "pages/26_Agent_Simulation_Lab.py"),
-                ("🐝", "Swarm Simulation Lab", "pages/27_Swarm_Simulation_Lab.py"),
             ]),
             ("Automation", [
                 ("🧠", "Strategy Builder", "pages/10_Strategy_Builder.py"),
@@ -1889,19 +1939,26 @@ def _menu() -> None:
                 ("🏦", "Upstox Sandbox", "pages/13_Upstox_Sandbox.py"),
                 ("📲", "Signal Alerts", "pages/19_Signal_Alerts.py"),
                 ("📈", "Live Markets", "pages/22_Live_Markets.py"),
-                ("🔌", "OpenAlgo Execution", "pages/23_OpenAlgo_Execution.py"),
             ]),
             ("More", [
                 ("👤", "My Profile", "pages/21_Profile.py"),
                 ("💬", "Feedback", "pages/08_Feedback.py"),
             ]),
-            ("Execution", [
-                ("🔴", "Live Trading", "pages/11_Live_Trading.py"),
-            ]),
         ]
         for section, links in sections:
             st.markdown(f'<div class="ab-menu-section">{escape(section)}</div>', unsafe_allow_html=True)
             for icon_, label, path in links:
+                page_link(path, label=f"{icon_}  {label}", use_container_width=True)
+        # Advanced / execution pages stay reachable, grouped so the main
+        # menu stays scannable. Live Trading is locked, hence the lock icon.
+        with st.expander("Advanced", expanded=False):
+            for icon_, label, path in [
+                ("⚡", "Tick Engine", "pages/25_Tick_Engine.py"),
+                ("🧬", "Agent Simulation Lab", "pages/26_Agent_Simulation_Lab.py"),
+                ("🐝", "Swarm Simulation Lab", "pages/27_Swarm_Simulation_Lab.py"),
+                ("🔌", "OpenAlgo Execution", "pages/23_OpenAlgo_Execution.py"),
+                ("🔒", "Live Trading (locked)", "pages/11_Live_Trading.py"),
+            ]:
                 page_link(path, label=f"{icon_}  {label}", use_container_width=True)
         st.caption("🔒 Live orders are locked · fake money only")
 
@@ -1974,14 +2031,8 @@ def setup(title: str, icon: str = "📈", layout: str = "wide") -> None:
     st.markdown('<div id="tradealgo-top" aria-hidden="true"></div>', unsafe_allow_html=True)
     _menu()
     password_gate()
-    swipe_component = _swipe_menu_component()
-    if swipe_component is not None:
-        try:
-            swipe_component(key="algobot_mobile_swipe_menu")
-        except st.errors.StreamlitAPIException:
-            # Streamlit AppTest does not mount browser-only v2 components.
-            # The gesture is progressive enhancement; page rendering must survive without it.
-            pass
+    # One navigation system only: the sidebar on desktop, the ☰ Menu
+    # drawer (header) on mobile. No extra swipe-gesture menu.
 
     st.markdown(
         '<a class="ta-back-to-top" href="#tradealgo-top" aria-label="Back to top">↑ <span>Back to top</span></a>',
@@ -2003,6 +2054,7 @@ def _top_menu_links() -> list[tuple[str, str, str]]:
         ("🧮", "Position Size", "pages/01_Position_size.py"),
         ("📒", "Journal & Report", "pages/02_Journal_and_report.py"),
         ("🎯", "Practice Room", "pages/03_Practice_room.py"),
+        ("⏳", "Option Breakeven & Ruin", "pages/04_Option_breakeven_and_ruin.py"),
         ("📊", "Backtest", "pages/05_Backtest.py"),
         ("🎛️", "Dynamic Options", "pages/24_Dynamic_Options.py"),
         ("⚡", "Tick Engine", "pages/25_Tick_Engine.py"),
@@ -2021,7 +2073,9 @@ def _top_menu_links() -> list[tuple[str, str, str]]:
         ("📲", "Signal Alerts", "pages/19_Signal_Alerts.py"),
         ("📈", "Live Markets", "pages/22_Live_Markets.py"),
         ("🔌", "OpenAlgo Execution", "pages/23_OpenAlgo_Execution.py"),
-        ("🔴", "Live Trading", "pages/11_Live_Trading.py"),
+        ("👤", "My Profile", "pages/21_Profile.py"),
+        ("💬", "Feedback", "pages/08_Feedback.py"),
+        ("🔒", "Live Trading (locked)", "pages/11_Live_Trading.py"),
     ]
 
 
@@ -2031,6 +2085,8 @@ def _top_menu_drawer() -> None:
     with st.container(key="top_menu_drawer"):
         st.markdown('<div class="ta-drawer-title">TRADEALGO MENU</div>', unsafe_allow_html=True)
         st.markdown('<div class="ta-drawer-subtitle">Navigate anywhere without opening the sidebar.</div>',
+                    unsafe_allow_html=True)
+        st.markdown('<div class="ta-guest-label">👤 Guest · Paper account</div>',
                     unsafe_allow_html=True)
         if st.button("✕  Close menu", key="top_menu_close", width="stretch"):
             st.session_state["top_menu_open"] = False
@@ -2070,9 +2126,18 @@ def header(title: str, subtitle: str = "", mode: Optional[str] = None) -> None:
         gap="small",
         border=True,
     ):
+        logo_img = (
+            f'<img class="ta-market-logo-image" src="data:image/webp;base64,{market_logo_base64}" '
+            'alt="TradeALGO Trading Desk logo">'
+            if market_logo_base64 else ""
+        )
         st.markdown(
-            '''<div class="ta-utility-brand" aria-label="TradeALGO">
-                <img class="ta-market-logo-image" src="data:image/webp;base64,{market_logo_base64}" alt="TradeALGO Trading Desk logo">
+            f'''<div class="ta-utility-brand" aria-label="TradeALGO">
+                {logo_img}
+                <div class="ta-utility-wordmark">
+                    <div class="ta-utility-name">Trade<span>ALGO</span></div>
+                    <div class="ta-utility-tag">GUEST · PAPER ACCOUNT</div>
+                </div>
             </div>''',
             unsafe_allow_html=True,
         )
@@ -2100,17 +2165,10 @@ def header(title: str, subtitle: str = "", mode: Optional[str] = None) -> None:
                 st.rerun()
 
     with st.container(key="desk_header"):
-        left, middle = st.columns([4.8, 5.2], vertical_alignment="center")
-        with left:
-            st.markdown(
-                '<div class="ab-brand">TRADE<span>ALGO</span> &nbsp;·&nbsp; TRADING RESEARCH</div>',
-                unsafe_allow_html=True,
-            )
-        with middle:
-            st.markdown(
-                f'<div class="ab-pills" style="justify-content:flex-end">{"".join(pills)}</div>',
-                unsafe_allow_html=True,
-            )
+        st.markdown(
+            f'<div class="ab-pills" style="justify-content:flex-end">{"".join(pills)}</div>',
+            unsafe_allow_html=True,
+        )
 
         st.markdown(f"## {title}")
         if subtitle:

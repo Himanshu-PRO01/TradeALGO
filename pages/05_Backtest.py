@@ -318,7 +318,7 @@ elif kind == K_YAML:
     <div class="ta-vision-header-card">
         <div class="ta-vision-badge">📁 REPOSITORY CONFIGURATIONS</div>
         <div class="ta-vision-title">Load Strategy Configuration File</div>
-        <div class="ta-vision-desc">Select any audited or pre-configured strategy YAML file directly from the repository's <code>configs/</code> directory.</div>
+        <div class="ta-vision-desc">Select any pre-configured strategy YAML file directly from the repository's <code>configs/</code> directory.</div>
     </div>
     """, unsafe_allow_html=True)
 
