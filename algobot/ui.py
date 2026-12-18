@@ -337,8 +337,8 @@ h1, h2, h3 { letter-spacing: -0.01em; }
     position: sticky;
     top: 0;
     z-index: 50;
-    padding: 14px 8px 16px;
-    margin: 0 2px 12px;
+    padding: 10px 8px 10px;
+    margin: 0 2px 6px;
     border-bottom: 1px solid #263242;
     background: linear-gradient(180deg,#121923 88%,rgba(18,25,35,.92) 100%);
     backdrop-filter: blur(10px);
@@ -373,12 +373,12 @@ h1, h2, h3 { letter-spacing: -0.01em; }
     display:flex;
     align-items:center;
     gap:8px;
-    color:#718096;
-    font-size:.62rem;
+    color:#9fb0c3;
+    font-size:.75rem;
     font-weight:800;
     letter-spacing:.14em;
     text-transform:uppercase;
-    margin:18px 8px 6px;
+    margin:12px 8px 4px;
 }
 .ab-menu-section::after {
     content:"";
@@ -422,8 +422,8 @@ h1, h2, h3 { letter-spacing: -0.01em; }
 .ta-sidebar-word span{color:#2F7DF6}
 .ta-sidebar-tag{
     margin:4px 0 0 40px;
-    color:#78889B;
-    font-size:.48rem;
+    color:#9fb0c3;
+    font-size:.65rem;
     font-weight:800;
     letter-spacing:.16em;
 }
@@ -435,8 +435,8 @@ h1, h2, h3 { letter-spacing: -0.01em; }
     position:relative;
     display:flex;
     align-items:center;
-    min-height:42px;
-    padding:9px 12px !important;
+    min-height:36px;
+    padding:6px 10px !important;
     border:1px solid transparent;
     border-radius:10px;
     background:transparent;
@@ -503,13 +503,13 @@ h1, h2, h3 { letter-spacing: -0.01em; }
 
 /* Sidebar footer/status */
 [data-testid="stSidebar"] .stCaption {
-    margin:16px 4px 4px;
+    margin:10px 4px 4px;
     padding:11px 12px;
     border:1px solid #202B39;
     border-radius:10px;
     background:rgba(255,255,255,.025);
-    color:#7F8DA0 !important;
-    font-size:.68rem;
+    color:#9fb0c3 !important;
+    font-size:.75rem;
     line-height:1.45;
 }
 
@@ -1858,6 +1858,7 @@ def _menu() -> None:
         sections = [
             ("Start Here", [
                 ("🗺️", "How TradeALGO Works", "pages/17_How_TradeALGO_Works.py"),
+                ("🧭", "How to Build a Strategy", "pages/18_How_to_Build_a_Strategy.py"),
             ]),
             ("Trade Desk", [
                 ("🏠", "Trading Desk", home_page),
@@ -1870,19 +1871,22 @@ def _menu() -> None:
             ]),
             ("Research", [
                 ("📊", "Backtest", "pages/05_Backtest.py"),
-                ("🎯", "Dynamic Options", "pages/24_Dynamic_Options.py"),
+                ("🎛️", "Dynamic Options", "pages/24_Dynamic_Options.py"),
                 ("⚡", "Tick Engine", "pages/25_Tick_Engine.py"),
                 ("🛡️", "Reality Check", "pages/06_Reality_check.py"),
                 ("🧪", "Test Lab", "pages/07_Test_lab.py"),
+                ("🔎", "Market Research Agent", "pages/09_Market_research_agent.py"),
+                ("🧬", "Agent Simulation Lab", "pages/26_Agent_Simulation_Lab.py"),
+                ("🐝", "Swarm Simulation Lab", "pages/27_Swarm_Simulation_Lab.py"),
             ]),
             ("Automation", [
                 ("🧠", "Strategy Builder", "pages/10_Strategy_Builder.py"),
                 ("🤖", "AI Strategy Agent", "pages/20_AI_Strategy_Agent.py"),
-                ("🧪", "Auto Tester", "pages/12_Auto_Tester.py"),
+                ("⚙️", "Auto Tester", "pages/12_Auto_Tester.py"),
                 ("🔬", "Strategy Scanner", "pages/14_Strategy_Scanner.py"),
                 ("📝", "Paper Trading", "pages/15_Paper_Trading.py"),
                 ("🎬", "Sandbox Rehearsal", "pages/16_Sandbox_Rehearsal.py"),
-                ("🧪", "Upstox Sandbox", "pages/13_Upstox_Sandbox.py"),
+                ("🏦", "Upstox Sandbox", "pages/13_Upstox_Sandbox.py"),
                 ("📲", "Signal Alerts", "pages/19_Signal_Alerts.py"),
                 ("📈", "Live Markets", "pages/22_Live_Markets.py"),
                 ("🔌", "OpenAlgo Execution", "pages/23_OpenAlgo_Execution.py"),
@@ -1994,24 +1998,26 @@ def pill(text: str, tone: str = "green") -> str:
 def _top_menu_links() -> list[tuple[str, str, str]]:
     return [
         ("🗺️", "How TradeALGO Works", "pages/17_How_TradeALGO_Works.py"),
+        ("🧭", "How to Build a Strategy", "pages/18_How_to_Build_a_Strategy.py"),
         ("🏠", "Trading Desk", "dashboard.py"),
         ("🧮", "Position Size", "pages/01_Position_size.py"),
         ("📒", "Journal & Report", "pages/02_Journal_and_report.py"),
         ("🎯", "Practice Room", "pages/03_Practice_room.py"),
         ("📊", "Backtest", "pages/05_Backtest.py"),
-        ("🎯", "Dynamic Options", "pages/24_Dynamic_Options.py"),
+        ("🎛️", "Dynamic Options", "pages/24_Dynamic_Options.py"),
         ("⚡", "Tick Engine", "pages/25_Tick_Engine.py"),
         ("🛡️", "Reality Check", "pages/06_Reality_check.py"),
         ("🧪", "Test Lab", "pages/07_Test_lab.py"),
+        ("🔎", "Market Research Agent", "pages/09_Market_research_agent.py"),
         ("🧬", "Agent Simulation Lab", "pages/26_Agent_Simulation_Lab.py"),
-        ("🧬", "Swarm Simulation Lab", "pages/27_Swarm_Simulation_Lab.py"),
+        ("🐝", "Swarm Simulation Lab", "pages/27_Swarm_Simulation_Lab.py"),
         ("🧠", "Strategy Builder", "pages/10_Strategy_Builder.py"),
         ("🤖", "AI Strategy Agent", "pages/20_AI_Strategy_Agent.py"),
-        ("🧪", "Auto Tester", "pages/12_Auto_Tester.py"),
+        ("⚙️", "Auto Tester", "pages/12_Auto_Tester.py"),
         ("🔬", "Strategy Scanner", "pages/14_Strategy_Scanner.py"),
         ("📝", "Paper Trading", "pages/15_Paper_Trading.py"),
         ("🎬", "Sandbox Rehearsal", "pages/16_Sandbox_Rehearsal.py"),
-        ("🧪", "Upstox Sandbox", "pages/13_Upstox_Sandbox.py"),
+        ("🏦", "Upstox Sandbox", "pages/13_Upstox_Sandbox.py"),
         ("📲", "Signal Alerts", "pages/19_Signal_Alerts.py"),
         ("📈", "Live Markets", "pages/22_Live_Markets.py"),
         ("🔌", "OpenAlgo Execution", "pages/23_OpenAlgo_Execution.py"),
