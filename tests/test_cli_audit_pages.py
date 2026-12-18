@@ -84,7 +84,7 @@ def page(name):
 
 
 def test_reality_check_page_needs_a_backtest_first():
-    at = page("6_Reality_check.py")
+    at = page("06_Reality_check.py")
     at.run()
     assert not at.exception and any("Run a backtest on the Backtest page first" in i.value for i in at.info)
 
@@ -93,7 +93,7 @@ def test_reality_check_page_runs_the_audit_on_the_last_backtest():
     raw = {"name": "dashboard_run", "capital": 100000,
            "strategy": {"name": "sma_crossover", "params": {"fast": 10, "slow": 30}, "quantity": 10,
                         "allow_short": False, "stop_loss_pct": 0.5, "target_pct": 1.0}}
-    at = page("6_Reality_check.py")
+    at = page("06_Reality_check.py")
     at.session_state["last_raw"] = raw
     at.session_state["last_prices"] = generate_sample_data(days=12, seed=3)
     at.run()
@@ -106,7 +106,7 @@ def test_reality_check_page_runs_the_audit_on_the_last_backtest():
 
 
 def test_option_breakeven_and_ruin_page():
-    at = page("4_Option_breakeven_and_ruin.py")
+    at = page("04_Option_breakeven_and_ruin.py")
     at.run()
     assert not at.exception
     labels = [m.label for m in at.metric]
@@ -120,7 +120,7 @@ def test_option_breakeven_and_ruin_page():
 
 
 def test_main_dashboard_now_logs_variants_and_hands_over_to_the_reality_check():
-    at = AppTest.from_file(os.path.join(ROOT, "pages", "5_Backtest.py"), default_timeout=90)
+    at = AppTest.from_file(os.path.join(ROOT, "pages", "05_Backtest.py"), default_timeout=90)
     at.run()
     at.button(key="btn_run").click().run()
     assert not at.exception
@@ -130,7 +130,7 @@ def test_main_dashboard_now_logs_variants_and_hands_over_to_the_reality_check():
 
 # ------------------------------------------------------------- test lab and practice room pages
 def test_test_lab_page_runs_and_reports():
-    at = page("7_Test_lab.py")
+    at = page("07_Test_lab.py")
     at.run()
     assert not at.exception and any("demo strategy" in i.value for i in at.info)
     at.slider(key="lab_worlds").set_value(3)
@@ -148,14 +148,14 @@ def test_test_lab_page_uses_the_strategy_from_the_last_backtest():
     raw = {"name": "dashboard_run", "capital": 100000,
            "strategy": {"name": "sma_crossover", "params": {"fast": 5, "slow": 20}, "quantity": 10,
                         "allow_short": False, "stop_loss_pct": 0.5, "target_pct": 1.0}}
-    at = page("7_Test_lab.py")
+    at = page("07_Test_lab.py")
     at.session_state["last_raw"] = raw
     at.run()
     assert not at.exception and any("last backtest" in i.value for i in at.info)
 
 
 def start_practice(capital=100000, **inputs):
-    at = page("3_Practice_room.py")
+    at = page("03_Practice_room.py")
     at.run()
     at.number_input(key="pr_capital").set_value(capital)
     for key, value in inputs.items():

@@ -28,14 +28,14 @@ def test_swarm_is_reproducible_and_has_memory():
 def test_journey_planner_is_allow_listed():
     pages=plan_journey(PERSONAS[-1],budget=20)
     assert pages
-    assert all(p in {"5_Backtest.py","6_Reality_check.py","7_Test_lab.py","15_Strategy_Scanner.py",
-                     "16_Paper_Trading.py","17_Sandbox_Rehearsal.py","23_Live_Markets.py"} for p in pages)
+    assert all(p in {"05_Backtest.py","06_Reality_check.py","07_Test_lab.py","14_Strategy_Scanner.py",
+                     "15_Paper_Trading.py","16_Sandbox_Rehearsal.py","22_Live_Markets.py"} for p in pages)
 
 def test_website_report_surfaces_repeated_failures():
     report=summarize_website_journeys([
-        JourneyResult("a","5_Backtest.py",False,"boom",1,1,()),
-        JourneyResult("b","5_Backtest.py",False,"boom",1,1,()),
-        JourneyResult("c","6_Reality_check.py",True,None,2,0,()),
+        JourneyResult("a","05_Backtest.py",False,"boom",1,1,()),
+        JourneyResult("b","05_Backtest.py",False,"boom",1,1,()),
+        JourneyResult("c","06_Reality_check.py",True,None,2,0,()),
     ])
     assert math.isclose(report.pass_rate, 100/3, rel_tol=0, abs_tol=1e-12)
     assert report.repeated_failures

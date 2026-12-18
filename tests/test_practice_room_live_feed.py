@@ -18,7 +18,7 @@ from streamlit.testing.v1 import AppTest
 import algobot.live_market as live_market
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-PAGE = os.path.join(ROOT, "pages", "3_Practice_room.py")
+PAGE = os.path.join(ROOT, "pages", "03_Practice_room.py")
 
 
 class FakeHub:

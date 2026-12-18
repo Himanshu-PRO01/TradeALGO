@@ -102,7 +102,7 @@ python -m pytest tests/test_dashboard.py tests/test_vision_and_mirofish_backtest
 │   └── paper_trading_daemon.py # Automated paper-trading runner
 ├── configs/                  # Strategy YAML definitions (conservative_10k.yaml, etc.)
 ├── pages/                    # Streamlit Trading Desk multi-page interface
-│   ├── 5_Backtest.py         # Backtest runner, Vision reader, and MiroFish swarm
+│   ├── 05_Backtest.py         # Backtest runner, Vision reader, and MiroFish swarm
 │   ├── 10_Strategy_Builder.py# Visual rule builder & library
 │   └── ...
 ├── audit_logs/               # Immutable paper-trading ledgers

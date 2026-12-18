@@ -136,7 +136,7 @@ def test_feedback_is_saved_shared_and_defused_for_spreadsheets(tmp_path):
 
 def test_feedback_page_saves_and_offers_the_text_to_send(tmp_path, monkeypatch):
     monkeypatch.setenv("ALGOBOT_FEEDBACK", str(tmp_path / "fb.csv"))
-    at = app("pages/8_Feedback.py")
+    at = app("pages/08_Feedback.py")
     at.run()
     assert not at.exception
     at.text_area(key="fb_message").set_value("The option chain needs open interest.")
@@ -155,7 +155,7 @@ def test_front_page_loads_with_links_and_the_safety_strip(monkeypatch):
     # strip when no Upstox token is configured, before reaching the Data Integrity
     # section this test also checks. A dummy token lets it past that gate; the real
     # hub it starts never reaches the network in this sandboxed test environment,
-    # same as pages/23_Live_Markets.py and Trading_Desk.py already do under AppTest
+    # same as pages/22_Live_Markets.py and Trading_Desk.py already do under AppTest
     # elsewhere in this suite.
     import algobot.live_market as live_market
     monkeypatch.setattr(live_market, "market_data_token", lambda: "fake-token-not-a-real-secret")
@@ -193,7 +193,7 @@ def test_every_page_in_the_menu_loads_with_no_exception():
 # ------------------------------------------------------------------ password screen and hosted mode
 def test_password_screen_blocks_every_page_until_the_right_password(monkeypatch):
     monkeypatch.setenv("ALGOBOT_PASSWORD", "open-sesame")
-    at = app("pages/1_Position_size.py")
+    at = app("pages/01_Position_size.py")
     at.run()
     assert not at.exception
     assert not list(at.metric)                                                      # the page content is not shown
@@ -211,7 +211,7 @@ def test_password_screen_blocks_every_page_until_the_right_password(monkeypatch)
 def test_too_many_wrong_passwords_lock_the_session(monkeypatch):
     monkeypatch.setenv("ALGOBOT_PASSWORD", "open-sesame")
     monkeypatch.setattr("time.sleep", lambda s: None)
-    at = app("pages/1_Position_size.py")
+    at = app("pages/01_Position_size.py")
     at.run()
     for _ in range(5):
         at.text_input(key="ab_pw").set_value("nope")
@@ -224,7 +224,7 @@ def test_too_many_wrong_passwords_lock_the_session(monkeypatch):
 def test_hosted_mode_keeps_each_visitors_journal_in_memory_only(tmp_path, monkeypatch):
     monkeypatch.setenv("ALGOBOT_HOSTED", "1")
     monkeypatch.setenv("ALGOBOT_JOURNAL", str(tmp_path / "journal.db"))
-    at = app("pages/2_Journal_and_report.py")
+    at = app("pages/02_Journal_and_report.py")
     at.run()
     assert not at.exception
     at.text_input(key="j_instrument").set_value("NIFTY 24500 CE")
@@ -238,14 +238,14 @@ def test_hosted_mode_keeps_each_visitors_journal_in_memory_only(tmp_path, monkey
     assert not (tmp_path / "journal.db").exists()                                   # nothing written to a shared file
     assert any("HOSTED" in m.value for m in at.markdown)
     # a different visitor (a new session) does not see it
-    other = app("pages/2_Journal_and_report.py")
+    other = app("pages/02_Journal_and_report.py")
     other.run()
     assert other.session_state["_ab_journal"].all_trades() == []
 
 
 def test_local_mode_still_saves_to_the_journal_file(tmp_path, monkeypatch):
     monkeypatch.setenv("ALGOBOT_JOURNAL", str(tmp_path / "journal.db"))
-    at = app("pages/2_Journal_and_report.py")
+    at = app("pages/02_Journal_and_report.py")
     at.run()
     at.text_input(key="j_instrument").set_value("NIFTY 24500 CE")
     at.number_input(key="j_entry").set_value(100.0)

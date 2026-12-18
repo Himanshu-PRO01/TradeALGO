@@ -15,11 +15,11 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 
 PERSONAS = (
-    ("new_researcher", "5_Backtest.py"),
-    ("risk_averse", "6_Reality_check.py"),
-    ("paper_trader", "16_Paper_Trading.py"),
-    ("sandbox_user", "17_Sandbox_Rehearsal.py"),
-    ("market_observer", "23_Live_Markets.py"),
+    ("new_researcher", "05_Backtest.py"),
+    ("risk_averse", "06_Reality_check.py"),
+    ("paper_trader", "15_Paper_Trading.py"),
+    ("sandbox_user", "16_Sandbox_Rehearsal.py"),
+    ("market_observer", "22_Live_Markets.py"),
 )
 
 

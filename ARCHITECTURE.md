@@ -376,7 +376,7 @@ Primary integration:
 
 ```text
 algobot/openalgo_bridge.py
-pages/24_OpenAlgo_Execution.py
+pages/23_OpenAlgo_Execution.py
 ```
 
 ### Execution flow
@@ -531,11 +531,11 @@ Important current areas include:
 ```text
 Trading_Desk.py
 pages/
-    5_Backtest.py
+    05_Backtest.py
     10_Strategy_Builder.py
-    22_Profile.py
-    23_Live_Markets.py
-    24_OpenAlgo_Execution.py
+    21_Profile.py
+    22_Live_Markets.py
+    23_OpenAlgo_Execution.py
 ```
 
 The exact page numbering is an implementation detail. Navigation should use the shared UI/navigation layer rather than duplicating navigation logic across pages.
@@ -753,7 +753,7 @@ For example:
 **Preferred**
 
 ```text
-pages/5_Backtest.py
+pages/05_Backtest.py
         │
         ▼
 algobot/engine.py

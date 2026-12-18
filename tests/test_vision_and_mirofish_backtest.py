@@ -11,7 +11,7 @@ from algobot.mirofish_qa import build_strategy_evidence
 from algobot.mirofish_sim import run_mirofish
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-APP = os.path.join(ROOT, "pages", "5_Backtest.py")
+APP = os.path.join(ROOT, "pages", "05_Backtest.py")
 
 
 def test_10k_pullback_config_exists_and_is_valid():

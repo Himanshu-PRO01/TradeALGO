@@ -39,7 +39,7 @@ with st.expander("📘 How to Build a Strategy", expanded=False):
     st.caption("Use explicit price fields, indicators, previous-bar values, numbers, arithmetic, comparisons, and logical operators. Avoid discretionary wording such as “I decide as it happens.”")
     st.markdown("#### Recommended workflow")
     st.caption("Idea → Strategy Builder → AI Strategy Agent (optional) → Backtest → Reality Check → Practice/Paper Trading → Sandbox Rehearsal.")
-    ui.page_link("pages/19_How_to_Build_a_Strategy.py", label="📖 Open the full strategy-building guide", icon="📘")
+    ui.page_link("pages/18_How_to_Build_a_Strategy.py", label="📖 Open the full strategy-building guide", icon="📘")
 
 st.markdown("### 📈 Look at a real chart before writing a rule")
 st.caption(
@@ -140,7 +140,7 @@ with strategies_scope() as library:
                 st.session_state["last_raw"] = selected["config"]
                 st.session_state["saved_backtest_cfg"] = selected["config"]
                 st.session_state["selected_saved_strategy"] = selected["id"]
-                ui.safe_switch_page("pages/5_Backtest.py")
+                ui.safe_switch_page("pages/05_Backtest.py")
             else:
                 record = library.get(selected["id"])
                 if record:
@@ -148,7 +148,7 @@ with strategies_scope() as library:
                     st.session_state["saved_backtest_cfg"] = record["config"]
                     st.session_state["selected_saved_strategy"] = record["id"]
                     library.mark_used(record["id"])
-                    ui.safe_switch_page("pages/5_Backtest.py")
+                    ui.safe_switch_page("pages/05_Backtest.py")
     else:
         st.caption("No saved strategies yet. Run a backtest and use **Save strategy + results** to create your first one.")
 
@@ -232,7 +232,7 @@ if rules:
         mime="application/json",
     )
     try:
-        ui.page_link("pages/21_AI_Strategy_Agent.py", label="Next: AI Strategy Agent", icon="🤖")
+        ui.page_link("pages/20_AI_Strategy_Agent.py", label="Next: AI Strategy Agent", icon="🤖")
     except Exception:
         pass
 
