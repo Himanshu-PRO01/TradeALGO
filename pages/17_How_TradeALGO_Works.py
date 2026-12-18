@@ -14,7 +14,7 @@ ui.header(
 st.markdown(
     """
 <div class="ab-hero">
-  <div class="ab-kicker">START HERE · FOR YOUR BROTHER</div>
+  <div class="ab-kicker">START HERE · GUIDED WORKFLOW</div>
   <h2>One clear path from idea → tested strategy → controlled execution</h2>
   <p>
     TradeALGO is organised as a workflow. You do not need to understand every page at once.
@@ -70,7 +70,7 @@ with q2:
     st.markdown(ui.card("7. Skip", "Which market conditions make the strategy stand aside?", "⛔"), unsafe_allow_html=True)
     st.markdown(ui.card("8. Size", "How many units/lots are allowed under the risk limit?", "📐"), unsafe_allow_html=True)
 
-st.markdown("### 📋 What we already know about the brother's current strategy")
+st.markdown("### 📋 Example strategy profile (edit these to your own rules)")
 known = [
     ("Holding period", "Usually same day; sometimes overnight."),
     ("Timeframe", "15-minute chart."),

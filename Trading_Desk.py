@@ -18,7 +18,7 @@ st.markdown("""
   --ta-panel2: #0e1724;
   --ta-line: #182636;
   --ta-text: #f1f5f9;
-  --ta-muted: #8292a4;
+  --ta-muted: #9fb0c3;
   --ta-blue: #3b82f6;
   --ta-cyan: #06b6d4;
   --ta-green: #10b981;
@@ -78,7 +78,7 @@ header[data-testid="stHeader"], [data-testid="stToolbar"] {
   align-items: center;
   justify-content: space-between;
   gap: 16px;
-  min-height: 58px;
+  min-height: 52px;
   padding: 0 16px;
   border-radius: 12px;
   background: linear-gradient(180deg, #0d1522 0%, #080e17 100%);
@@ -118,7 +118,7 @@ header[data-testid="stHeader"], [data-testid="stToolbar"] {
   background: rgba(16, 185, 129, 0.14);
   border: 1px solid rgba(16, 185, 129, 0.3);
   color: #10b981;
-  font-size: 0.62rem;
+  font-size: 0.75rem;
   font-weight: 800;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -145,7 +145,7 @@ header[data-testid="stHeader"], [data-testid="stToolbar"] {
   border: 1px solid #203144;
   border-radius: 9px;
   background: #0a111a;
-  color: #7d8ea3;
+  color: #9fb0c3;
   padding: 0 14px;
   font-size: 0.78rem;
   display: flex;
@@ -170,7 +170,7 @@ header[data-testid="stHeader"], [data-testid="stToolbar"] {
 
 .ta-kbd {
   font-family: inherit;
-  font-size: 0.65rem;
+  font-size: 0.75rem;
   padding: 2px 6px;
   border-radius: 4px;
   background: #162436;
@@ -192,8 +192,8 @@ header[data-testid="stHeader"], [data-testid="stToolbar"] {
 }
 
 .ta-market-item small {
-  color: #64748b;
-  font-size: 0.62rem;
+  color: #9fb0c3;
+  font-size: 0.75rem;
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -210,7 +210,7 @@ header[data-testid="stHeader"], [data-testid="stToolbar"] {
 }
 
 .ta-tag {
-  font-size: 0.72rem;
+  font-size: 0.80rem;
   font-weight: 700;
   font-style: normal;
   padding: 1px 5px;
@@ -260,7 +260,7 @@ header[data-testid="stHeader"], [data-testid="stToolbar"] {
 }
 
 .ta-user-meta small {
-  font-size: 0.64rem;
+  font-size: 0.75rem;
   color: #06b6d4;
   font-weight: 700;
   letter-spacing: 0.04em;
@@ -277,7 +277,7 @@ header[data-testid="stHeader"], [data-testid="stToolbar"] {
   background: linear-gradient(90deg, rgba(6, 78, 59, 0.22) 0%, rgba(15, 23, 42, 0.6) 100%);
   border: 1px solid rgba(16, 185, 129, 0.3);
   color: #d1fae5;
-  font-size: 0.72rem;
+  font-size: 0.80rem;
   margin-bottom: 14px;
 }
 
@@ -305,17 +305,17 @@ header[data-testid="stHeader"], [data-testid="stToolbar"] {
   background: rgba(16, 185, 129, 0.2);
   border: 1px solid rgba(16, 185, 129, 0.4);
   color: #10b981;
-  font-size: 0.62rem;
+  font-size: 0.75rem;
   font-weight: 800;
 }
 
 .ta-safety-msg {
   color: #94a3b8;
-  font-size: 0.72rem;
+  font-size: 0.80rem;
 }
 
 .ta-safety-tag {
-  font-size: 0.62rem;
+  font-size: 0.75rem;
   font-weight: 800;
   letter-spacing: 0.08em;
   padding: 3px 8px;
@@ -332,7 +332,7 @@ header[data-testid="stHeader"], [data-testid="stToolbar"] {
   grid-template-columns: minmax(0, 1.4fr) minmax(280px, 0.75fr);
   gap: 24px;
   align-items: center;
-  padding: 32px 36px;
+  padding: 20px 28px;
   border-radius: 16px;
   background:
     radial-gradient(circle at 80% 20%, rgba(37, 99, 235, 0.15), transparent 45%),
@@ -374,7 +374,7 @@ header[data-testid="stHeader"], [data-testid="stToolbar"] {
   background: rgba(14, 25, 38, 0.85);
   border: 1px solid #22374d;
   color: #94a3b8;
-  font-size: 0.68rem;
+  font-size: 0.75rem;
   font-weight: 800;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -389,8 +389,8 @@ header[data-testid="stHeader"], [data-testid="stToolbar"] {
 }
 
 .ta-hero-title {
-  margin: 14px 0 8px;
-  font-size: 2.35rem;
+  margin: 10px 0 6px;
+  font-size: 1.85rem;
   line-height: 1.1;
   font-weight: 850;
   letter-spacing: -0.04em;
@@ -407,7 +407,7 @@ header[data-testid="stHeader"], [data-testid="stToolbar"] {
   color: #94a3b8;
   font-size: 0.88rem;
   line-height: 1.55;
-  margin: 0 0 20px;
+  margin: 0 0 14px;
   max-width: 580px;
 }
 
@@ -492,8 +492,8 @@ header[data-testid="stHeader"], [data-testid="stToolbar"] {
 }
 
 .ta-hud-title {
-  color: #64748b;
-  font-size: 0.65rem;
+  color: #9fb0c3;
+  font-size: 0.75rem;
   font-weight: 800;
   letter-spacing: 0.1em;
   text-transform: uppercase;
@@ -509,11 +509,11 @@ header[data-testid="stHeader"], [data-testid="stToolbar"] {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  font-size: 0.72rem;
+  font-size: 0.80rem;
 }
 
 .ta-hud-row span {
-  color: #8292a4;
+  color: #9fb0c3;
   font-weight: 600;
 }
 
@@ -535,10 +535,10 @@ header[data-testid="stHeader"], [data-testid="stToolbar"] {
 }
 
 .ta-mantra-text {
-  font-size: 0.70rem;
+  font-size: 0.78rem;
   font-weight: 800;
   line-height: 1.35;
-  letter-spacing: 0.16em;
+  letter-spacing: 0.08em; white-space: nowrap;
   color: #94a3b8;
 }
 
@@ -558,7 +558,7 @@ header[data-testid="stHeader"], [data-testid="stToolbar"] {
 }
 
 .ta-kpi {
-  padding: 16px 18px;
+  padding: 12px 16px;
   border-radius: 12px;
   background: linear-gradient(145deg, #0c1420 0%, #080d15 100%);
   border: 1px solid #1a2838;
@@ -584,8 +584,8 @@ header[data-testid="stHeader"], [data-testid="stToolbar"] {
 }
 
 .ta-kpi-label {
-  color: #8292a4;
-  font-size: 0.68rem;
+  color: #9fb0c3;
+  font-size: 0.75rem;
   font-weight: 750;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -594,13 +594,13 @@ header[data-testid="stHeader"], [data-testid="stToolbar"] {
 }
 
 .ta-kpi-badge {
-  font-size: 0.60rem;
+  font-size: 0.75rem;
   font-weight: 800;
   letter-spacing: 0.04em;
   padding: 2px 6px;
   border-radius: 4px;
   background: #132030;
-  color: #7d8ea3;
+  color: #9fb0c3;
 }
 
 .ta-kpi-badge.up {
@@ -615,7 +615,7 @@ header[data-testid="stHeader"], [data-testid="stToolbar"] {
 
 .ta-kpi-value {
   color: #f8fafc;
-  font-size: 1.45rem;
+  font-size: 1.25rem;
   font-weight: 850;
   font-variant-numeric: tabular-nums;
   line-height: 1.15;
@@ -623,8 +623,8 @@ header[data-testid="stHeader"], [data-testid="stToolbar"] {
 }
 
 .ta-kpi-delta {
-  font-size: 0.68rem;
-  color: #64748b;
+  font-size: 0.75rem;
+  color: #9fb0c3;
   font-weight: 600;
 }
 
@@ -665,8 +665,8 @@ header[data-testid="stHeader"], [data-testid="stToolbar"] {
 }
 
 .ta-card-head span {
-  color: #7d8ea3;
-  font-size: 0.70rem;
+  color: #9fb0c3;
+  font-size: 0.78rem;
   font-weight: 600;
 }
 
@@ -680,8 +680,8 @@ header[data-testid="stHeader"], [data-testid="stToolbar"] {
 
 .ta-range span {
   padding: 5px 9px;
-  color: #8292a4;
-  font-size: 0.64rem;
+  color: #9fb0c3;
+  font-size: 0.75rem;
   font-weight: 700;
   border-right: 1px solid #1e2e40;
   cursor: pointer;
@@ -720,8 +720,8 @@ header[data-testid="stHeader"], [data-testid="stToolbar"] {
   display: flex;
   align-items: center;
   gap: 18px;
-  color: #8292a4;
-  font-size: 0.68rem;
+  color: #9fb0c3;
+  font-size: 0.75rem;
   margin-top: 10px;
 }
 
@@ -734,7 +734,7 @@ header[data-testid="stHeader"], [data-testid="stToolbar"] {
 }
 
 .ta-legend-dot.blue { background: #3b82f6; box-shadow: 0 0 8px rgba(59, 130, 246, 0.6); }
-.ta-legend-dot.gray { background: #64748b; }
+.ta-legend-dot.gray { background: #9fb0c3; }
 
 /* Activity & Pipelines */
 .ta-pipeline {
@@ -773,8 +773,8 @@ header[data-testid="stHeader"], [data-testid="stToolbar"] {
 }
 
 .ta-row-left small {
-  color: #718096;
-  font-size: 0.64rem;
+  color: #9fb0c3;
+  font-size: 0.75rem;
 }
 
 .ta-badge-state {
@@ -825,7 +825,7 @@ header[data-testid="stHeader"], [data-testid="stToolbar"] {
   border-radius: 7px;
   background: #091018;
   border: 1px solid #162332;
-  font-size: 0.72rem;
+  font-size: 0.80rem;
 }
 
 .ta-risk-item span {
@@ -842,8 +842,8 @@ header[data-testid="stHeader"], [data-testid="stToolbar"] {
 }
 
 .ta-risk-item small {
-  color: #718096;
-  font-size: 0.64rem;
+  color: #9fb0c3;
+  font-size: 0.75rem;
 }
 
 .ta-safe-tag {
@@ -853,7 +853,7 @@ header[data-testid="stHeader"], [data-testid="stToolbar"] {
   border: 1px solid rgba(16, 185, 129, 0.35);
   background: rgba(16, 185, 129, 0.12);
   color: #10b981;
-  font-size: 0.60rem;
+  font-size: 0.75rem;
   font-weight: 800;
   letter-spacing: 0.04em;
 }
@@ -863,15 +863,15 @@ header[data-testid="stHeader"], [data-testid="stToolbar"] {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  color: #64748b;
-  font-size: 0.72rem;
+  color: #9fb0c3;
+  font-size: 0.80rem;
   padding: 16px 4px;
   border-top: 1px solid #152230;
   margin-top: 10px;
 }
 
 .ta-footer a {
-  color: #8292a4;
+  color: #9fb0c3;
   text-decoration: none;
   margin-left: 14px;
 }
@@ -897,95 +897,87 @@ header[data-testid="stHeader"], [data-testid="stToolbar"] {
   .ta-kpis { grid-template-columns: 1fr; }
   .ta-footer { flex-direction: column; gap: 8px; align-items: flex-start; }
 }
+
+.ta-btn, .ta-btn:hover, .ta-footer a { text-decoration: none !important; }
+.ta-status-note { color: #9fb0c3; font-size: 0.80rem; white-space: nowrap; }
+.ta-step-num { display:inline-grid; place-items:center; width:26px; height:26px; border-radius:50%;
+  background:#2563eb; color:#fff; font-weight:800; font-size:0.80rem; margin-bottom:6px; }
+.ta-step-title { font-weight:800; color:#f1f5f9; font-size:0.95rem; margin-bottom:4px; }
+.ta-step-text { color:#9fb0c3; font-size:0.85rem; line-height:1.45; margin-bottom:10px; }
+@media (max-width: 600px) {
+  .ta-hero { padding: 16px; }
+  .ta-user { display: none; }
+  .ta-topbar { flex-wrap: wrap; padding: 10px 12px; }
+}
 </style>
 """, unsafe_allow_html=True)
 
 # ---------------------------------------------------------------------------
-# 1. Top Utility Bar
+# 1. Top bar: real status only, no invented market values or fake search.
 # ---------------------------------------------------------------------------
-st.markdown("""
+token = market_data_token()
+feed_label = "Market feed configured" if token else "Market feed not configured"
+
+st.markdown(f"""
 <div class="ta-topbar">
   <div class="ta-brand-wrap">
     <div class="ta-brand">📈 Trade<b>ALGO</b></div>
-    <span class="ta-live-badge"><span class="ta-pulse-dot"></span>LIVE DESK</span>
+    <span class="ta-live-badge">PAPER ONLY</span>
   </div>
-  <div class="ta-search">
-    <span>
-      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
-      Search symbols &amp; strategies (e.g. NIFTY, BANKNIFTY)...
-    </span>
-    <kbd class="ta-kbd">Ctrl K</kbd>
-  </div>
-  <div class="ta-market">
-    <div class="ta-market-item">
-      <small>NIFTY 50</small>
-      <strong>24,612.30 <em class="ta-tag up">+1.24%</em></strong>
-    </div>
-    <div class="ta-market-item">
-      <small>SENSEX</small>
-      <strong>80,432.12 <em class="ta-tag up">+1.10%</em></strong>
-    </div>
-    <div class="ta-market-item">
-      <small>INDIA VIX</small>
-      <strong>13.42 <em class="ta-tag down">-2.15%</em></strong>
-    </div>
-  </div>
+  <div class="ta-status-note">{feed_label} · Live orders OFF</div>
   <div class="ta-user">
-    <span class="ta-avatar">H</span>
+    <span class="ta-avatar">G</span>
     <div class="ta-user-meta">
-      <b>Himanshu</b>
-      <small>PRO TRADER</small>
+      <b>Guest</b>
+      <small>PAPER ACCOUNT</small>
     </div>
   </div>
 </div>
 """, unsafe_allow_html=True)
 
 # ---------------------------------------------------------------------------
-# 2. Institutional Safety Strip
-# Must satisfy: "Live orders", "OFF", "NO LIVE ORDERS", "No live orders", "only visualizes data"
+# 2. Safety strip (one clear status; wording kept explicit for safety tests)
 # ---------------------------------------------------------------------------
 st.markdown("""
 <div class="ta-safety-strip">
   <div class="ta-safety-left">
     <span>●</span>
-    <b>Live orders: OFF</b>
+    <b>Paper only · Live orders: OFF</b>
     <em>NO LIVE ORDERS</em>
   </div>
   <div class="ta-safety-msg">
-    🛡 Institutional Safeguard · No live orders placed · Paper trading &amp; quantitative backtest mode only visualizes data
+    No live orders are placed here. This desk only visualizes data for research, backtesting and paper practice.
   </div>
-  <div class="ta-safety-tag">SEBI &amp; RISK AUDITED</div>
 </div>
 """, unsafe_allow_html=True)
 
 # ---------------------------------------------------------------------------
-# 3. Quant Hero Section
+# 3. Compact hero: one clear first action, matching sidebar names.
 # ---------------------------------------------------------------------------
-st.markdown("""
+st.markdown(f"""
 <section class="ta-hero">
   <div class="ta-hero-content">
-    <div class="ta-kicker"><span class="ta-kicker-dot"></span> QUANT RESEARCH &amp; EXECUTION SUITE</div>
+    <div class="ta-kicker"><span class="ta-kicker-dot"></span> MARKET DESK · RESEARCH &amp; PAPER TRADING</div>
     <h1 class="ta-hero-title">Trade with Mathematical Clarity.<br><span class="ta-hero-accent">Test every strategy before trusting real capital.</span></h1>
-    <p class="ta-hero-sub">Institutional-grade backtesting · Tick-level replay · Adversarial stress tests · Automated paper rehearsals</p>
+    <p class="ta-hero-sub">Backtest with Indian market costs, reality-check the edge, then practise with fake money.</p>
     <div class="ta-actions">
-      <a class="ta-btn primary" href="#desk-controls">⚡ Open Strategy Lab &nbsp;→</a>
-      <a class="ta-btn secondary" href="#workspace">◈ &nbsp;View Architecture</a>
+      <a class="ta-btn primary" href="#start-here">Start with a sample Backtest ↓</a>
+      <a class="ta-btn secondary" href="#workspace">See the workflow</a>
     </div>
   </div>
   <div class="ta-hero-hud">
     <div class="ta-hud-card">
       <div class="ta-hud-head">
         <span class="dot"></span>
-        <span class="ta-hud-title">RISK ENGINE STATUS</span>
+        <span class="ta-hud-title">DESK STATUS</span>
       </div>
       <div class="ta-hud-body">
         <div class="ta-hud-row"><span>EXECUTION MODE</span><b>PAPER ONLY</b></div>
-        <div class="ta-hud-row"><span>OVERFIT AUDIT</span><b class="green">PASSED</b></div>
-        <div class="ta-hud-row"><span>CAPITAL GUARD</span><b class="blue">ENFORCED</b></div>
+        <div class="ta-hud-row"><span>LIVE ORDERS</span><b class="green">OFF</b></div>
+        <div class="ta-hud-row"><span>MARKET FEED</span><b class="blue">{"CONFIGURED" if token else "NOT CONFIGURED"}</b></div>
       </div>
       <div class="ta-hud-mantra">
-        <div class="ta-mantra-text">DISCIPLINE<br>BEATS<br>EMOTION</div>
-        <span class="ta-mantra-em">━━━━</span>
+        <div class="ta-mantra-text">DISCIPLINE BEATS EMOTION</div>
       </div>
     </div>
   </div>
@@ -993,12 +985,12 @@ st.markdown("""
 """, unsafe_allow_html=True)
 
 # ---------------------------------------------------------------------------
-# 4. Market Controls & Live Hub Data
+# 4. Market controls & live hub data (only when a feed token exists)
 # ---------------------------------------------------------------------------
-token = market_data_token()
 market_label = list(INSTRUMENTS)[0]
 timeframe = 1
 window = 240
+st.markdown('<div id="desk-controls"></div>', unsafe_allow_html=True)
 if token:
     c1, c2, c3 = st.columns([1.4, 1, 1.1])
     with c1:
@@ -1006,14 +998,12 @@ if token:
     with c2:
         timeframe = st.selectbox("Candle Timeframe", [1, 3, 5, 15, 30], index=0, format_func=lambda x: f"{x} min", key="desk_timeframe")
     with c3:
-        window = st.slider("Historical Window", 60, 500, 240, step=20, key="desk_upstox_window")
-else:
-    st.markdown('<div id="desk-controls"></div>', unsafe_allow_html=True)
+        window = st.slider("Historical Window (candles)", 60, 500, 240, step=20, key="desk_upstox_window")
 
 latest = None
 bars = pd.DataFrame()
 analysis = pd.DataFrame()
-status_text = "Market feed not configured"
+status_text = "Not configured"
 if token:
     instrument_key = INSTRUMENTS[market_label]
     hub = get_market_hub(token)
@@ -1040,114 +1030,118 @@ if token:
         analysis["Order-flow delta"] = analysis["volume"].fillna(0) * loc
         analysis["Cumulative delta"] = analysis["Order-flow delta"].cumsum()
 
-# ---------------------------------------------------------------------------
-# 5. KPI Tiles
-# ---------------------------------------------------------------------------
 price = float(latest["price"]) if latest else None
 change = (price - float(bars["close"].iloc[-2])) if price is not None and len(bars) >= 2 else None
 hma = float(analysis["HMA"].dropna().iloc[-1]) if not analysis.empty and analysis["HMA"].notna().any() else None
 flow = float(analysis["Order-flow delta"].iloc[-1]) if not analysis.empty else None
-
-def metric_card(icon: str, label: str, value: str, delta: str = "", tone: str = "", badge: str = ""):
-    badge_html = f'<span class="ta-kpi-badge {tone}">{badge}</span>' if badge else ""
-    return f"""<div class="ta-kpi">
-      <div class="ta-kpi-top">
-        <span class="ta-kpi-icon">{icon}</span>
-        <div class="ta-kpi-label">{label}</div>
-        {badge_html}
-      </div>
-      <div class="ta-kpi-value">{value}</div>
-      <div class="ta-kpi-delta {tone}">{delta}</div>
-    </div>"""
-
-st.markdown(
-    '<div class="ta-kpis">' +
-    metric_card("💼", "Market LTP", f"₹{price:,.2f}" if price is not None else "—", "Live Upstox feed" if price is not None else "Waiting for session", "ta-up" if price else "", "TICK") +
-    metric_card("📊", "Current Change", f"{change:+,.2f}" if change is not None else "—", "vs prior candle", "ta-up" if change and change > 0 else ("ta-down" if change and change < 0 else ""), "DELTA") +
-    metric_card("🎯", "HMA 21", f"₹{hma:,.2f}" if hma is not None else "—", "Quantitative trend filter", "", "INDICATOR") +
-    metric_card("🛡️", "Flow Delta", f"{flow:+,.0f}" if flow is not None else "—", "OHLCV volume pressure", "ta-up" if flow and flow > 0 else "", "ORDERFLOW") +
-    '</div>',
-    unsafe_allow_html=True
-)
+as_of = ""
+if not bars.empty:
+    try:
+        as_of = bars.index[-1].strftime("%d %b %H:%M")
+    except Exception:
+        as_of = str(bars.index[-1])
 
 # ---------------------------------------------------------------------------
-# 6. Main 2-Column Dashboard: Chart & Pipeline on Left, Actions & Risk on Right
+# 5. Start here: real KPIs when data exists, otherwise a 3-step checklist.
+# ---------------------------------------------------------------------------
+st.markdown('<div id="start-here"></div>', unsafe_allow_html=True)
+if price is not None:
+    def metric_card(icon: str, label: str, value: str, delta: str = "", tone: str = "", badge: str = ""):
+        badge_html = f'<span class="ta-kpi-badge {tone}">{badge}</span>' if badge else ""
+        return f"""<div class="ta-kpi">
+          <div class="ta-kpi-top">
+            <span class="ta-kpi-icon">{icon}</span>
+            <div class="ta-kpi-label">{label}</div>
+            {badge_html}
+          </div>
+          <div class="ta-kpi-value">{value}</div>
+          <div class="ta-kpi-delta {tone}">{delta}</div>
+        </div>"""
+
+    st.markdown(
+        '<div class="ta-kpis">' +
+        metric_card("💼", f"{market_label} LTP", f"₹{price:,.2f}", f"As of {as_of}" if as_of else "Live feed", "ta-up", status_text) +
+        metric_card("📊", "Current Change", f"{change:+,.2f}" if change is not None else "—", "vs prior candle", "ta-up" if change and change > 0 else ("ta-down" if change and change < 0 else ""), "DELTA") +
+        metric_card("🎯", "HMA 21", f"₹{hma:,.2f}" if hma is not None else "—", "Trend filter", "", "INDICATOR") +
+        metric_card("🛡️", "Flow Delta", f"{flow:+,.0f}" if flow is not None else "—", "OHLCV volume pressure", "ta-up" if flow and flow > 0 else "", "ORDERFLOW") +
+        '</div>',
+        unsafe_allow_html=True
+    )
+else:
+    with st.container(border=True):
+        st.markdown("#### Start here — no live feed needed")
+        st.caption(
+            "Market feed is not configured, so there are no live prices to show. "
+            "Everything below works right now with sample and historical data."
+        )
+        step_cols = st.columns(3)
+        steps = [
+            ("1", "Sample Backtest", "Run a ready-made strategy on sample data and see costs, drawdown and trade count.", "pages/05_Backtest.py", "📊 Open Backtest"),
+            ("2", "Reality Check", "Stress-test the result for lookahead bias, costs and fragile assumptions.", "pages/06_Reality_check.py", "🛡️ Open Reality Check"),
+            ("3", "Practice", "Rehearse the same rules with fake money before any real capital.", "pages/03_Practice_room.py", "🎯 Open Practice Room"),
+        ]
+        for col, (num, title, text, path, label) in zip(step_cols, steps):
+            with col:
+                st.markdown(
+                    f'<div class="ta-step-num">{num}</div>'
+                    f'<div class="ta-step-title">{title}</div>'
+                    f'<div class="ta-step-text">{text}</div>',
+                    unsafe_allow_html=True,
+                )
+                ui.page_link(path, label=label, use_container_width=True)
+
+# ---------------------------------------------------------------------------
+# 6. Chart & workflow on the left, actions & risk on the right.
 # ---------------------------------------------------------------------------
 col_left, col_right = st.columns([1.65, 1.0], gap="medium")
 
 with col_left:
-    # Market Curve Card
-    st.markdown("""
-    <div class="ta-card">
-      <div class="ta-card-head">
-        <h3>↗ &nbsp;Market Curve</h3>
-        <div class="ta-range">
-          <span>1D</span><span>1W</span><span class="active">1M</span><span>3M</span><span>1Y</span><span>All</span>
-        </div>
-      </div>
-    """, unsafe_allow_html=True)
+    with st.container(border=True):
+        st.markdown(f"#### ↗ Market Curve · {market_label}")
+        if not bars.empty:
+            st.caption(f"{timeframe} min candles · last {window} candles" + (f" · as of {as_of}" if as_of else ""))
+            # Candlestick helper scales y to the visible data range (zero=False),
+            # so the line is not squashed against a 0-based axis.
+            ui.show_chart(charts.candlestick(analysis if not analysis.empty else bars,
+                                            height=260, max_bars=window, volume=False,
+                                            interval_minutes=timeframe))
+            st.caption("Candles from the configured market feed, rescaled to the visible range.")
+        else:
+            st.info("No live chart to show yet — the market feed is not configured, and we will not draw a fake one.")
+            ui.page_link("pages/05_Backtest.py", label="📊 Run a sample Backtest instead", use_container_width=False)
 
-    if not bars.empty:
-        chart_df = bars[["close"]].tail(min(len(bars), 180)).copy()
-        st.line_chart(chart_df, height=225, use_container_width=True)
-    else:
-        st.markdown("""
-        <div class="ta-chart">
-          <svg viewBox="0 0 900 240" preserveAspectRatio="none">
-            <defs>
-              <linearGradient id="curveGradient" x1="0%" y1="0%" x2="0%" y2="100%">
-                <stop offset="0%" stop-color="#3b82f6" stop-opacity="0.32"/>
-                <stop offset="100%" stop-color="#3b82f6" stop-opacity="0.0"/>
-              </linearGradient>
-            </defs>
-            <polygon points="0,205 75,190 145,198 220,155 290,166 365,128 440,142 520,96 595,112 670,68 745,82 820,48 900,61 900,240 0,240" fill="url(#curveGradient)" />
-            <polyline points="0,205 75,190 145,198 220,155 290,166 365,128 440,142 520,96 595,112 670,68 745,82 820,48 900,61" fill="none" stroke="#38bdf8" stroke-width="3.5" stroke-linecap="round"/>
-            <polyline points="0,220 110,205 220,212 330,185 440,194 550,165 660,178 770,148 900,152" fill="none" stroke="#64748b" stroke-width="2" stroke-dasharray="4,4"/>
-          </svg>
-        </div>
-        """, unsafe_allow_html=True)
-
-    st.markdown("""
-      <div class="ta-chart-legend">
-        <span><i class="ta-legend-dot blue"></i> Real-time Execution Curve</span>
-        <span><i class="ta-legend-dot gray"></i> Benchmark Index (NIFTY 50)</span>
-      </div>
-    </div>
-    """, unsafe_allow_html=True)
-
-    # Recent Activity & Pipeline Card (Contains "Market Desk" for test assertion)
-    st.markdown("""
+    st.markdown(f"""
     <div class="ta-card" id="workspace">
       <div class="ta-card-head">
-        <h3>◷ &nbsp;Recent Activity &amp; Pipeline</h3>
-        <span>All Systems Operational →</span>
+        <h3>◷ &nbsp;Workflow</h3>
+        <span>Paper workflow</span>
       </div>
       <div class="ta-pipeline">
         <div class="ta-row">
           <div class="ta-row-left">
             <span>Market Desk</span>
-            <small>Real-time market data socket &amp; terminal display</small>
+            <small>Market data display · feed {status_text.lower()}</small>
           </div>
-          <span class="ta-badge-state connected">Connected</span>
+          <span class="ta-badge-state {'connected' if status_text == 'LIVE' else 'safe'}">{status_text}</span>
         </div>
         <div class="ta-row">
           <div class="ta-row-left">
             <span>Backtest Engine</span>
-            <small>Historical tick simulations &amp; walk-forward validation</small>
+            <small>Historical simulations with Indian market costs</small>
           </div>
           <span class="ta-badge-state ready">Ready</span>
         </div>
         <div class="ta-row">
           <div class="ta-row-left">
             <span>Reality Check</span>
-            <small>Adversarial robustness &amp; lookahead bias audit</small>
+            <small>Robustness and lookahead-bias checks</small>
           </div>
           <span class="ta-badge-state ready">Ready</span>
         </div>
         <div class="ta-row">
           <div class="ta-row-left">
             <span>Practice Trading</span>
-            <small>Simulated capital buffer · Safe rehearsal mode</small>
+            <small>Simulated capital · safe rehearsal mode</small>
           </div>
           <span class="ta-badge-state safe">Safe</span>
         </div>
@@ -1156,35 +1150,25 @@ with col_left:
     """, unsafe_allow_html=True)
 
 with col_right:
-    # Quick Actions
+    with st.container(border=True):
+        st.markdown("#### ⚡ Quick Actions")
+        qa = st.columns(2)
+        quick_actions = [
+            ("pages/05_Backtest.py", "📊 Backtest", "Sample or historical data"),
+            ("pages/03_Practice_room.py", "🎯 Practice Room", "Fake money, zero risk"),
+            ("pages/06_Reality_check.py", "🛡️ Reality Check", "Stress-test the edge"),
+            ("pages/10_Strategy_Builder.py", "🧠 Strategy Builder", "Write measurable rules"),
+        ]
+        for idx, (path, label, desc) in enumerate(quick_actions):
+            with qa[idx % 2]:
+                ui.page_link(path, label=label, use_container_width=True)
+                st.caption(desc)
+
     st.markdown("""
     <div class="ta-card">
       <div class="ta-card-head">
-        <h3>⚡ Quick Actions</h3>
-        <span>Direct Navigation →</span>
-      </div>
-    """, unsafe_allow_html=True)
-
-    qa = st.columns(2)
-    quick_actions = [
-        ("pages/05_Backtest.py", "📊 Backtest", "Evaluate on tick data →"),
-        ("pages/03_Practice_room.py", "🎮 Practice", "Trade with zero risk →"),
-        ("pages/06_Reality_check.py", "🛡 Reality", "Stress-test strategy edge →"),
-        ("pages/10_Strategy_Builder.py", "💡 Strategy", "Construct multi-factor models →"),
-    ]
-    for idx, (path, label, desc) in enumerate(quick_actions):
-        with qa[idx % 2]:
-            ui.page_link(path, label=label, use_container_width=True)
-            st.caption(desc)
-
-    st.markdown('</div>', unsafe_allow_html=True)
-
-    # Risk Controls Active
-    st.markdown("""
-    <div class="ta-card">
-      <div class="ta-card-head">
-        <h3>🛡 Risk Controls Active</h3>
-        <span class="ta-safe-tag">ACTIVE GUARD</span>
+        <h3>🛡 Risk Controls</h3>
+        <span class="ta-safe-tag">PAPER ONLY</span>
       </div>
       <div class="ta-list">
         <div class="ta-risk-item">
@@ -1201,13 +1185,12 @@ with col_right:
         </div>
         <div class="ta-risk-item">
           <span><i>✓</i> Position limits</span>
-          <small>Max capital cap enforced</small>
+          <small>Capital cap in sizing tools</small>
         </div>
       </div>
     </div>
     """, unsafe_allow_html=True)
 
-    # Market Status
     st.markdown(f"""
     <div class="ta-card">
       <div class="ta-card-head">
@@ -1218,20 +1201,13 @@ with col_right:
         <div class="ta-row">
           <div class="ta-row-left">
             <span>{market_label}</span>
-            <small>Upstox live market feed</small>
+            <small>{"Upstox live market feed" if token else "Feed token not configured"}</small>
           </div>
-          <span class="ta-badge-state connected">● {status_text}</span>
+          <span class="ta-badge-state {'connected' if status_text == 'LIVE' else 'safe'}">● {status_text}</span>
         </div>
         <div class="ta-row">
           <div class="ta-row-left">
-            <span>Data Protocol</span>
-            <small>OHLCV + Level 1 LTP</small>
-          </div>
-          <span class="ta-badge-state ready">Active</span>
-        </div>
-        <div class="ta-row">
-          <div class="ta-row-left">
-            <span>Execution Port</span>
+            <span>Execution</span>
             <small>Order router safety interlock</small>
           </div>
           <span class="ta-badge-state safe">● Locked</span>
@@ -1251,16 +1227,16 @@ if token and not bars.empty:
         st.caption("OHLCV-derived order-flow pressure is a research proxy, not exchange-level aggressor-side data.")
         ui.show_chart(charts.order_flow_chart(analysis, height=190))
 
-# Institutional Footer
-st.markdown("""
-<div class="ta-footer">
-  <div>
-    <b>📈 TradeALGO Terminal</b> &nbsp;·&nbsp; v1.0.0 &nbsp;·&nbsp; <span>Built for Disciplined Quant Traders</span>
-  </div>
-  <div>
-    <a href="pages/17_How_TradeALGO_Works.py">How It Works</a>
-    <a href="pages/08_Feedback.py">Feedback</a>
-    <a href="pages/21_Profile.py">Profile</a>
-  </div>
-</div>
-""", unsafe_allow_html=True)
+# Footer with real internal links (raw pages/*.py hrefs do not route in Streamlit)
+st.divider()
+foot_left, foot_links = st.columns([1.6, 1.0])
+with foot_left:
+    st.caption("📈 TradeALGO · Research and paper trading only. Not financial advice.")
+with foot_links:
+    fl = st.columns(3)
+    with fl[0]:
+        ui.page_link("pages/17_How_TradeALGO_Works.py", label="How It Works", use_container_width=False)
+    with fl[1]:
+        ui.page_link("pages/08_Feedback.py", label="Feedback", use_container_width=False)
+    with fl[2]:
+        ui.page_link("pages/21_Profile.py", label="Profile", use_container_width=False)
