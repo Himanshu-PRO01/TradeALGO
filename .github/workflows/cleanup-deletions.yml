@@ -61,6 +61,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          rm -f paper_trades.db
           git add -u
           git diff --cached --name-status
           if git diff --cached --name-status | grep -qv '^D'; then
