@@ -31,8 +31,7 @@ with st.expander("Why tick logic?", expanded=True):
         """
 **Candle engine:** waits for a completed candle → checks the close → acts later.
 
-**Tick engine:** receives each timestamped price update → checks the trigger immediately → "
-        "schedules the simulated roll for the next available tick.
+**Tick engine:** receives each timestamped price update → checks the trigger immediately → schedules the simulated roll for the next available tick.
 
 This is closer to the live strategy architecture in the screenshots you supplied, while keeping
 broker execution separate from research.
@@ -217,7 +216,17 @@ if source == "Real delayed 1-min bars (Yahoo)":
         st.caption("Data source: " + delayed_label(_bars.index[-1]) +
                    " · Ye real 1-minute bars hain, exchange ticks nahi. Real option premium history free me nahi milti, "
                    "isliye CE/PE engine run ke liye Upstox Live ya real tick CSV chahiye.")
-        st.line_chart(_bars[["close"]], height=280)
+        import altair as alt
+        _chart_df = _bars[["close"]].reset_index().rename(columns={_bars.index.name or "index": "time"})
+        st.altair_chart(
+            alt.Chart(_chart_df).mark_line(color="#14B8A6", strokeWidth=1.8).encode(
+                x=alt.X("time:T", title=None),
+                y=alt.Y("close:Q", scale=alt.Scale(zero=False), title="NIFTY"),
+                tooltip=[alt.Tooltip("time:T", format="%d %b %H:%M"),
+                         alt.Tooltip("close:Q", format=",.2f")],
+            ).properties(height=280),
+            width="stretch",
+        )
         st.metric("NIFTY last price (delayed)", f"₹{float(_bars['close'].iloc[-1]):,.2f}")
     except LiveDataError as exc:
         st.error(f"Real delayed data nahi mila: {exc}")

@@ -2026,5 +2026,35 @@ html.ta-sidebar-closed #ta-sidebar-toggle{left:10px !important;top:10px !importa
  #ta-sidebar-toggle{left:calc(min(86vw,320px) - 54px) !important;top:10px !important}
  html.ta-sidebar-closed #ta-sidebar-toggle{left:10px !important;top:10px !important}
 }
+/* Sweep fixes final (20 Dec live 28-page sweep, 22 pass):
+   Journal+Feedback form labels dark-on-dark, Feedback select text
+   truncate, Agent Simulation table last column clipped, sidebar
+   long labels pill overflow. Ye block sabse aakhir me hai taaki
+   purani layers ise daba na sakein. Phone rules bhi saath. */
+[data-testid="stMain"] [data-testid="stWidgetLabel"],
+[data-testid="stMain"] [data-testid="stWidgetLabel"] p,
+[data-testid="stMain"] [data-testid="stWidgetLabel"] label,
+[data-testid="stMain"] label[data-testid="stWidgetLabel"],
+[data-testid="stForm"] label,[data-testid="stForm"] [data-testid="stWidgetLabel"] p{
+ color:#F2F6FF !important;opacity:1 !important;font-weight:600 !important}
+[data-testid="stMain"] [data-testid="stSelectbox"] div[data-baseweb="select"]>div{
+ min-height:44px !important;height:auto !important;white-space:normal !important}
+[data-testid="stMain"] [data-testid="stSelectbox"] div[data-baseweb="select"] span,
+[data-testid="stMain"] [data-testid="stSelectbox"] div[data-baseweb="select"] div{
+ white-space:normal !important;overflow:visible !important;text-overflow:clip !important;
+ line-height:1.35 !important;color:#F2F6FF !important}
+[data-testid="stDataFrame"],[data-testid="stTable"]{
+ overflow-x:auto !important;max-width:100% !important}
+[data-testid="stDataFrame"]>div{min-width:0 !important}
+[data-testid="stSidebar"] [data-testid="stPageLink"] a{
+ max-width:100% !important;box-sizing:border-box !important;overflow:hidden !important}
+[data-testid="stSidebar"] [data-testid="stPageLink"] a p,
+[data-testid="stSidebar"] [data-testid="stPageLink"] a span{
+ white-space:normal !important;overflow-wrap:anywhere !important;
+ text-overflow:clip !important;min-width:0 !important;line-height:1.3 !important}
+@media (max-width:768px){
+ [data-testid="stMain"] [data-testid="stSelectbox"] div[data-baseweb="select"]>div{min-height:48px !important}
+ [data-testid="stDataFrame"]{font-size:13px !important}
+}
 </style>
 """, unsafe_allow_html=True)

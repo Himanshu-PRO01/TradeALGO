@@ -39,6 +39,16 @@ def candlestick(df: pd.DataFrame, trades: Optional[pd.DataFrame] = None, hlines:
     if df is None or len(df) == 0:
         return None
     d = df.tail(max_bars).copy()
+    # Drop a spurious final bar: Yahoo sometimes appends a flat
+    # zero-volume placeholder after the last real candle, which drew
+    # as a stray candle far from the session.
+    d = d[~d.index.duplicated(keep="last")]
+    if len(d) > 1:
+        _last = d.iloc[-1]
+        _flat = _last["open"] == _last["high"] == _last["low"] == _last["close"]
+        _no_vol = "volume" not in d.columns or not float(_last.get("volume") or 0)
+        if _flat and _no_vol:
+            d = d.iloc[:-1]
     d.index.name = "datetime"
     d = d.reset_index()
     d["time"] = d["datetime"].dt.strftime("%d %b %Y %H:%M")
