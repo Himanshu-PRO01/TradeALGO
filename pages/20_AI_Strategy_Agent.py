@@ -14,7 +14,7 @@ ui.header("AI Strategy Agent","AI-assisted research without direct trading execu
 
 rules=st.session_state.get("strategy_rules")
 if not rules:
-    st.info("Create a strategy in Strategy Builder first.")
+    st.info("No strategy is loaded in this session yet. Pick a built-in sample strategy or build your own in Strategy Builder, then come back here.")
     ui.page_link("pages/10_Strategy_Builder.py", label="Strategy Builder", icon="🧠")
     ui.workflow_nav("ai")
     ui.footer_note()

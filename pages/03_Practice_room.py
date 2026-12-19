@@ -42,7 +42,7 @@ from algobot.practice import (PracticeBlocked, PracticeError, PracticeSession,
                                PracticeSettings, format_practice_report)
 from algobot.sizing import NIFTY_LOT_SIZE
 from algobot.upstox_sandbox import (UpstoxSandboxClient, UpstoxSandboxError,
-                                     clean_token, token_preview)
+                                     clean_token)
 from algobot.worlds import REGIMES, generate_mixed_world, generate_world
 
 # ── index definitions ──────────────────────────────────────────────────────────
@@ -334,7 +334,7 @@ with st.expander(
             )
             tok = clean_token(raw_token or "")
             if tok:
-                st.success(f"Token set: {token_preview(tok)}")
+                st.success("Token set for this session. Its value is never shown.")
             else:
                 st.info(
                     "No token — trades stay inside Practice Room; no Upstox API call is made."

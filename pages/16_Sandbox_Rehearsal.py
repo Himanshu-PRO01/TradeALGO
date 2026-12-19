@@ -7,12 +7,12 @@ import os
 import streamlit as st
 
 from algobot import ui
-from algobot.appstate import kill_switch_scope, rehearsal_scope
+from algobot.appstate import is_owner_session, kill_switch_scope, rehearsal_scope
 from algobot.config import ConfigError, load_config, validate_config
 from algobot.live_data import INTERVALS, MARKETS, LiveDataError, fetch_ohlc
 from algobot.paper_trading import evaluate, run_key_for, split_open_and_closed
 from algobot.sandbox_rehearsal import step
-from algobot.upstox_sandbox import UpstoxSandboxClient, clean_token, sandbox_token, token_preview
+from algobot.upstox_sandbox import UpstoxSandboxClient, clean_token, sandbox_token
 
 ui.setup("Sandbox Rehearsal", "🎬")
 ui.header(
@@ -24,12 +24,15 @@ ui.header(
     mode="execution:Sandbox Rehearsal",
 )
 
-token = sandbox_token()
-if not token:
-    try:
-        token = clean_token(st.secrets.get("UPSTOX_SANDBOX_ACCESS_TOKEN"))
-    except Exception:
-        token = None
+owner = is_owner_session()
+token = None
+if owner:
+    token = sandbox_token()
+    if not token:
+        try:
+            token = clean_token(st.secrets.get("UPSTOX_SANDBOX_ACCESS_TOKEN"))
+        except Exception:
+            token = None
 
 # ── Sidebar: allow pasting the token manually ────────────────────────────────
 with st.sidebar:
@@ -47,7 +50,7 @@ with st.sidebar:
     if manual_token:
         token = manual_token
     if token:
-        st.caption(f"✅ Token loaded: `{token_preview(token)}`")
+        st.caption("✅ Token loaded. Its value is never shown, not even masked.")
     else:
         st.caption("⚠️ No token — paste it above.")
     from algobot.dom_fixups import fix_password_autocomplete
@@ -64,9 +67,14 @@ with kill_switch_scope() as switch:
         st.success("🟢 Kill switch is clear.")
 
 if not token:
-    st.warning("No sandbox token detected. Set it up on the Upstox Sandbox page first.")
+    if owner:
+        st.warning("No sandbox token detected. Set it up on the Upstox Sandbox page first.")
+    else:
+        st.info("🔒 Sandbox rehearsal orders are owner-only on this hosted app. The owner's "
+                "token is never loaded or shown for guests. Paper Trading and Practice Room "
+                "are fake-money and open to everyone.")
     st.stop()
-st.caption(f"Sandbox token: `{token_preview(token)}`")
+st.caption("Sandbox token loaded for this session. Its value is never shown, not even masked.")
 
 raw = st.session_state.get("last_raw")
 try:

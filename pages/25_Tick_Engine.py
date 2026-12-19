@@ -207,7 +207,7 @@ if source == "Upstox Live V3":
 
 if source == "Practice synthetic ticks":
     days = st.slider("Practice days", 1, 5, 1, key="tick_days")
-    start = st.number_input("Underlying start", min_value=100.0, value=24500.0, step=50.0, key="tick_start")
+    start = st.number_input("Underlying start", min_value=100.0, value=25900.0, step=50.0, key="tick_start")
     bars = generate_sample_data(days=days, bars_per_day=75, minutes_per_bar=5, start_price=start, seed=42)
     # Expand each 5-minute bar into deterministic intra-bar ticks so the UI exercises
     # tick transitions without pretending that these are real exchange ticks.

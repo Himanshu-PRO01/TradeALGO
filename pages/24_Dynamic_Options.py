@@ -55,7 +55,7 @@ source = st.radio(
 if source == "Practice synthetic chain":
     c1, c2, c3 = st.columns(3)
     days = c1.slider("Practice days", 1, 20, 5, key="opt_days")
-    start_price = c2.number_input("Underlying start", min_value=100.0, value=24500.0, step=50.0, key="opt_start")
+    start_price = c2.number_input("Underlying start", min_value=100.0, value=25900.0, step=50.0, key="opt_start")
     iv = c3.number_input("Synthetic IV (%)", min_value=1.0, max_value=100.0, value=18.0, step=1.0, key="opt_iv")
     c1, c2 = st.columns(2)
     strike_step_data = c1.number_input("Chain strike step", min_value=1.0, value=50.0, step=50.0, key="opt_chain_step")

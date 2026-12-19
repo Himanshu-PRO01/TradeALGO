@@ -39,7 +39,26 @@ def _secret(name: str):
 
 def is_hosted() -> bool:
     flag = os.environ.get("ALGOBOT_HOSTED") or _secret("hosted")
-    return str(flag).strip().lower() in ("1", "true", "yes")
+    if str(flag).strip().lower() in ("1", "true", "yes"):
+        return True
+    # Streamlit Community Cloud runs the app from /mount/src. Detect it even
+    # when ALGOBOT_HOSTED was never set, so a public deployment can never
+    # fall back to shared local files that guests can see or change.
+    cwd = os.getcwd().replace("\\", "/")
+    return cwd.startswith("/mount/") or bool(os.environ.get("STREAMLIT_SHARING_MODE"))
+
+
+def is_owner_session() -> bool:
+    """True only for the signed-in owner, or a genuinely local run.
+
+    On a hosted deployment without the password gate passed, the visitor is
+    a guest: shared secrets (sandbox token), the global kill switch and
+    shared logs must stay out of reach. Set the "password" secret /
+    ALGOBOT_PASSWORD on the host so the owner can sign in and unlock them.
+    """
+    if st.session_state.get("_ab_authed"):
+        return True
+    return not is_hosted()
 
 
 def configured_password():
@@ -229,4 +248,4 @@ def strategies_scope():
 def storage_note() -> str:
     if is_hosted():
         return "Kept only while this browser tab is open. Download your journal to keep it."
-    return f"Saved on this computer in {os.environ.get('ALGOBOT_JOURNAL', 'journal.db')}."
+    return "Saved in this app's storage for this session. Export a backup to keep it."

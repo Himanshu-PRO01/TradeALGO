@@ -11,8 +11,8 @@ ui.header(
 
 # Session-backed profile fields keep this page private to the current app session.
 defaults = {
-    "profile_name": "Himanshu",
-    "profile_username": "@himanshu",
+    "profile_name": "Guest",
+    "profile_username": "@guest",
     "profile_bio": "Building, testing and improving systematic trading ideas.",
     "profile_market": "NIFTY / Indian Markets",
     "profile_style": "Systematic / rule-based",
@@ -120,6 +120,9 @@ with right:
         ["Learning & building", "Beginner", "Intermediate", "Advanced"],
         key="profile_experience",
     )
+
+if st.button("💾 Save profile for this session", key="profile_save"):
+    st.success("Saved for this browser session. It resets when the session ends — export anything you want to keep.")
 
 st.markdown('<div class="profile-section">🧭 Your research journey</div>', unsafe_allow_html=True)
 
