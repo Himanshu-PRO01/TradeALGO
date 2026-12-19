@@ -169,12 +169,17 @@ def evaluate_walk_forward(df: pd.DataFrame, cfg: SpreadConfig,
 SEARCH_SPACE = {
     "signal_mode": ["strong_day", "orb_breakout", "trend_pullback"],
     "naked": [True, False],
-    "strong_day_min_move_pct": [0.10, 0.15, 0.20, 0.25, 0.35],
-    "entry_window": [("09:45", "11:30"), ("10:15", "11:30"),
-                     ("10:15", "12:30"), ("10:45", "13:30")],
-    "stop_target": [(170, 300), (200, 380), (230, 450), (200, 550),
-                    (170, 450)],
-    "min_ema_separation": [0.0, 5.0, 10.0],
+    "strong_day_min_move_pct": [0.05, 0.08, 0.10, 0.15, 0.20, 0.25, 0.35, 0.45],
+    "entry_window": [("09:30", "10:30"), ("09:45", "11:30"),
+                     ("10:15", "11:30"), ("10:15", "12:30"),
+                     ("10:45", "13:30"), ("11:30", "13:30"),
+                     ("09:45", "13:30")],
+    "stop_target": [(140, 260), (170, 300), (170, 450), (200, 380),
+                    (200, 550), (230, 450), (230, 650), (200, 300)],
+    "min_ema_separation": [0.0, 5.0, 10.0, 20.0],
+    "orb_minutes": [15, 30, 45],
+    "spread_width": [50, 100],
+    "square_off": ["14:30", "15:10"],
 }
 
 
@@ -216,6 +221,9 @@ def _cfg_label(cfg: SpreadConfig) -> dict:
         "stop_rupees": cfg.per_trade_stop_rupees,
         "target_rupees": cfg.per_trade_target_rupees,
         "min_ema_separation": cfg.min_ema_separation,
+        "orb_minutes": cfg.orb_minutes,
+        "spread_width": cfg.spread_width,
+        "square_off": cfg.square_off,
     }
 
 

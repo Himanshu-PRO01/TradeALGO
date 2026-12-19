@@ -70,3 +70,38 @@ is no winner and no proven edge. Champion v2 stays on paper only.
    after walk-forward + 20 paper trades beating the champion.
 3. Lessons from the paper record (fee drag, stop-out rate) become
    search-space constraints, closing the feedback loop.
+
+## Big run (19 Dec 2026 evening) + Rs 1,000 capital reality
+
+Expanded search space (more thresholds, entry windows, ORB minutes,
+spread width, square-off), 1,000 bounded candidates, same anchored
+walk-forward (7 windows, 35 test days), sealed holdout 3-18 Dec
+NOT opened. Real Yahoo ^NSEI 5m, 60 days, BS-model premiums.
+
+- **0 / 1,000 passed** every gate. Only 26 were net-positive at all,
+  and the top ones had 1-2 trades (luck, not evidence). Best with
+  >= 8 trades: +Rs 303 over 8 trades, worst day -Rs 296. Best with
+  >= 12 trades: +Rs 7 over 12 trades. Median candidate: -Rs 1,099.
+  No candidate reached 30 trades (max 15) -- 35 test days at
+  1 trade/day with filters cannot produce 30-trade evidence.
+- Charges are the wall: median candidate paid Rs 441 charges on
+  6 trades. Under Kotak pricing (brokerage Rs 0 first 30 days,
+  then Rs 10/order; STT/GST/exchange still apply) the champion's
+  walk-forward net improves from -Rs 101 to about +Rs 465 (month 1)
+  / +Rs 182 (after), but that is still 12 trades -- not proof.
+- **Rs 1,000 capital does not fit NIFTY options.** Lot 65: ATM
+  premium ~Rs 78-138/share (1-3 days to expiry, IV 14%) costs
+  Rs 5,054-8,947 per lot. A 50-point debit spread costs
+  ~Rs 1,481-1,572 -- also above Rs 1,000. Only far-OTM options
+  (300+ points away, ~Rs 321-675/lot near expiry) fit, and those
+  are lottery tickets: delta ~0.19, theta eats ~45% of premium
+  per day. Daily loss cap Rs 100-150 and Rs 100/day profit target
+  (= 10% of capital per day) are not a viable options plan at
+  Rs 1,000; no honest system can promise that.
+- Equity swing proxy test (index ETF units, Rs 1,000, delivery
+  charges ~0.15%): EMA swing rules lost Rs 10-33 over 60 days;
+  buy-and-hold index units made +Rs 49. Small capital belongs in
+  delivery/index units + paper trading until capital and evidence
+  grow. Re-run training when the data store has ~120+ trading days
+  (and real option premiums via a broker token), not before --
+  re-running the same 60 days only manufactures overfitting.
