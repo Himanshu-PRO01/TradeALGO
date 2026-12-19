@@ -827,3 +827,24 @@ def test_tabs_selected_cards_and_toggle_final():
     assert "stale.remove()" in src
     assert 'classList.toggle("ta-sidebar-closed")' in src
     assert '"268px"' in src
+
+
+def test_daily_pnl_report_cards_and_download_button():
+    """20 Dec screenshot: Daily P&L report was plain dashed text and the
+    Download button was white-on-white (download buttons default to
+    kind="secondary", pale background + white glass text). Report now
+    renders glass KPI cards and every download button is blue gradient
+    with white text, inner nodes included."""
+    from algobot import ui
+    page = pathlib.Path("pages/02_Journal_and_report.py").read_text(encoding="utf-8")
+    assert "st.text(format_daily_report_text(report))" not in page
+    for label in ("Trades closed", "Wins / Losses", "Before charges", "Charges",
+                  "Net for the day", "Net since start", "Day as % of capital"):
+        assert label in page
+    assert "ta-pnl-grid" in page and "ta-pnl-card" in page
+    css = ui.GLASS_CSS
+    assert "Daily P&L report + download buttons final" in css
+    assert '.stDownloadButton>button[kind="secondary"]' in css
+    assert "linear-gradient(120deg,#2563EB,#14B8A6) !important;color:#fff" in css
+    assert ".stDownloadButton>button p" in css
+    assert ".ta-pnl-grid{display:grid" in css

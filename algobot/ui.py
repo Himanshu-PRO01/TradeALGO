@@ -3051,6 +3051,40 @@ html.ta-sidebar-closed #ta-sidebar-toggle{left:8px !important;top:56px !importan
  #ta-sidebar-toggle{left:calc(min(86vw,320px) + 8px) !important;top:8px !important}
  html.ta-sidebar-closed #ta-sidebar-toggle{left:8px !important;top:56px !important}
 }
+/* Daily P&L report + download buttons final: download buttons default to
+   kind="secondary", whose pale background survived while glass text turned
+   white -- white-on-white. Every download button is blue gradient with
+   white text, inner text nodes included. */
+.stDownloadButton>button,.stDownloadButton>button[kind="secondary"],
+.stDownloadButton>button[kind="primary"]{
+ background:linear-gradient(120deg,#2563EB,#14B8A6) !important;color:#fff !important;
+ border:1px solid rgba(255,255,255,.32) !important;border-radius:12px !important;
+ box-shadow:0 8px 22px rgba(37,99,235,.4) !important;min-height:44px !important;
+ font-weight:800 !important;opacity:1 !important}
+.stDownloadButton>button p,.stDownloadButton>button span,
+.stDownloadButton>button div{color:#fff !important}
+.stDownloadButton>button:hover{
+ background:linear-gradient(120deg,#1D4ED8,#0D9488) !important;color:#fff !important}
+.ta-pnl-report{background:linear-gradient(150deg,rgba(23,32,51,.78),rgba(11,18,38,.66)) !important;
+ border:1px solid rgba(147,197,253,.28) !important;border-radius:18px !important;
+ padding:18px !important;margin:12px 0 !important;
+ box-shadow:0 14px 34px rgba(2,6,23,.42),inset 0 1px 0 rgba(255,255,255,.14) !important;
+ -webkit-backdrop-filter:blur(16px) saturate(160%);backdrop-filter:blur(16px) saturate(160%)}
+.ta-pnl-title{color:#F2F6FF !important;font-size:18px !important;font-weight:800 !important;
+ margin-bottom:14px !important}
+.ta-pnl-grid{display:grid !important;grid-template-columns:repeat(auto-fit,minmax(150px,1fr)) !important;
+ gap:12px !important}
+.ta-pnl-card{background:rgba(255,255,255,.06) !important;
+ border:1px solid rgba(255,255,255,.14) !important;border-radius:14px !important;
+ padding:14px 16px !important}
+.ta-pnl-lab{color:#C3CFE3 !important;font-size:12px !important;font-weight:700 !important;
+ letter-spacing:.06em !important;text-transform:uppercase !important;margin-bottom:6px !important}
+.ta-pnl-val{color:#F2F6FF !important;font-size:22px !important;font-weight:800 !important;
+ font-variant-numeric:tabular-nums !important}
+.ta-pnl-val.up{color:#34D399 !important}
+.ta-pnl-val.down{color:#F87171 !important}
+.ta-pnl-val.warn{color:#FBBF24 !important}
+@media (max-width:700px){.ta-pnl-grid{grid-template-columns:repeat(2,1fr) !important}}
 </style>
 """
 

@@ -8,7 +8,7 @@ from algobot import ui
 from algobot.appstate import journal_scope, storage_note
 from algobot.charts import pnl_bars
 from algobot.journal import (JournalError, behavior_flags, build_daily_report, format_daily_report_html,
-                             format_daily_report_text, format_review, journal_rows_from_csv, journal_to_csv,
+                             format_review, journal_rows_from_csv, journal_to_csv,
                              review_stats)
 
 
@@ -90,8 +90,42 @@ with journal_scope() as journal:
             mtd = k4.number_input("Max trades per day (0 = none)", min_value=0, value=2, step=1, key="r_mtd")
         report = build_daily_report(journal, day, capital=none_if_zero(cap), max_loss_per_trade=none_if_zero(mlt),
                                     max_daily_loss=none_if_zero(mdl), max_trades_per_day=none_if_zero(mtd))
-        st.text(format_daily_report_text(report))
-        st.download_button("Download this report (HTML)", format_daily_report_html(report),
+        pct = (f"{report['net'] / report['capital'] * 100:+.2f}%"
+               if report["capital"] else "—")
+        cards = [
+            ("Trades closed", str(len(report["trades"])), ""),
+            ("Wins / Losses", f"{report['wins']} / {report['losses']}", ""),
+            ("Before charges", ui.inr(report["gross"], sign=True), ui.tone(report["gross"])),
+            ("Charges", ui.inr(report["charges"]), "warn" if report["charges"] else ""),
+            ("Net for the day", ui.inr(report["net"], sign=True), ui.tone(report["net"])),
+            ("Net since start", ui.inr(report["cumulative_net"], sign=True),
+             ui.tone(report["cumulative_net"])),
+            ("Day as % of capital", pct, ui.tone(report["net"])),
+        ]
+        cells = "".join(
+            f'<div class="ta-pnl-card"><div class="ta-pnl-lab">{label}</div>'
+            f'<div class="ta-pnl-val {tone}">{value}</div></div>'
+            for label, value, tone in cards)
+        st.markdown(
+            f'<div class="ta-pnl-report"><div class="ta-pnl-title">Daily P&amp;L report · '
+            f'{day:%A, %d %B %Y}</div><div class="ta-pnl-grid">{cells}</div></div>',
+            unsafe_allow_html=True)
+        if not report["trades"]:
+            st.info("No trades were closed today.")
+        else:
+            st.dataframe(pd.DataFrame([{
+                "#": t.id, "Instrument": t.instrument, "Side": t.side, "Qty": t.qty,
+                "Entry": t.entry_price, "Exit": t.exit_price, "Net P&L (₹)": t.net_pnl,
+                "R": None if t.r_multiple is None else round(t.r_multiple, 2),
+            } for t in report["trades"]]), hide_index=True, width="stretch")
+        for flag in report["flags"]:
+            st.warning(flag)
+        if report["open_trades"]:
+            st.markdown("##### Open positions")
+            for t in report["open_trades"]:
+                stop = "no stop" if t.stop_price is None else f"stop {t.stop_price:g}"
+                st.write(f"#{t.id} {t.side} {t.qty} {t.instrument} @ {t.entry_price:g} ({stop})")
+        st.download_button("⬇ Download this report (HTML)", format_daily_report_html(report),
                            f"daily_report_{day}.html", "text/html", key="r_download")
         by_day = pd.Series({str(t.closed_date): 0.0 for t in closed_all}, dtype=float)
         for t in closed_all:
