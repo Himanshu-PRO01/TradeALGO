@@ -1111,6 +1111,27 @@ button p{white-space:normal !important;overflow:visible !important;text-overflow
 </style>
 """, unsafe_allow_html=True)
 
+# Glass override for the desk's own panels (same glass system as ui.GLASS_CSS).
+st.markdown("""
+<style>
+[data-testid="stAppViewContainer"]{
+ background:
+  radial-gradient(900px 520px at 12% -10%,rgba(124,58,237,.38),transparent 60%),
+  radial-gradient(820px 520px at 92% 0%,rgba(20,184,166,.30),transparent 60%),
+  linear-gradient(160deg,#070B18 0%,#0B1226 55%,#07131C 100%) !important;
+ background-attachment:fixed !important}
+.ta-panel,.ta-card,.ta-kpi,.ta-hero,.ta-topbar,.ta-risk-item,.ta-safety-strip,.ta-pipeline{
+ background:linear-gradient(150deg,rgba(255,255,255,.10),rgba(255,255,255,.06)) !important;
+ -webkit-backdrop-filter:blur(14px) saturate(150%);backdrop-filter:blur(14px) saturate(150%);
+ border:1px solid rgba(255,255,255,.16) !important;border-radius:18px !important;
+ box-shadow:0 12px 34px rgba(0,0,0,.38),inset 0 1px 0 rgba(255,255,255,.14) !important}
+@media (max-width:700px){
+ .ta-panel,.ta-card,.ta-kpi,.ta-hero,.ta-topbar,.ta-risk-item,.ta-safety-strip,.ta-pipeline{
+  -webkit-backdrop-filter:blur(10px) saturate(140%);backdrop-filter:blur(10px) saturate(140%)}
+}
+</style>
+""", unsafe_allow_html=True)
+
 # ---------------------------------------------------------------------------
 # 1. Top bar: real status only, no invented market values or fake search.
 # ---------------------------------------------------------------------------
