@@ -670,3 +670,62 @@ def test_collapse_button_always_visible_top_right():
         # Expand toggle fixed top-left when collapsed.
         assert '[data-testid="stExpandSidebarButton"]' in css
         assert "top:8px !important;left:8px !important" in css
+
+
+def test_radio_checkbox_options_are_glass_cards():
+    """19 Dec screenshot: Backtest strategy radio list was a confusing
+    text wall -- no card separation, selected option hard to spot.
+    Every radio/checkbox option is now its own glass card (bold 16px
+    title, lighter 14px description, gap, hover, blue border + glow
+    when selected), shared by all pages via ui.GLASS_CSS and mirrored
+    in the desk's final block which renders last there."""
+    from algobot import ui
+    desk = pathlib.Path("Trading_Desk.py").read_text(encoding="utf-8")
+    for css in (ui.GLASS_CSS, desk):
+        assert "Radio/checkbox option cards final" in css
+        assert '[data-testid="stRadio"] div[role="radiogroup"]{' in css
+        assert "flex-direction:column !important;gap:12px" in css
+        assert 'label[data-baseweb="radio"]' in css
+        assert 'label[data-baseweb="checkbox"]' in css
+        assert "padding:14px 16px !important" in css
+        assert "border-radius:16px !important" in css
+        assert "backdrop-filter:blur(14px) saturate(150%)" in css
+        assert "label[data-baseweb=\"radio\"]:hover" in css
+        assert "label[data-baseweb=\"radio\"]:has(input:checked)" in css
+        assert "label[data-baseweb=\"checkbox\"]:has(input:checked)" in css
+        assert "border-color:#3B82F6 !important" in css
+        assert "0 0 0 1px #3B82F6" in css
+        assert '[data-testid="stRadioCaption"] p' in css
+        assert "font-size:16px !important;font-weight:700" in css
+        assert "font-size:14px !important;font-weight:400" in css
+
+
+def test_custom_sidebar_toggle_and_component_patterns():
+    """19 Dec live: native collapse button element hi nahi tha sidebar
+    me (showSidebarNavigation=false + stSidebarNav display:none), CSS
+    pin se kuch nahi dikha. setup() ab apna glass toggle lagata hai jo
+    html.ta-sidebar-closed toggle karta hai. Saath me shadcn/Aceternity/
+    Magic UI se adapt kiye patterns: spotlight glow cards, KPI accent,
+    pill tabs, sidebar nav active pill -- plain CSS, code copy nahi."""
+    from algobot import ui
+    desk = pathlib.Path("Trading_Desk.py").read_text(encoding="utf-8")
+    src = pathlib.Path("algobot/ui.py").read_text(encoding="utf-8")
+    assert "_install_sidebar_toggle()" in src
+    assert 'btn.id = "ta-sidebar-toggle"' in src
+    assert "ta-sidebar-closed" in src
+    for css in (ui.GLASS_CSS, desk):
+        assert "Component patterns final" in css
+        assert "Custom sidebar toggle final" in css
+        assert "html.ta-sidebar-closed [data-testid=\"stSidebar\"]{" in css
+        assert "margin-left:-260px !important" in css
+        assert "#ta-sidebar-toggle{" in css
+        assert "left:208px !important" in css
+        assert "html.ta-sidebar-closed #ta-sidebar-toggle{left:8px" in css
+        # spotlight / magic-card glow + KPI + pill tabs + nav pill
+        assert "radial-gradient(420px 180px at 50% -40px" in css
+        assert "border-top:2px solid rgba(59,130,246,.75)" in css
+        assert "font-variant-numeric:tabular-nums" in css
+        assert '[data-baseweb="tab"][aria-selected="true"]' in css
+        assert "border-radius:999px !important;padding:8px 16px" in css
+        assert 'a[aria-current="page"]' in css
+        assert "linear-gradient(120deg,rgba(37,99,235,.55),rgba(20,184,166,.35))" in css

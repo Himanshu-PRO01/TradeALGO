@@ -1712,5 +1712,156 @@ header[data-testid="stHeader"]{display:block !important;height:2.75rem !importan
  [data-testid="stSidebar"][aria-expanded="true"] [data-testid="stSidebarCollapseButton"]{
   left:calc(min(86vw,320px) - 52px) !important}
 }
+/* --- Radio/checkbox option cards final (19 Dec screenshot: Backtest
+   strategy list was a confusing text wall -- no separation between
+   options and the selected one was hard to spot). Every option is its
+   own glass card: bold 16px title, lighter 14px description, clear
+   gap, hover lift, and a blue border + glow on the selected card.
+   Shared by every page (ui.GLASS_CSS renders last) and duplicated in
+   the desk's final block, which renders after it there. */
+[data-testid="stMain"] [data-testid="stRadio"] div[role="radiogroup"]{
+ display:flex !important;flex-direction:column !important;gap:12px !important}
+[data-testid="stMain"] [data-testid="stRadio"] div[role="radiogroup"] label[data-baseweb="radio"],
+[data-testid="stMain"] [data-testid="stCheckbox"] label[data-baseweb="checkbox"]{
+ display:flex !important;align-items:flex-start !important;gap:12px !important;
+ width:100% !important;box-sizing:border-box !important;margin:0 !important;
+ padding:14px 16px !important;cursor:pointer !important;
+ background:linear-gradient(150deg,rgba(23,32,51,.72),rgba(11,18,38,.62)) !important;
+ -webkit-backdrop-filter:blur(14px) saturate(150%);backdrop-filter:blur(14px) saturate(150%);
+ border:1px solid rgba(255,255,255,.16) !important;border-radius:16px !important;
+ box-shadow:0 8px 24px rgba(0,0,0,.30),inset 0 1px 0 rgba(255,255,255,.12) !important;
+ transition:border-color .15s ease,background .15s ease,transform .15s ease,box-shadow .15s ease !important}
+[data-testid="stMain"] [data-testid="stCheckbox"]{margin-bottom:12px !important}
+[data-testid="stMain"] [data-testid="stRadio"] div[role="radiogroup"] label[data-baseweb="radio"]:hover,
+[data-testid="stMain"] [data-testid="stCheckbox"] label[data-baseweb="checkbox"]:hover{
+ border-color:rgba(96,165,250,.65) !important;transform:translateY(-1px) !important;
+ background:linear-gradient(150deg,rgba(30,45,74,.80),rgba(15,26,52,.70)) !important}
+[data-testid="stMain"] [data-testid="stRadio"] div[role="radiogroup"] label[data-baseweb="radio"]:has(input:checked),
+[data-testid="stMain"] [data-testid="stCheckbox"] label[data-baseweb="checkbox"]:has(input:checked){
+ border-color:#3B82F6 !important;
+ background:linear-gradient(150deg,rgba(37,99,235,.34),rgba(20,184,166,.16)) !important;
+ box-shadow:0 0 0 1px #3B82F6,0 10px 28px rgba(37,99,235,.35),inset 0 1px 0 rgba(255,255,255,.18) !important}
+[data-testid="stMain"] [data-testid="stRadio"] div[role="radiogroup"] label[data-baseweb="radio"]:has(input:focus-visible),
+[data-testid="stMain"] [data-testid="stCheckbox"] label[data-baseweb="checkbox"]:has(input:focus-visible){
+ outline:2px solid #60A5FA !important;outline-offset:2px !important}
+[data-testid="stMain"] [data-testid="stRadio"] div[role="radiogroup"] label[data-baseweb="radio"]:has(input:disabled),
+[data-testid="stMain"] [data-testid="stCheckbox"] label[data-baseweb="checkbox"]:has(input:disabled){
+ opacity:.55 !important;cursor:not-allowed !important;transform:none !important}
+[data-testid="stMain"] [data-testid="stRadio"] label div[data-testid="stMarkdownContainer"] p,
+[data-testid="stMain"] [data-testid="stCheckbox"] label div[data-testid="stMarkdownContainer"] p{
+ font-size:16px !important;font-weight:700 !important;line-height:1.35 !important;
+ color:#FFFFFF !important;margin:0 !important}
+[data-testid="stMain"] [data-testid="stRadio"] label div[data-testid="stRadioCaption"],
+[data-testid="stMain"] [data-testid="stRadio"] label div[data-testid="stRadioCaption"] p,
+[data-testid="stMain"] [data-testid="stCheckbox"] label div[data-testid="stCheckboxCaption"],
+[data-testid="stMain"] [data-testid="stCheckbox"] label div[data-testid="stCheckboxCaption"] p{
+ font-size:14px !important;font-weight:400 !important;line-height:1.5 !important;
+ color:#C3CFE3 !important;margin:4px 0 0 !important}
+@media (max-width:700px){
+ [data-testid="stMain"] [data-testid="stRadio"] div[role="radiogroup"]{gap:10px !important}
+ [data-testid="stMain"] [data-testid="stRadio"] div[role="radiogroup"] label[data-baseweb="radio"],
+ [data-testid="stMain"] [data-testid="stCheckbox"] label[data-baseweb="checkbox"]{
+  padding:12px 14px !important}
+}
+@media (prefers-reduced-motion:reduce){
+ [data-testid="stMain"] [data-testid="stRadio"] div[role="radiogroup"] label[data-baseweb="radio"],
+ [data-testid="stMain"] [data-testid="stCheckbox"] label[data-baseweb="checkbox"]{
+  transition:none !important}
+}
+/* --- Component patterns final (19 Dec: Himanshu asked to study UI
+   component sites and adapt the good patterns). Patterns adapted in
+   plain CSS for Streamlit -- no React code copied: shadcn/ui (MIT)
+   sidebar nav + pill tabs + KPI stat cards, Aceternity UI (free tier,
+   personal/commercial use) card spotlight + glowing border + bento
+   hover lift, Magic UI (MIT) magic-card radial glow + border beam
+   accent. Kept light for phone: hover-only, reduced-motion safe. */
+/* Spotlight / magic-card glow on cards */
+[data-testid="stMain"] [data-testid="stMetric"],
+[data-testid="stMain"] .ab-card,
+[data-testid="stMain"] [data-testid="stVerticalBlockBorderWrapper"]{
+ transition:transform .18s ease,border-color .18s ease,box-shadow .18s ease !important}
+[data-testid="stMain"] [data-testid="stMetric"]:hover,
+[data-testid="stMain"] .ab-card:hover,
+[data-testid="stMain"] [data-testid="stVerticalBlockBorderWrapper"]:hover{
+ transform:translateY(-2px) !important;border-color:rgba(96,165,250,.55) !important;
+ background:
+  radial-gradient(420px 180px at 50% -40px,rgba(59,130,246,.28),transparent 70%),
+  linear-gradient(150deg,rgba(23,32,51,.78),rgba(11,18,38,.68)) !important;
+ box-shadow:0 16px 38px rgba(0,0,0,.42),0 0 0 1px rgba(96,165,250,.25),inset 0 1px 0 rgba(255,255,255,.16) !important}
+/* KPI stat cards (shadcn dashboard pattern): accent beam on top,
+   small caps label, big tabular value */
+[data-testid="stMain"] [data-testid="stMetric"]{
+ border-top:2px solid rgba(59,130,246,.75) !important}
+[data-testid="stMain"] [data-testid="stMetricValue"]{
+ font-variant-numeric:tabular-nums !important;letter-spacing:-.01em !important}
+[data-testid="stMain"] [data-testid="stMetricLabel"] p{
+ text-transform:uppercase !important;letter-spacing:.06em !important;
+ font-size:12px !important;font-weight:700 !important;color:#9FB3CC !important}
+/* Pill tabs (shadcn Tabs pattern) */
+[data-testid="stMain"] [data-testid="stTabs"] [data-baseweb="tab-list"]{
+ display:inline-flex !important;gap:4px !important;padding:4px !important;
+ border-radius:999px !important;border:1px solid rgba(255,255,255,.16) !important;
+ background:rgba(11,18,38,.62) !important;
+ -webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
+[data-testid="stMain"] [data-testid="stTabs"] [data-baseweb="tab"]{
+ border-radius:999px !important;padding:8px 16px !important;min-height:40px !important;
+ color:#C3CFE3 !important;font-weight:600 !important;transition:all .15s ease !important}
+[data-testid="stMain"] [data-testid="stTabs"] [data-baseweb="tab"]:hover{
+ color:#FFFFFF !important;background:rgba(255,255,255,.08) !important}
+[data-testid="stMain"] [data-testid="stTabs"] [data-baseweb="tab"][aria-selected="true"]{
+ color:#FFFFFF !important;
+ background:linear-gradient(120deg,#2563EB,#14B8A6) !important;
+ box-shadow:0 6px 18px rgba(37,99,235,.40) !important}
+[data-testid="stMain"] [data-testid="stTabs"] [data-baseweb="tab-highlight"],
+[data-testid="stMain"] [data-testid="stTabs"] [data-baseweb="tab-border"]{
+ display:none !important}
+/* Sidebar nav (shadcn Sidebar pattern): rounded rows, hover slide,
+   active row gradient pill */
+[data-testid="stSidebar"] [data-testid="stPageLink"] a{
+ border-radius:12px !important;transition:all .15s ease !important}
+[data-testid="stSidebar"] [data-testid="stPageLink"] a:hover{
+ background:rgba(255,255,255,.08) !important;transform:translateX(2px) !important}
+[data-testid="stSidebar"] [data-testid="stPageLink"] a[aria-current="page"]{
+ background:linear-gradient(120deg,rgba(37,99,235,.55),rgba(20,184,166,.35)) !important;
+ border:1px solid rgba(96,165,250,.55) !important;
+ box-shadow:0 6px 18px rgba(37,99,235,.30) !important}
+/* Custom sidebar toggle final (19 Dec live: native collapse button
+   element hi nahi hai sidebar me -- config showSidebarNavigation=false
+   + stSidebarNav display:none ke saath native chrome render nahi hota,
+   isliye CSS pin karne se kuch nahi dikha). ui.setup() ab apna glass
+   toggle button lagata hai; ye class sidebar ko band/kholti hai. */
+html.ta-sidebar-closed [data-testid="stSidebar"]{
+ margin-left:-260px !important;visibility:hidden !important;
+ transition:margin-left .25s ease,visibility .25s !important}
+html.ta-sidebar-closed [data-testid="stSidebar"]>div:first-child{
+ visibility:hidden !important}
+@media (max-width:768px){
+ html.ta-sidebar-closed [data-testid="stSidebar"]{
+  transform:translateX(-110%) !important;margin-left:0 !important}
+}
+[data-testid="stElementContainer"].st-key-algobot_sidebar_toggle{display:none !important}
+#ta-sidebar-toggle{
+ position:fixed !important;top:8px !important;left:208px !important;
+ width:40px !important;height:40px !important;z-index:100008 !important;
+ display:flex !important;align-items:center !important;justify-content:center !important;
+ background:rgba(37,99,235,.55) !important;color:#FFFFFF !important;
+ border:1px solid rgba(255,255,255,.45) !important;border-radius:11px !important;
+ -webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);
+ box-shadow:0 8px 22px rgba(0,0,0,.45) !important;cursor:pointer !important;
+ font-size:20px !important;font-weight:800 !important;line-height:1 !important;
+ transition:left .25s ease,background .15s ease !important}
+#ta-sidebar-toggle:hover{background:rgba(37,99,235,.80) !important}
+html.ta-sidebar-closed #ta-sidebar-toggle{left:8px !important}
+@media (max-width:768px){
+ #ta-sidebar-toggle{left:calc(min(86vw,320px) - 52px) !important}
+ html.ta-sidebar-closed #ta-sidebar-toggle{left:8px !important}
+}
+@media (prefers-reduced-motion:reduce){
+ [data-testid="stMain"] [data-testid="stMetric"],
+ [data-testid="stMain"] .ab-card,
+ [data-testid="stMain"] [data-testid="stVerticalBlockBorderWrapper"],
+ [data-testid="stSidebar"] [data-testid="stPageLink"] a,
+ #ta-sidebar-toggle{transition:none !important}
+}
 </style>
 """, unsafe_allow_html=True)
