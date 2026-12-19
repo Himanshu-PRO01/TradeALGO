@@ -2033,6 +2033,103 @@ html::-webkit-scrollbar-thumb:hover {
 
 
 
+
+# Canva final design (19 Dec 2026, https://canva.link/29qxx6sljig6frd):
+# navy #172033 background, white cards, blue #2563EB primary, green #20D9A0
+# accent, amber paper banner. Applied last so it wins over older layers.
+CANVA_CSS = """
+<style>
+:root{--ta-navy:#172033;--ta-blue:#2563EB;--ta-green:#20D9A0;--ta-card:#FFFFFF;
+--ta-ink:#172033;--ta-muted:#B9C6D8;--ta-amber:#FEF3C7}
+.stApp{background:var(--ta-navy) !important;color:#E8EEF7 !important}
+.stApp::before,.stApp::after{display:none !important;content:none !important}
+[data-testid="stAppViewContainer"],[data-testid="stMain"]{background:var(--ta-navy) !important}
+.block-container{max-width:1200px !important;padding:.75rem 1rem 7.5rem !important}
+body,.stMarkdown,p,li{font-size:16px !important;line-height:1.55 !important}
+h1{font-size:28px !important} h2{font-size:24px !important} h3{font-size:20px !important}
+[data-testid="stCaptionContainer"],.stCaption{font-size:13px !important;color:var(--ta-muted) !important}
+label,[data-testid="stWidgetLabel"] p{font-size:14px !important;font-weight:600 !important}
+/* White cards like the Canva slides */
+[data-testid="stMetric"],[data-testid="stExpander"],[data-testid="stForm"],
+.st-key-utility_bar,.st-key-desk_header,.st-key-top_menu_drawer{
+ background:var(--ta-card) !important;color:var(--ta-ink) !important;
+ border:1px solid #E2E8F0 !important;border-radius:16px !important;
+ padding:12px 14px !important;box-shadow:0 4px 18px rgba(0,0,0,.18) !important}
+[data-testid="stMetric"] * ,.st-key-utility_bar *,.st-key-desk_header *{color:var(--ta-ink) !important}
+[data-testid="stMetricValue"]{font-size:24px !important;font-weight:800 !important}
+[data-testid="stMetricLabel"]{font-size:12px !important;text-transform:uppercase;letter-spacing:.04em}
+/* Inputs + buttons */
+.stButton>button,.stDownloadButton>button{background:var(--ta-blue) !important;color:#fff !important;
+ border:0 !important;border-radius:12px !important;min-height:44px !important;
+ font-size:15px !important;font-weight:700 !important;white-space:normal !important}
+.stButton>button[kind="secondary"]{background:#EAF0FE !important;color:var(--ta-blue) !important}
+input,textarea,[data-baseweb="select"]>div{background:#fff !important;color:var(--ta-ink) !important;
+ border-radius:12px !important;min-height:44px !important;font-size:16px !important}
+[data-testid="stDataFrame"]{background:#fff !important;border-radius:12px !important;overflow:auto !important}
+/* Pills actually look like pills */
+.ab-pill{display:inline-flex !important;align-items:center;padding:4px 12px !important;
+ border-radius:999px !important;font-size:12px !important;font-weight:800 !important;
+ background:#E7FBF3 !important;color:#047857 !important;border:1px solid #A7F3D0 !important}
+.ab-pill.blue{background:#EAF0FE !important;color:#1D4ED8 !important;border-color:#BFDBFE !important}
+.ab-pill.amber{background:var(--ta-amber) !important;color:#92400E !important;border-color:#FDE68A !important}
+/* Drawer: title had no CSS (overlap); now styled, links full width */
+.ta-drawer-title{font-size:18px !important;font-weight:800;color:var(--ta-ink) !important;line-height:1.3}
+.ta-drawer-subtitle{font-size:13px !important;color:#475569 !important;margin:2px 0 8px}
+.st-key-top_menu_drawer [data-testid="stPageLink"] a{min-height:44px !important;
+ display:flex !important;align-items:center;color:var(--ta-ink) !important;border-radius:10px !important}
+.st-key-top_menu_drawer [data-testid="stPageLink"] a:hover{background:#EAF0FE !important}
+/* Compact one-row header: brand left, theme+menu right, no stacked links */
+.st-key-utility_bar{padding:10px 16px !important;min-height:56px !important}
+.st-key-utility_bar [data-testid="stHorizontalBlock"]{flex-direction:row !important;
+ flex-wrap:nowrap !important;align-items:center !important;gap:8px !important}
+.st-key-utility_actions{margin-left:auto !important}
+.st-key-utility_actions [data-testid="stHorizontalBlock"]{flex-direction:row !important;
+ flex-wrap:nowrap !important;align-items:center !important;justify-content:flex-end !important}
+.ta-utility-brand{display:flex !important;align-items:center !important;gap:10px !important}
+.ta-utility-tag{font-size:11px !important;letter-spacing:.06em;white-space:nowrap !important}
+.st-key-desk_header{padding:12px 16px !important;margin-top:8px !important}
+.st-key-desk_header h2{margin:0 !important}
+/* Sidebar laptop view like Canva slides 30-35.
+   Laptop screenshot bug: nav labels broke letter-by-letter ("Ho w Tra deA...")
+   because layered CSS squeezed the link text into a narrow flex column.
+   Pin the sidebar width and keep icon+label on one readable row. */
+[data-testid="stSidebar"]{background:#111A2B !important}
+@media (min-width:769px){
+ [data-testid="stSidebar"][aria-expanded="true"]{width:260px !important;min-width:260px !important;max-width:260px !important}
+ [data-testid="stSidebar"][aria-expanded="true"]>div:first-child{width:260px !important;min-width:260px !important}
+}
+[data-testid="stSidebar"] [data-testid="stSidebarUserContent"]{padding:.75rem .6rem 1rem !important}
+[data-testid="stSidebar"] [data-testid="stVerticalBlock"]{gap:.15rem !important}
+[data-testid="stSidebar"] [data-testid="stPageLink"]{width:100% !important;margin:1px 0 !important}
+[data-testid="stSidebar"] [data-testid="stPageLink"] a{color:#E8EEF7 !important;min-height:40px !important;
+ display:flex !important;flex-direction:row !important;flex-wrap:nowrap !important;align-items:center !important;
+ gap:8px !important;width:100% !important;padding:7px 10px !important;box-sizing:border-box !important}
+[data-testid="stSidebar"] [data-testid="stPageLink"] a span:first-child{flex:0 0 auto !important;width:auto !important;min-width:0 !important;margin:0 !important}
+[data-testid="stSidebar"] [data-testid="stPageLink"] a p{flex:1 1 auto !important;min-width:0 !important;
+ white-space:normal !important;word-break:normal !important;overflow-wrap:normal !important;
+ font-size:14px !important;line-height:1.3 !important;margin:0 !important}
+[data-testid="stSidebar"] a[aria-current="page"]{background:var(--ta-blue) !important;color:#fff !important;border-radius:10px !important}
+.ab-menu-head{padding:10px 12px !important;margin-bottom:6px !important}
+.ab-menu-section{margin:10px 6px 3px !important}
+/* Cards: compact, consistent padding; no cavernous empty space */
+[data-testid="stVerticalBlock"]{gap:.75rem !important}
+[data-testid="stHorizontalBlock"]{gap:.75rem !important}
+[data-testid="stMetric"]{padding:10px 12px !important}
+[data-testid="stExpander"] details{padding:2px 4px !important}
+[data-testid="stForm"]{padding:12px 14px !important}
+/* Fixed chrome never covers content */
+.ta-back-to-top{bottom:96px !important;right:16px !important;z-index:999 !important;
+ background:var(--ta-blue) !important;color:#fff !important;border-radius:999px !important;
+ padding:10px 14px !important;min-height:44px !important}
+@media (max-width:700px){
+ [data-testid="stHorizontalBlock"]{flex-direction:column !important;gap:12px !important}
+ [data-testid="stColumn"]{width:100% !important;flex:1 1 100% !important;min-width:0 !important}
+ .block-container{padding:.75rem .75rem 7.5rem !important}
+ h1{font-size:24px !important} h2{font-size:21px !important}
+}
+</style>
+"""
+
 WORKFLOW_STEPS = [
     ("guide", "How TradeALGO Works", "pages/17_How_TradeALGO_Works.py"),
     ("strategy", "Strategy Builder", "pages/10_Strategy_Builder.py"),
@@ -2200,6 +2297,11 @@ def setup(title: str, icon: str = "📈", layout: str = "wide") -> None:
     # here left phone users with no way to reopen it.
     if not is_dark_mode():
         st.markdown(LIGHT_CSS, unsafe_allow_html=True)
+    st.markdown(CANVA_CSS, unsafe_allow_html=True)
+    # Menu auto-close on navigation: a new page title closes the drawer.
+    if st.session_state.get("_ta_last_page") not in (None, title):
+        st.session_state["top_menu_open"] = False
+    st.session_state["_ta_last_page"] = title
 
     st.session_state.setdefault("top_menu_open", False)
     st.markdown('<div id="tradealgo-top" aria-hidden="true"></div>', unsafe_allow_html=True)
@@ -2335,9 +2437,6 @@ def header(title: str, subtitle: str = "", mode: Optional[str] = None) -> None:
             horizontal_alignment="right",
             gap="small",
         ):
-            page_link("dashboard.py", label="⌂ Home", use_container_width=False)
-            page_link("pages/21_Profile.py", label="👤 Profile", use_container_width=False)
-            page_link("pages/08_Feedback.py", label="💬 Feedback", use_container_width=False)
             st.toggle(
                 "🌙",
                 value=is_dark_mode(),
