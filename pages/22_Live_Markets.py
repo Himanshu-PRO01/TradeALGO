@@ -9,6 +9,7 @@ from algobot import ui
 from algobot.ai_strategy_agent import StrategyAgent
 from algobot.charts import candlestick
 from algobot.config import ConfigError, load_config, validate_config
+from algobot.live_data import LiveDataError, delayed_label, fetch_delayed_chart
 from algobot.live_market import INSTRUMENTS, get_market_hub, market_data_token
 from algobot.paper_trading import evaluate, log_new_trades, run_key_for, split_open_and_closed
 
@@ -26,20 +27,31 @@ st.info(
 )
 
 token = market_data_token()
-if not token:
-    st.warning(
-        "Live feed is not configured. Add UPSTOX_ANALYTICS_TOKEN to Streamlit Secrets "
-        "(preferred for read-only market data) or UPSTOX_ACCESS_TOKEN. No token value belongs in GitHub."
-    )
-    st.markdown(
-        "For a dashboard-only deployment, Upstox's Analytics Token is read-only, valid for one year, "
-        "and officially supports WebSocket market data."
-    )
-    st.stop()
-
 market_label = st.selectbox("Market", list(INSTRUMENTS), index=0, key="live_market_symbol")
 instrument_key = INSTRUMENTS[market_label]
 window = st.slider("Candles on chart", 60, 600, 240, step=30, key="live_window")
+
+if not token:
+    st.warning(
+        "Live Upstox token configured nahi hai — neeche delayed real chart hai. "
+        "Live ke liye Streamlit Secrets me UPSTOX_ANALYTICS_TOKEN daalo (Analytics Token read-only, 1 saal valid). "
+        "Token kabhi GitHub/chat me mat daalo."
+    )
+    @st.cache_data(ttl=300, show_spinner=False)
+    def _lm_delayed(label, win):
+        try:
+            df, _a = fetch_delayed_chart(label, 1, win)
+            return df
+        except LiveDataError:
+            return None
+    _df = _lm_delayed(market_label, window)
+    if _df is not None and not _df.empty:
+        st.caption("Data source: " + delayed_label(_df.index[-1]))
+        st.metric(f"{market_label} last price", f"₹{float(_df['close'].iloc[-1]):,.2f}")
+        ui.show_chart(candlestick(_df, height=320, max_bars=window, volume=False, interval_minutes=1))
+    else:
+        st.info("Delayed real data bhi abhi nahi mila. Thodi der baad refresh karo.")
+    st.stop()
 
 hub = get_market_hub(token)
 hub.start([instrument_key])
@@ -75,7 +87,16 @@ def live_panel():
         ])
 
     if bars.empty:
-        st.info("Waiting for the first live ticks. The chart will populate automatically.")
+        try:
+            _df, _a = fetch_delayed_chart(market_label, 1, window)
+        except LiveDataError:
+            _df = None
+        if _df is not None and not _df.empty:
+            st.caption("Data source: " + delayed_label(_df.index[-1]) +
+                       " · Live feed se candles nahi aaye (market closed ya token expired ho sakta hai).")
+            ui.show_chart(candlestick(_df, height=320, max_bars=window, volume=False, interval_minutes=1))
+        else:
+            st.info("Live ticks ka wait ho raha hai aur delayed data bhi nahi mila.")
         return
 
     ui.show_chart(candlestick(bars, height=430, max_bars=window, volume=True))

@@ -75,7 +75,7 @@ from algobot.charts import candlestick, equity_drawdown
 from algobot.config import ConfigError, validate_config
 from algobot.data import DataError, generate_sample_data, load_csv
 from algobot.explain import explain_config
-from algobot.live_data import INTERVALS, MARKETS, LiveDataError, fetch_ohlc
+from algobot.live_data import INTERVALS, MARKETS, LiveDataError, delayed_label, fetch_ohlc
 from algobot.lookahead import run_lookahead_checks
 from algobot.mirofish_qa import build_strategy_evidence
 from algobot.mirofish_sim import run_mirofish
@@ -527,7 +527,7 @@ else:
 # ------------------------------------------------------------ step 2: the prices
 st.markdown("### Step 2 · Pick the prices to test on")
 days, uploaded, hist_symbol, hist_interval = 60, None, None, None
-source = st.radio("Where should the prices come from?", [SRC_SAMPLE, SRC_REAL, SRC_CSV], key="data_source")
+source = st.radio("Where should the prices come from?", [SRC_REAL, SRC_SAMPLE, SRC_CSV], key="data_source")
 if source == SRC_SAMPLE:
     st.caption("Made-up prices: every idea loses a little here after costs, on purpose. Use this only to learn how the "
                "page works, then switch to real market history to see a meaningful result.")
@@ -538,7 +538,7 @@ elif source == SRC_REAL:
     hist_interval = c2.selectbox("Candle size", list(INTERVALS), index=1, key="hist_interval")
     if hist_symbol in ("Nifty 50", "Bank Nifty", "Sensex") and kind == K_FLOW:
         st.warning("⚠️ Yahoo Finance index data has 0 volume; Order flow / MFI requires volume. Select a stock like Reliance or TCS to test this rule.")
-    st.caption("Needs internet. Free data from Yahoo Finance, slightly delayed. A good result on one period is still "
+    st.caption("🟡 DELAYED / LAST SESSION · Real historical prices from Yahoo Finance (free, delayed). A good result on one period is still "
                "just one run: use the Reality check page next.")
 else:
     uploaded = st.file_uploader("CSV with datetime, open, high, low, close (volume optional)", type=["csv"], key="csv")
@@ -718,6 +718,9 @@ if check_clicked or run_clicked:
             st.session_state["result"] = run_from_dict(raw, prices)
             st.session_state["result_yaml"] = yaml.safe_dump(raw, sort_keys=False)
             st.session_state["used_sample"] = source == SRC_SAMPLE
+            st.session_state["data_label"] = (
+                delayed_label(prices.index[-1]) if source == SRC_REAL and len(prices) else
+                ("SYNTHETIC · practice data (made-up prices)" if source == SRC_SAMPLE else "CSV · your own file"))
             st.session_state["last_raw"] = raw            # used by the Reality check and Test lab pages
             st.session_state["last_prices"] = prices
             with experiments_scope() as log:
@@ -738,6 +741,8 @@ if checks:
 result = st.session_state.get("result")
 if result is not None:
     st.subheader("Results")
+    if st.session_state.get("data_label"):
+        st.caption("Data source: " + st.session_state["data_label"])
     if st.session_state.get("used_sample"):
         st.warning("This used random sample data (made-up prices). The numbers say nothing about the real market. "
                    "Switch Step 2 to real market history for a meaningful result.")

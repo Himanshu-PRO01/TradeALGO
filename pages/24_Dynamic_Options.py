@@ -7,6 +7,7 @@ import streamlit as st
 from algobot import ui
 from algobot.config import ConfigError
 from algobot.data import generate_sample_data
+from algobot.live_data import LiveDataError, delayed_label, fetch_delayed_chart, fetch_option_chain_snapshot
 from algobot.dynamic_options import (
     generate_synthetic_option_chain,
     load_option_chain_csv,
@@ -47,12 +48,41 @@ with st.expander("How the strategy works", expanded=True):
 
 source = st.radio(
     "Option-chain source",
-    ["Practice synthetic chain", "Upload real option-chain CSV"],
+    ["Real option chain snapshot (Yahoo, delayed)", "Upload real option-chain CSV",
+     "Practice synthetic chain (labelled)"],
     horizontal=True,
     key="dynamic_options_source",
 )
 
-if source == "Practice synthetic chain":
+if source == "Real option chain snapshot (Yahoo, delayed)":
+    prices = None
+    @st.cache_data(ttl=900, show_spinner=False)
+    def _real_chain():
+        return fetch_option_chain_snapshot("^NSEI")
+    @st.cache_data(ttl=300, show_spinner=False)
+    def _real_underlying():
+        df, _a = fetch_delayed_chart("Nifty 50", 5, 240)
+        return df
+    try:
+        _under = _real_underlying()
+        st.caption("Underlying data source: " + delayed_label(_under.index[-1]))
+        st.metric("NIFTY last price (delayed)", f"₹{float(_under['close'].iloc[-1]):,.2f}")
+        _calls, _puts, _expiry = _real_chain()
+        st.caption(f"Real option chain · nearest expiry {_expiry} · Yahoo Finance delayed snapshot. "
+                   "Free source se historical option premiums nahi milte, isliye backtest ke liye real chain CSV upload karo; "
+                   "synthetic chain sirf engine test ke liye neeche labelled hai.")
+        _cols = [c for c in ("strike", "lastPrice", "bid", "ask", "volume", "openInterest", "impliedVolatility")
+                 if c in _calls.columns]
+        c1, c2 = st.columns(2)
+        with c1:
+            st.markdown("#### CE · Call (real, delayed)")
+            st.dataframe(_calls[_cols], width="stretch", hide_index=True)
+        with c2:
+            st.markdown("#### PE · Put (real, delayed)")
+            st.dataframe(_puts[[c for c in _cols if c in _puts.columns]], width="stretch", hide_index=True)
+    except LiveDataError as exc:
+        st.error(f"Real option chain nahi mili: {exc}")
+elif source == "Practice synthetic chain (labelled)":
     c1, c2, c3 = st.columns(3)
     days = c1.slider("Practice days", 1, 20, 5, key="opt_days")
     start_price = c2.number_input("Underlying start", min_value=100.0, value=24500.0, step=50.0, key="opt_start")

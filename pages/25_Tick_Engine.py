@@ -8,6 +8,7 @@ import streamlit as st
 from algobot import ui
 from algobot.config import ConfigError
 from algobot.data import generate_sample_data
+from algobot.live_data import LiveDataError, delayed_label, fetch_delayed_chart
 from algobot.dynamic_options import generate_synthetic_option_chain
 from algobot.tick_engine import load_tick_csv, run_tick_strategy
 from algobot.upstox_market_data import UpstoxMarketData
@@ -40,7 +41,8 @@ broker execution separate from research.
 
 source = st.radio(
     "Tick-data source",
-    ["Practice synthetic ticks", "Upload tick CSV", "Upstox Live V3"],
+    ["Real delayed 1-min bars (Yahoo)", "Upstox Live V3", "Upload tick CSV",
+     "Practice synthetic ticks (labelled)"],
     horizontal=True,
     key="tick_source",
 )
@@ -205,7 +207,22 @@ if source == "Upstox Live V3":
     )
     st.stop()
 
-if source == "Practice synthetic ticks":
+if source == "Real delayed 1-min bars (Yahoo)":
+    @st.cache_data(ttl=300, show_spinner=False)
+    def _tick_real():
+        df, _a = fetch_delayed_chart("Nifty 50", 1, 375)
+        return df
+    try:
+        _bars = _tick_real()
+        st.caption("Data source: " + delayed_label(_bars.index[-1]) +
+                   " · Ye real 1-minute bars hain, exchange ticks nahi. Real option premium history free me nahi milti, "
+                   "isliye CE/PE engine run ke liye Upstox Live ya real tick CSV chahiye.")
+        st.line_chart(_bars[["close"]], height=280)
+        st.metric("NIFTY last price (delayed)", f"₹{float(_bars['close'].iloc[-1]):,.2f}")
+    except LiveDataError as exc:
+        st.error(f"Real delayed data nahi mila: {exc}")
+    ticks = None
+elif source == "Practice synthetic ticks (labelled)":
     days = st.slider("Practice days", 1, 5, 1, key="tick_days")
     start = st.number_input("Underlying start", min_value=100.0, value=24500.0, step=50.0, key="tick_start")
     bars = generate_sample_data(days=days, bars_per_day=75, minutes_per_bar=5, start_price=start, seed=42)

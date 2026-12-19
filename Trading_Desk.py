@@ -3,6 +3,7 @@ import streamlit as st
 import pandas as pd
 
 from algobot import charts, ui
+from algobot.live_data import LiveDataError, delayed_label, fetch_delayed_chart, live_label
 from algobot.live_market import INSTRUMENTS, get_market_hub, market_data_token
 
 ui.setup("Trading Desk", "📈")
@@ -949,6 +950,32 @@ def _feed_state(feed_token, hub_status=None):
             "chart_message": "No live chart to show yet — the market feed is connected, but no candles are available yet, and we will not draw a fake one.",
             "detail": "Upstox live market feed",
         }
+    if hub_status.get("auth_error"):
+        return {
+            "label": "Market feed token expired — refresh karo",
+            "hud": "TOKEN EXPIRED",
+            "status_text": "TOKEN EXPIRED",
+            "no_price_message": "Upstox token expired ho gaya hai (access token roz expire hota hai). "
+                                "Neeche delayed real chart dikh raha hai; live ke liye token refresh karo.",
+            "chart_message": "Live chart nahi hai kyunki Upstox token expired hai.",
+            "detail": "Upstox token expired · refresh needed",
+        }
+    started_at = hub_status.get("started_at")
+    if started_at is not None and not hub_status.get("last_error"):
+        try:
+            from datetime import datetime, timezone
+            age = (datetime.now(timezone.utc) - started_at).total_seconds()
+        except Exception:
+            age = 0
+        if age > 45:
+            return {
+                "label": "Market feed could not connect — delayed real data below",
+                "hud": "DELAYED",
+                "status_text": "DELAYED",
+                "no_price_message": "Live feed 45 second me connect nahi hua, isliye delayed real data dikha rahe hain.",
+                "chart_message": "Live chart connect nahi hua.",
+                "detail": "Upstox feed timeout · delayed fallback",
+            }
     if hub_status.get("last_error"):
         return {
             "label": "Market feed error",
@@ -1045,14 +1072,13 @@ market_label = list(INSTRUMENTS)[0]
 timeframe = 1
 window = 240
 st.markdown('<div id="desk-controls"></div>', unsafe_allow_html=True)
-if token:
-    c1, c2, c3 = st.columns([1.4, 1, 1.1])
-    with c1:
-        market_label = st.selectbox("Market Instrument", list(INSTRUMENTS), index=0, key="desk_upstox_market")
-    with c2:
-        timeframe = st.selectbox("Candle Timeframe", [1, 3, 5, 15, 30], index=0, format_func=lambda x: f"{x} min", key="desk_timeframe")
-    with c3:
-        window = st.slider("Historical Window (candles)", 60, 500, 240, step=20, key="desk_upstox_window")
+c1, c2, c3 = st.columns([1.4, 1, 1.1])
+with c1:
+    market_label = st.selectbox("Market Instrument", list(INSTRUMENTS), index=0, key="desk_upstox_market")
+with c2:
+    timeframe = st.selectbox("Candle Timeframe", [1, 3, 5, 15, 30], index=0, format_func=lambda x: f"{x} min", key="desk_timeframe")
+with c3:
+    window = st.slider("Historical Window (candles)", 60, 500, 240, step=20, key="desk_upstox_window")
 
 latest = None
 bars = pd.DataFrame()
@@ -1066,29 +1092,47 @@ if token:
     latest = hub.latest(instrument_key)
     bars = hub.snapshot(instrument_key, max_bars=window, interval_minutes=timeframe, latest_session_only=True)
 
-    if latest and not bars.empty:
-        def _wma(series, period):
-            period = max(1, int(period))
-            weights = pd.Series(range(1, period + 1), dtype=float)
-            return series.rolling(period, min_periods=period).apply(
-                lambda v: float((v * weights.to_numpy()).sum() / weights.sum()), raw=True
-            )
-        period = 21
-        half = max(1, period // 2)
-        root = max(1, int(round(period ** 0.5)))
-        analysis = bars.copy()
-        analysis["HMA"] = _wma((2 * _wma(analysis["close"], half) - _wma(analysis["close"], period)), root)
-        rng = (analysis["high"] - analysis["low"]).replace(0, pd.NA)
-        loc = (((2 * analysis["close"]) - analysis["high"] - analysis["low"]) / rng).clip(-1, 1).fillna(0)
-        analysis["Order-flow delta"] = analysis["volume"].fillna(0) * loc
-        analysis["Cumulative delta"] = analysis["Order-flow delta"].cumsum()
+if bars.empty:
+    # Real delayed fallback (free Yahoo data; last session on weekends).
+    # Honest DELAYED / LAST SESSION label everywhere, never presented as live.
+    @st.cache_data(ttl=300, show_spinner=False)
+    def _delayed(label, tf, win):
+        try:
+            df, _asof = fetch_delayed_chart(label, tf, win)
+            return df
+        except LiveDataError:
+            return pd.DataFrame()
+    bars = _delayed(market_label, timeframe, window)
+    data_label = delayed_label(bars.index[-1]) if not bars.empty else ""
+else:
+    data_label = live_label(bars.index[-1])
+
+if not bars.empty:
+    def _wma(series, period):
+        period = max(1, int(period))
+        weights = pd.Series(range(1, period + 1), dtype=float)
+        return series.rolling(period, min_periods=period).apply(
+            lambda v: float((v * weights.to_numpy()).sum() / weights.sum()), raw=True
+        )
+    period = 21
+    half = max(1, period // 2)
+    root = max(1, int(round(period ** 0.5)))
+    analysis = bars.copy()
+    if "volume" not in analysis.columns:
+        analysis["volume"] = 0.0
+    analysis["HMA"] = _wma((2 * _wma(analysis["close"], half) - _wma(analysis["close"], period)), root)
+    rng = (analysis["high"] - analysis["low"]).replace(0, pd.NA)
+    loc = (((2 * analysis["close"]) - analysis["high"] - analysis["low"]) / rng).clip(-1, 1).fillna(0)
+    analysis["Order-flow delta"] = analysis["volume"].fillna(0) * loc
+    analysis["Cumulative delta"] = analysis["Order-flow delta"].cumsum()
 
 feed = _feed_state(token, hub_status)
 status_text = feed["status_text"]
 topbar_slot.markdown(topbar_template.format(label=feed["label"]), unsafe_allow_html=True)
 hero_slot.markdown(hero_template.format(hud=feed["hud"]), unsafe_allow_html=True)
 
-price = float(latest["price"]) if latest else None
+price = float(latest["price"]) if latest else (float(bars["close"].iloc[-1]) if not bars.empty else None)
+is_live_data = data_label.startswith("LIVE")
 change = (price - float(bars["close"].iloc[-2])) if price is not None and len(bars) >= 2 else None
 hma = float(analysis["HMA"].dropna().iloc[-1]) if not analysis.empty and analysis["HMA"].notna().any() else None
 flow = float(analysis["Order-flow delta"].iloc[-1]) if not analysis.empty else None
@@ -1118,7 +1162,7 @@ if price is not None:
 
     st.markdown(
         '<div class="ta-kpis">' +
-        metric_card("💼", f"{market_label} LTP", f"₹{price:,.2f}", f"As of {as_of}" if as_of else "Live feed", "ta-up", status_text) +
+        metric_card("💼", f"{market_label} LTP" if is_live_data else f"{market_label} last price", f"₹{price:,.2f}", data_label, "ta-up", status_text if is_live_data else data_label.split(" ·")[0]) +
         metric_card("📊", "Current Change", f"{change:+,.2f}" if change is not None else "—", "vs prior candle", "ta-up" if change and change > 0 else ("ta-down" if change and change < 0 else ""), "DELTA") +
         metric_card("🎯", "HMA 21", f"₹{hma:,.2f}" if hma is not None else "—", "Trend filter", "", "INDICATOR") +
         metric_card("🛡️", "Flow Delta", f"{flow:+,.0f}" if flow is not None else "—", "OHLCV volume pressure", "ta-up" if flow and flow > 0 else "", "ORDERFLOW") +
@@ -1157,13 +1201,13 @@ with col_left:
     with st.container(border=True):
         st.markdown(f"#### ↗ Market Curve · {market_label}")
         if not bars.empty:
-            st.caption(f"{timeframe} min candles · last {window} candles" + (f" · as of {as_of}" if as_of else ""))
+            st.caption(f"{timeframe} min candles · last {window} candles · {data_label}")
             # Candlestick helper scales y to the visible data range (zero=False),
             # so the line is not squashed against a 0-based axis.
             ui.show_chart(charts.candlestick(analysis if not analysis.empty else bars,
                                             height=260, max_bars=window, volume=False,
                                             interval_minutes=timeframe))
-            st.caption("Candles from the market feed, rescaled to the visible range.")
+            st.caption("Real candles, rescaled to the visible range. " + ("Live Upstox feed." if is_live_data else "Delayed free data — live ke liye Upstox token refresh karo (neeche steps)."))
         else:
             st.info(feed["chart_message"])
             ui.page_link("pages/05_Backtest.py", label="📊 Run a sample Backtest instead", use_container_width=False)
@@ -1206,6 +1250,17 @@ with col_left:
       </div>
     </div>
     """, unsafe_allow_html=True)
+
+    with st.expander("🔑 Live data ke liye token refresh (roz 1 minute)"):
+        st.markdown(
+            "1. Upstox me **Analytics Token** banao (read-only, 1 saal valid — roz refresh nahi chahiye). "
+            "Access token roz subah expire hota hai.\n"
+            "2. Streamlit Cloud → is app ka **Manage app → Settings → Secrets** kholo.\n"
+            "3. Wahan likho: `UPSTOX_ANALYTICS_TOKEN = \"tumhara-token\"` aur Save karo.\n"
+            "4. App reboot ke baad status **LIVE** dikhega. Token kabhi chat ya GitHub me mat daalo.\n\n"
+            "Token na ho ya expire ho toh chart delayed real data (Yahoo Finance) se chalega, "
+            "label par DELAYED / LAST SESSION saaf likha rahega."
+        )
 
 with col_right:
     with st.container(border=True):

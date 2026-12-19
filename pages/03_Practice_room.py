@@ -177,9 +177,9 @@ with st.expander(
         data_source = st.radio(
             "Data source",
             [
-                "Fake (synthetic)",
-                "Real market (historical replay)",
                 "⚡ Live (real-time + AI)",
+                "Real market (historical replay)",
+                "Fake (synthetic)",
             ],
             key="pr_source",
             horizontal=True,

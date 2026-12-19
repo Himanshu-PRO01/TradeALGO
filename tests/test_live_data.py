@@ -22,3 +22,28 @@ def test_fetch_ohlc_raises_live_data_error_without_yfinance(monkeypatch):
     monkeypatch.setattr(builtins, "__import__", fake_import)
     with pytest.raises(LiveDataError, match="yfinance is not installed"):
         fetch_ohlc("^NSEI", "5m", "5d")
+
+
+def test_delayed_label_is_honest_about_last_session():
+    import pandas as pd
+    from algobot.live_data import delayed_label
+    # Saturday noon, Friday close -> LAST SESSION, never LIVE
+    label = delayed_label(pd.Timestamp("2026-12-18 15:29"),
+                          now=pd.Timestamp("2026-12-19 12:00"))
+    assert label.startswith("LAST SESSION")
+    assert "Yahoo Finance" in label and "18 Dec 2026 15:29" in label
+    # Same session, market open -> DELAYED
+    label2 = delayed_label(pd.Timestamp("2026-12-18 11:00"),
+                           now=pd.Timestamp("2026-12-18 11:20"))
+    assert label2.startswith("DELAYED")
+
+
+def test_fetch_delayed_chart_returns_latest_session_only(monkeypatch):
+    import pandas as pd
+    import algobot.live_data as live_data
+    idx = pd.DatetimeIndex(["2026-12-17 15:29", "2026-12-18 09:15", "2026-12-18 15:29"])
+    df = pd.DataFrame({"open": [1, 2, 3], "high": [1, 2, 3], "low": [1, 2, 3],
+                       "close": [1.0, 2.0, 3.0], "volume": [0, 0, 0]}, index=idx)
+    monkeypatch.setattr(live_data, "fetch_ohlc", lambda *a, **k: df)
+    out, as_of = live_data.fetch_delayed_chart("Nifty 50", 1, 240)
+    assert len(out) == 2 and str(as_of) == "2026-12-18 15:29:00"

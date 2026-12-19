@@ -105,3 +105,12 @@ def test_rest_ticks_after_hours_update_price_but_do_not_add_candles():
     # in-session tick above now has exactly one locally-aggregated live candle.
     assert hub.snapshot(key).empty
     assert len(hub.snapshot(key, allow_live_fallback=True)) == 1
+
+
+def test_hub_status_flags_expired_token():
+    hub = LiveMarketHub("t")
+    hub._last_error = "Upstox WebSocket authorization HTTP 401: token expired"
+    assert hub.status()["auth_error"] is True
+    hub._last_error = "connection reset"
+    hub._history_error = ""
+    assert hub.status()["auth_error"] is False

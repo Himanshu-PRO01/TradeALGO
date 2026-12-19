@@ -109,6 +109,20 @@ def _decode_market_feed_message(message):
         return None
 
 
+
+def _is_auth_error(text) -> bool:
+    """True when an Upstox error means the token is expired/invalid.
+
+    Upstox access tokens expire daily (early morning IST); the Analytics
+    Token is long-lived. Either way the UI must say "refresh the token"
+    instead of sitting on CONNECTING forever.
+    """
+    s = str(text or "").lower()
+    return any(k in s for k in ("401", "403", "unauthorized", "forbidden",
+                                "invalid token", "token expired", "expired token",
+                                "access token", "udapi100050", "udapi100500"))
+
+
 class LiveMarketHub:
     """One market stream per process, shared by all Streamlit sessions.
 
@@ -493,6 +507,7 @@ class LiveMarketHub:
                 "mode": "websocket" if self._connected else ("rest-polling" if self._poll_ok else "none"),
                 "started_at": self._started_at,
                 "last_error": self._last_error,
+                "auth_error": _is_auth_error(self._last_error) or _is_auth_error(self._history_error),
                 "ticks": sum(len(v) for v in self._ticks.values()),
             }
 
