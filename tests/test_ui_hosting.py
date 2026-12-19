@@ -820,10 +820,45 @@ def test_tabs_selected_cards_and_toggle_final():
         assert '[data-testid="stRadioOption"]:has(input[type="radio"]:checked)' in css
         assert "align-items:stretch !important" in css
         assert "align-self:stretch !important" in css
-        assert "#ta-sidebar-toggle{left:268px !important;top:8px !important}" in css
-        assert "html.ta-sidebar-closed #ta-sidebar-toggle{left:8px !important;top:56px !important}" in css
+        assert "#ta-sidebar-toggle{left:206px !important;top:10px !important" in css
+        assert "html.ta-sidebar-closed #ta-sidebar-toggle{left:10px !important;top:10px !important}" in css
     # Toggle JS: no native delegation, stale button replaced, own class.
     assert "native.click()" not in src
     assert "stale.remove()" in src
     assert 'classList.toggle("ta-sidebar-closed")' in src
-    assert '"268px"' in src
+    assert '"206px"' in src
+
+
+def test_daily_pnl_report_cards_and_download_button():
+    """20 Dec screenshot: Daily P&L report was plain dashed text and the
+    Download button was white-on-white (download buttons default to
+    kind="secondary", pale background + white glass text). Report now
+    renders glass KPI cards and every download button is blue gradient
+    with white text, inner nodes included."""
+    from algobot import ui
+    page = pathlib.Path("pages/02_Journal_and_report.py").read_text(encoding="utf-8")
+    assert "st.text(format_daily_report_text(report))" not in page
+    for label in ("Trades closed", "Wins / Losses", "Before charges", "Charges",
+                  "Net for the day", "Net since start", "Day as % of capital"):
+        assert label in page
+    assert "ta-pnl-grid" in page and "ta-pnl-card" in page
+    css = ui.GLASS_CSS
+    assert "Daily P&L report + download buttons final" in css
+    assert '.stDownloadButton>button[kind="secondary"]' in css
+    assert "linear-gradient(120deg,#2563EB,#14B8A6) !important;color:#fff" in css
+    assert ".stDownloadButton>button p" in css
+    assert ".ta-pnl-grid{display:grid" in css
+
+
+def test_header_no_theme_toggle_big_logo_toggle_position():
+    """20 Dec: right theme toggle removed (no use), new logo bigger in
+    the top header, sidebar menu button nicer and positioned inside
+    the menu bar when open, outside top-left when closed."""
+    from algobot import ui
+    src = pathlib.Path("algobot/ui.py").read_text(encoding="utf-8")
+    assert "tradealgo_theme_toggle_top" not in src
+    assert "Header final" in ui.GLASS_CSS
+    assert ".st-key-utility_bar .ta-logo-svg{width:56px" in ui.GLASS_CSS
+    assert "#ta-sidebar-toggle{left:206px !important;top:10px !important" in ui.GLASS_CSS
+    assert "html.ta-sidebar-closed #ta-sidebar-toggle{left:10px !important;top:10px !important}" in ui.GLASS_CSS
+    assert '"206px"' in src and "linear-gradient(135deg,#2563EB,#14B8A6)" in src

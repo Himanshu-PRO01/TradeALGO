@@ -2009,11 +2009,11 @@ html.ta-sidebar-closed #ta-sidebar-toggle{left:8px !important}
   inset 0 1px 0 rgba(255,255,255,.22) !important}
 /* Toggle sits outside the sidebar so it never covers the native
    collapse button; closed state drops below the native expand one. */
-#ta-sidebar-toggle{left:268px !important;top:8px !important}
-html.ta-sidebar-closed #ta-sidebar-toggle{left:8px !important;top:56px !important}
+#ta-sidebar-toggle{left:206px !important;top:10px !important;width:44px !important;height:44px !important;background:linear-gradient(135deg,#2563EB,#14B8A6) !important;border-radius:13px !important}
+html.ta-sidebar-closed #ta-sidebar-toggle{left:10px !important;top:10px !important}
 @media (max-width:768px){
- #ta-sidebar-toggle{left:calc(min(86vw,320px) + 8px) !important;top:8px !important}
- html.ta-sidebar-closed #ta-sidebar-toggle{left:8px !important;top:56px !important}
+ #ta-sidebar-toggle{left:calc(min(86vw,320px) - 54px) !important;top:10px !important}
+ html.ta-sidebar-closed #ta-sidebar-toggle{left:10px !important;top:10px !important}
 }
 </style>
 """, unsafe_allow_html=True)

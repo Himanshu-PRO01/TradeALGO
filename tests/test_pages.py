@@ -41,7 +41,7 @@ def test_position_size_page_rejects_a_stop_above_the_entry():
 def test_journal_page_full_flow(tmp_path, monkeypatch):
     at = page("02_Journal_and_report.py", monkeypatch, str(tmp_path / "j.db"))
     assert not at.exception
-    assert any("No trades were closed today." in t.value for t in at.text)
+    assert any("No trades were closed today." in t.value for t in at.info)
 
     at.text_input(key="j_instrument").set_value("NIFTY 24500 CE")
     at.number_input(key="j_entry").set_value(100.0)
@@ -59,8 +59,8 @@ def test_journal_page_full_flow(tmp_path, monkeypatch):
     assert not at.exception and any("Net Rs 720.00" in s.value for s in at.success)
 
     at.date_input(key="r_day").set_value(dt.date(2026, 9, 21)).run()
-    assert any("Net for the day: Rs 720.00" in t.value for t in at.text)
-    assert any("1 closed trade" in t.value for t in at.text)
+    assert any("Net for the day" in m.value and "₹720" in m.value for m in at.markdown)
+    assert any("Trades closed" in m.value for m in at.markdown)
 
 
 def test_journal_page_shows_friendly_errors(tmp_path, monkeypatch):
