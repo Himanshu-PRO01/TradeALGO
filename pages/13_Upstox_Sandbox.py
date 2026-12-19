@@ -4,6 +4,7 @@ import os
 import streamlit as st
 
 from algobot import ui
+from algobot.appstate import is_owner_session
 from algobot.config import ConfigError, load_config, validate_config
 from algobot.live_data import INTERVALS, MARKETS, LiveDataError, fetch_ohlc
 from algobot.paper_trading import evaluate, split_open_and_closed
@@ -14,7 +15,6 @@ from algobot.upstox_sandbox import (
     clean_token,
     extract_order_id,
     sandbox_token,
-    token_preview,
 )
 
 SIDE_KEY = "upstox_sandbox_side"
@@ -31,24 +31,31 @@ st.info(
     "No live Upstox endpoint or live credential is used."
 )
 
-# Prefer the process environment, then Streamlit Secrets. Never display the token.
-token = sandbox_token()
-token_source = "environment" if token else ""
-if not token:
-    try:
-        secret_value = st.secrets.get("UPSTOX_SANDBOX_ACCESS_TOKEN")
-        token = clean_token(secret_value)
-        token_source = "Streamlit Secrets" if token else ""
-    except Exception:
-        token = None
+# The shared sandbox token belongs to the owner only. Guests never load it,
+# never see any preview of it, and cannot place orders with it.
+owner = is_owner_session()
+token = None
+token_source = ""
+if owner:
+    token = sandbox_token()
+    token_source = "environment" if token else ""
+    if not token:
+        try:
+            secret_value = st.secrets.get("UPSTOX_SANDBOX_ACCESS_TOKEN")
+            token = clean_token(secret_value)
+            token_source = "Streamlit Secrets" if token else ""
+        except Exception:
+            token = None
 
-if token:
-    st.success(f"✅ Sandbox token detected privately ({token_source}). Token value is never shown.")
-    st.caption(
-        f"Preview: `{token_preview(token)}` — check this matches the token's length/prefix "
-        "shown on the Upstox sandbox app page. A 401 despite 'detected' almost always means "
-        "this string is technically present but wrong."
+if not owner:
+    st.info(
+        "🔒 Sandbox orders are owner-only on this hosted app. As a guest you can read how it "
+        "works, but the owner's sandbox token is never loaded or shown here, and order "
+        "placement is disabled. Try Paper Trading or Practice Room instead — both are "
+        "fake-money and open to everyone."
     )
+elif token:
+    st.success(f"✅ Sandbox token detected privately ({token_source}). Token value is never shown.")
     with st.expander("Still getting 401 Unauthorized? Check these in order"):
         st.markdown(
             "1. **Wrong kind of token.** A sandbox 401 usually means a *live* Upstox "
@@ -64,12 +71,12 @@ if token:
             "4. **Pasted with quotes/`Bearer `/newline.** e.g. "
             '`UPSTOX_SANDBOX_ACCESS_TOKEN = "eyJ...\\n"` in `secrets.toml`. This app now '
             "strips quotes, a leading `Bearer `, and surrounding whitespace automatically, "
-            "so if the preview above still looks off, re-copy the token fresh from Upstox.\n"
+            "so re-copy the token fresh from Upstox if a 401 persists.\n"
             "5. **Different Upstox app / API key.** The sandbox token is tied to the "
             "specific sandbox app it was generated under — confirm you generated it under "
             "the same app whose sandbox mode you're testing, not a separate live app."
         )
-else:
+elif owner:
     st.warning(
         "No sandbox token detected. Add UPSTOX_SANDBOX_ACCESS_TOKEN to Streamlit Secrets "
         "and refresh the app."
@@ -252,7 +259,7 @@ with st.form("upstox_sandbox_order"):
     confirm = st.checkbox(
         "I confirm this sends an order to UPSTOX SANDBOX ONLY, not live Upstox."
     )
-    send = st.form_submit_button("🧪 Send sandbox order", type="primary")
+    send = st.form_submit_button("🧪 Send sandbox order", type="primary", disabled=not owner)
 
 if send:
     if not confirm:
@@ -308,7 +315,7 @@ if last_order:
             "Confirm sandbox modification",
             key="sandbox_modify_confirm",
         )
-        if st.button("Modify last sandbox order", disabled=not modify_confirm):
+        if st.button("Modify last sandbox order", disabled=not modify_confirm or not owner):
             try:
                 response = UpstoxSandboxClient(token=token).modify_order(
                     last_order,
@@ -328,7 +335,7 @@ if last_order:
             "Confirm sandbox cancellation",
             key="sandbox_cancel_confirm",
         )
-        if st.button("Cancel last sandbox order", disabled=not cancel_confirm):
+        if st.button("Cancel last sandbox order", disabled=not cancel_confirm or not owner):
             try:
                 response = UpstoxSandboxClient(token=token).cancel_order(last_order)
                 st.success("Sandbox cancel request accepted.")
@@ -348,7 +355,7 @@ ui.check_row(
 ui.check_row(
     "PASS",
     "Private token",
-    "The token is read from the environment or Streamlit Secrets and is never displayed.",
+    "The token is loaded only in the owner session and is never displayed, not even masked.",
 )
 ui.check_row(
     "PASS",

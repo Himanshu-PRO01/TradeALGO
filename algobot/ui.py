@@ -263,6 +263,7 @@ h1, h2, h3 { letter-spacing: -0.01em; }
 /* Exact TradeALGO Market Desk logo asset */
 .st-key-utility_bar .ta-market-logo-image {
     width:148px;
+    max-width:38vw;
     height:auto;
     max-height:46px;
     object-fit:contain;
@@ -277,7 +278,9 @@ h1, h2, h3 { letter-spacing: -0.01em; }
     display:flex;
     align-items:center;
     gap:12px;
-    min-width:240px;
+    min-width:0;
+    max-width:100%;
+    overflow:hidden;
     height:46px;
     margin-right:auto !important;
     margin-left:0 !important;
@@ -2194,8 +2197,8 @@ def card(title: str, body: str, icon: str = "") -> str:
 def check_row(status: str, title: str, detail: str) -> None:
     """One audit-style line with a coloured status pill."""
     tone = {"PASS": "green", "WARN": "amber", "FAIL": "red", "SKIP": "blue"}.get(status, "blue")
-    st.markdown(f'<div class="ab-check">{pill(status, tone)}<div class="txt"><b>{escape(title)}</b>'
-                f'<span>{escape(detail)}</span></div></div>', unsafe_allow_html=True)
+    st.markdown(f'<div class="ab-check">{pill(status, tone)}<div class="txt"><b>{escape(title)}</b> '
+                f'<span style="display:block">{escape(detail)}</span></div></div>', unsafe_allow_html=True)
 
 
 def tone(value: float) -> str:
@@ -2279,6 +2282,6 @@ def workflow_nav(current_key: str, complete: bool = False) -> None:
         else:
             st.success("✅ Workflow complete — you have reached Live Trading.")
 
-def footer_note(text: str = "Practice and research tool. Not advice. It never places orders and never asks for broker keys.") -> None:
+def footer_note(text: str = "Practice and research tool. Not advice. Paper and sandbox only \u2014 live orders are locked, and broker keys are never shown in the app.") -> None:
     st.markdown(f'<p style="color:#8B98A9;font-size:.8rem;margin-top:2rem">{escape(text)} &nbsp;·&nbsp; algobot v{escape(__version__)}</p>',
                 unsafe_allow_html=True)

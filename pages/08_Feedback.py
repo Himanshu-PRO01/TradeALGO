@@ -1,4 +1,4 @@
-"""Suggestions: what to change, in trading words. Saved on this computer, or in this tab when hosted."""
+"""Suggestions: what to change, in trading words. Kept in this session on the hosted app."""
 import os
 
 import streamlit as st
@@ -47,7 +47,7 @@ with right:
         st.text_area("Copy this into WhatsApp", store.to_text(), height=180, key="fb_share")
         st.download_button("Download as a file (CSV)", store.to_csv(), "algobot_feedback.csv", "text/csv", key="fb_download")
         if not is_hosted():
-            st.caption("Also saved on this computer in feedback.csv.")
+            st.caption("Saved in this app's storage. Download a copy to keep it.")
         else:
             st.caption("Hosted mode: suggestions live only in this tab. Copy the text or download the file before closing it.")
 ui.footer_note()

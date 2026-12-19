@@ -26,11 +26,15 @@ st.info(
 
 try:
     client = OpenAlgoClient()
-except OpenAlgoError as exc:
-    st.error(str(exc))
-    st.caption("Configure OPENALGO_HOST and OPENALGO_API_KEY in your private .env or Streamlit Secrets.")
-    ui.check_row("FAIL", "OpenAlgo connection", "No usable OpenAlgo client is configured.")
-    ui.footer_note("OpenAlgo execution is unavailable until the private connection settings are configured.")
+except OpenAlgoError:
+    st.info(
+        "🔌 OpenAlgo is not connected on this hosted app, and live execution stays locked. "
+        "That is expected for guests — nothing to configure here."
+    )
+    ui.check_row("SKIP", "OpenAlgo connection", "Not configured on this deployment. No order can be sent from here.")
+    ui.page_link("pages/15_Paper_Trading.py", label="▶ Continue with Paper Trading (fake money)", icon="📝")
+    ui.page_link("pages/13_Upstox_Sandbox.py", label="🏦 See how the sandbox works", icon="🏦")
+    ui.footer_note("Paper and sandbox only — live orders are locked.")
     st.stop()
 
 execution_enabled = client.execution_enabled()

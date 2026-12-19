@@ -34,7 +34,7 @@ with journal_scope() as journal:
 
     with tab_new:
         with st.form("add_trade", clear_on_submit=True):
-            instrument = st.text_input("Instrument", placeholder="NIFTY 24500 CE 25-Sep", key="j_instrument")
+            instrument = st.text_input("Instrument", placeholder="Example: NIFTY 25900 CE", key="j_instrument")
             c1, c2 = st.columns(2)
             side = c1.selectbox("Side", ["BUY", "SELL"], key="j_side")
             qty = c2.number_input("Quantity (units = lots x lot size)", min_value=1, value=65, step=1, key="j_qty")
@@ -44,7 +44,7 @@ with journal_scope() as journal:
             target = c5.number_input("Target (0 = none)", min_value=0.0, value=0.0, step=0.5, key="j_target")
             setup = st.text_input("Setup (why, in a few words)", placeholder="resistance breakout", key="j_setup")
             notes = st.text_area("Notes", key="j_notes", height=70)
-            opened = st.text_input("Opened at (blank = now)", placeholder="2026-09-21 10:15", key="j_opened")
+            opened = st.text_input("Opened at (blank = now)", placeholder="Example: 2026-12-19 10:15", key="j_opened")
             add_clicked = st.form_submit_button("Save trade", key="j_add")
         if add_clicked:
             try:

@@ -8,7 +8,7 @@ import os
 import streamlit as st
 
 from algobot import ui
-from algobot.appstate import alert_scope, kill_switch_scope
+from algobot.appstate import alert_scope, is_owner_session, kill_switch_scope
 from algobot.config import ConfigError, load_config, validate_config
 from algobot.live_data import INTERVALS, MARKETS, LiveDataError, fetch_ohlc
 from algobot.paper_trading import evaluate, run_key_for, split_open_and_closed
@@ -40,14 +40,19 @@ except Exception as exc:
     st.stop()
 
 if not recipients:
-    st.warning(
-        "No WhatsApp recipients configured yet. Each phone that should get alerts needs its own "
-        "free CallMeBot API key (see algobot/whatsapp_alerts.py for the one-time setup steps), then "
-        "add WHATSAPP_RECIPIENTS=+91XXXXXXXXXX:key1,+91YYYYYYYYYY:key2 to a private .env file or "
-        "Streamlit secret -- never in code or Git."
-    )
+    if is_owner_session():
+        st.warning(
+            "No WhatsApp recipients configured yet. Add them in your private server "
+            "configuration (never in code or Git) to enable alerts."
+        )
+    else:
+        st.info(
+            "📭 WhatsApp alerts are not set up on this hosted app, so there is nothing to "
+            "configure here. Paper Trading shows the same signals with fake money."
+        )
+        ui.page_link("pages/15_Paper_Trading.py", label="▶ Open Paper Trading", icon="📝")
     st.stop()
-st.caption(f"Alerts will go to {len(recipients)} phone(s): " + ", ".join(r.phone for r in recipients))
+st.caption(f"Alerts will go to {len(recipients)} configured phone(s)." if not is_owner_session() else f"Alerts will go to {len(recipients)} phone(s): " + ", ".join(r.phone for r in recipients))
 
 raw = st.session_state.get("last_raw")
 try:
@@ -68,7 +73,7 @@ interval_label = c2.selectbox("Timeframe", list(INTERVALS), index=1, key="alert_
 
 instrument_label = st.text_input(
     "Instrument name to show in the alert text",
-    placeholder="Example: NIFTY 25000 CE 25-Sep",
+    placeholder="Example: NIFTY 25900 CE (example only)",
     key="alert_instrument_label",
     help="Display text only -- this page never looks up or sends a real instrument token.",
 )

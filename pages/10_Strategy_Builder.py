@@ -117,16 +117,17 @@ with strategies_scope() as library:
                 cap = c.get("capital", 10000)
                 repo_configs.append({
                     "id": f"file:{f}",
-                    "name": f"📁 {fname} (Rs {cap:,})",
+                    "name": f"Sample strategy: {c.get('name', 'Untitled')} (Rs {cap:,})",
                     "market": c.get("name", "config"),
-                    "metrics": {"trades": "YAML"},
+                    "metrics": {"trades": "sample"},
                     "config": c,
                 })
         except Exception:
             pass
     all_strategies = saved + repo_configs
     saved_count = len(all_strategies)
-    st.markdown("### 🗂️ My saved strategies")
+    st.markdown("### 🗂️ Strategies")
+    st.caption(f"{len(saved)} saved by you in this session · {len(repo_configs)} built-in sample strategies. Samples are examples to learn from, not recommendations.")
     st.metric("Strategies available", saved_count)
     if all_strategies:
         selected = st.selectbox(

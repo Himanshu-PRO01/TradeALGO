@@ -1,6 +1,7 @@
 """Live Markets: real-time Nifty charts plus isolated fake-money trading."""
 
 import copy
+import datetime as dt
 import os
 
 import streamlit as st
@@ -47,6 +48,16 @@ hub.start([instrument_key])
 status_box = st.empty()
 
 
+def _market_is_open() -> bool:
+    """NSE regular session: Mon-Fri 09:15-15:30 IST (holidays not modelled)."""
+    now = dt.datetime.now(dt.timezone(dt.timedelta(hours=5, minutes=30)))
+    return now.weekday() < 5 and dt.time(9, 15) <= now.time() <= dt.time(15, 30)
+
+
+def _market_mode_label() -> str:
+    return "LIVE" if _market_is_open() else "MARKET CLOSED · last session"
+
+
 @st.fragment(run_every="2s")
 def live_panel():
     status = hub.status()
@@ -69,9 +80,9 @@ def live_panel():
     if latest:
         ui.ticker([
             ("Selected LTP", f"₹{latest['price']:,.2f}", None),
-            ("Last tick", latest["datetime"].strftime("%H:%M:%S"), None),
+            ("Last tick (IST)", latest["datetime"].strftime("%d %b %H:%M:%S"), None),
             ("Ticks cached", f"{status['ticks']:,}", None),
-            ("Mode", "LIVE", "up"),
+            ("Mode", _market_mode_label(), "up" if _market_is_open() else "warn"),
         ])
 
     if bars.empty:

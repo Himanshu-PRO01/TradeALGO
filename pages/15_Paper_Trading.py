@@ -7,7 +7,7 @@ import os
 import streamlit as st
 
 from algobot import ui
-from algobot.appstate import kill_switch_scope, paper_scope
+from algobot.appstate import is_owner_session, kill_switch_scope, paper_scope
 from algobot.config import ConfigError, load_config, validate_config
 from algobot.live_data import INTERVALS, MARKETS, LiveDataError, fetch_ohlc
 from algobot.paper_trading import evaluate, log_new_trades, run_key_for, split_open_and_closed
@@ -25,30 +25,35 @@ ui.header(
 with kill_switch_scope() as switch:
     ks_status = switch.status()
 
+    owner = is_owner_session()
     st.subheader("Kill switch")
     st.caption(
         "This is the same shared switch that will gate Live Trading once live trading is deliberately enabled. "
         "Proving it stops NEW paper entries correctly here, before it is ever load-bearing for real money."
     )
     if ks_status["halted"]:
-        st.error(f"🛑 Trading halted since {ks_status['since']} by {ks_status['by']}. Reason: {ks_status['reason'] or '(none given)'}")
-        if st.button("▶️ Resume trading", key="ks_resume"):
+        st.error("🛑 Trading is halted by the owner. New paper entries are paused.")
+        if owner and st.button("▶️ Resume trading", key="ks_resume"):
             switch.resume(by="manual")
             st.rerun()
     else:
         st.success("🟢 Not halted -- new paper entries are being evaluated normally.")
-        with st.form("ks_halt_form"):
-            reason = st.text_input("Reason (shown in the log)", key="ks_halt_reason")
-            halt_now = st.form_submit_button("🛑 Halt everything now")
-        if halt_now:
-            switch.halt(reason or "no reason given", by="manual")
-            st.rerun()
-    with st.expander("Kill switch history"):
-        hist = switch.history()
-        if not hist.empty:
-            ui.show_table(hist)
-        else:
-            st.caption("No halts or resumes recorded yet.")
+        if owner:
+            with st.form("ks_halt_form"):
+                reason = st.text_input("Reason (shown in the log)", key="ks_halt_reason")
+                halt_now = st.form_submit_button("🛑 Halt everything now")
+            if halt_now:
+                switch.halt(reason or "no reason given", by="manual")
+                st.rerun()
+    if owner:
+        with st.expander("Kill switch history"):
+            hist = switch.history()
+            if not hist.empty:
+                ui.show_table(hist)
+            else:
+                st.caption("No halts or resumes recorded yet.")
+    else:
+        st.caption("🔒 Kill-switch controls are owner-only. Your paper log below is private to this session.")
 
 configs_dir = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "configs")
 available_configs = sorted([f for f in os.listdir(configs_dir) if f.endswith(".yaml")])
