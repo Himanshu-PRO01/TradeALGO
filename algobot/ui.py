@@ -151,7 +151,8 @@ def _sidebar_toggle_component():
             js="""
             export default function() {
                 const doc = document;
-                if (doc.getElementById("ta-sidebar-toggle")) return;
+                const stale = doc.getElementById("ta-sidebar-toggle");
+                if (stale) stale.remove();
                 const btn = doc.createElement("button");
                 btn.id = "ta-sidebar-toggle";
                 btn.type = "button";
@@ -161,7 +162,7 @@ def _sidebar_toggle_component():
                 // stylesheet, the button itself stays fixed, visible
                 // and clickable above the sidebar/header stack.
                 btn.style.cssText =
-                    "position:fixed;top:8px;left:208px;width:40px;height:40px;" +
+                    "position:fixed;top:8px;left:268px;width:40px;height:40px;" +
                     "z-index:2147483000;pointer-events:auto;visibility:visible;opacity:1;" +
                     "display:flex;align-items:center;justify-content:center;" +
                     "background:rgba(37,99,235,.75);color:#FFFFFF;" +
@@ -172,15 +173,20 @@ def _sidebar_toggle_component():
                     const closed = doc.documentElement.classList.contains("ta-sidebar-closed");
                     btn.textContent = closed ? "\u203a" : "\u2039";
                     btn.setAttribute("aria-expanded", closed ? "false" : "true");
+                    // Sit just OUTSIDE the sidebar (260px desktop /
+                    // drawer on phone) so we never cover Streamlit's
+                    // native collapse button at its top-right; when
+                    // closed, drop below the native expand button.
                     btn.style.left = closed ? "8px"
-                        : (window.innerWidth <= 768 ? "calc(min(86vw,320px) - 52px)" : "208px");
+                        : (window.innerWidth <= 768 ? "calc(min(86vw,320px) + 8px)" : "268px");
+                    btn.style.top = closed ? "56px" : "8px";
                 };
                 btn.addEventListener("click", () => {
-                    const native =
-                        doc.querySelector('[data-testid="stSidebarCollapseButton"] button') ||
-                        doc.querySelector('[data-testid="stExpandSidebarButton"] button') ||
-                        doc.querySelector('[data-testid="stExpandSidebarButton"]');
-                    if (native) { native.click(); return; }
+                    // 20 Dec live PR #40: delegating to the native
+                    // button did nothing (hidden/covered native chrome
+                    // swallowed the synthetic click, sidebar stayed
+                    // open). Always toggle our own class instead --
+                    // GLASS_CSS slides the sidebar on it at any width.
                     doc.documentElement.classList.toggle("ta-sidebar-closed");
                     paint();
                 });
@@ -2964,6 +2970,87 @@ html.ta-sidebar-closed #ta-sidebar-toggle{left:8px !important}
 [data-testid="stMain"] h3{font-size:1.25rem !important;font-weight:800 !important;
  margin-top:1.4rem !important;margin-bottom:.7rem !important}
 [data-testid="stMain"] p{line-height:1.6 !important}
+/* Tabs + selected cards + toggle final (20 Dec live PR #40: Step 1
+   tabs wrapped 2+1 with unclear selected tab; strategy cards glass
+   but selected card showed only the dot and HMA card was wider;
+   sidebar toggle click did not close and covered the native button).
+   Root causes: segmented buttons sit in wrapper divs, so flex on the
+   button never sized the row; the selected-card rule matched only
+   radiogroup>label while the card itself is the stRadioOption wrapper;
+   toggle delegated clicks to hidden native chrome. */
+.st-key-strategy_mode_tabs{width:100% !important;max-width:100% !important}
+.st-key-strategy_mode_tabs [data-testid="stSegmentedControl"],
+.st-key-strategy_mode_tabs [data-testid="stButtonGroup"],
+.st-key-strategy_mode_tabs [data-testid="stSegmentedControl"]>div,
+.st-key-strategy_mode_tabs [data-testid="stButtonGroup"]>div,
+.st-key-strategy_mode_tabs div[role="group"]{
+ display:flex !important;flex-wrap:nowrap !important;gap:10px !important;
+ width:100% !important;max-width:100% !important;box-sizing:border-box !important}
+.st-key-strategy_mode_tabs [data-testid="stSegmentedControl"]>div>*,
+.st-key-strategy_mode_tabs [data-testid="stButtonGroup"]>div>*,
+.st-key-strategy_mode_tabs div[role="group"]>*{
+ flex:1 1 0 !important;min-width:0 !important;max-width:none !important}
+.st-key-strategy_mode_tabs button{
+ flex:1 1 0 !important;width:100% !important;min-width:0 !important;
+ height:100% !important;white-space:normal !important}
+.st-key-strategy_mode_tabs button p,
+.st-key-strategy_mode_tabs button span{
+ white-space:normal !important;overflow-wrap:break-word !important;
+ text-align:center !important}
+.st-key-strategy_mode_tabs button[aria-pressed="true"],
+.st-key-strategy_mode_tabs button[aria-checked="true"],
+.st-key-strategy_mode_tabs button[kind="primary"],
+.st-key-strategy_mode_tabs button[data-testid="stBaseButton-segmented_controlActive"],
+.st-key-strategy_mode_tabs button[data-testid$="segmented_controlActive"]{
+ color:#FFFFFF !important;border:2px solid #60A5FA !important;
+ background:linear-gradient(120deg,#2563EB,#14B8A6) !important;
+ box-shadow:0 8px 22px rgba(37,99,235,.55),0 0 0 2px rgba(96,165,250,.65) !important}
+.st-key-strategy_mode_tabs button[aria-pressed="true"] *,
+.st-key-strategy_mode_tabs button[aria-checked="true"] *,
+.st-key-strategy_mode_tabs button[kind="primary"] *,
+.st-key-strategy_mode_tabs button[data-testid$="segmented_controlActive"] *{
+ color:#FFFFFF !important;background:transparent !important}
+@media (max-width:640px){
+ .st-key-strategy_mode_tabs [data-testid="stSegmentedControl"]>div,
+ .st-key-strategy_mode_tabs [data-testid="stButtonGroup"]>div,
+ .st-key-strategy_mode_tabs div[role="group"]{flex-wrap:wrap !important}
+ .st-key-strategy_mode_tabs [data-testid="stSegmentedControl"]>div>*,
+ .st-key-strategy_mode_tabs [data-testid="stButtonGroup"]>div>*,
+ .st-key-strategy_mode_tabs div[role="group"]>*{flex:1 1 100% !important}
+}
+[data-testid="stMain"] [data-testid="stRadio"],
+[data-testid="stMain"] [data-testid="stRadio"] div[role="radiogroup"]{
+ width:100% !important;max-width:100% !important;box-sizing:border-box !important}
+[data-testid="stMain"] [data-testid="stRadio"] div[role="radiogroup"]{
+ align-items:stretch !important}
+[data-testid="stMain"] [data-testid="stRadio"] div[role="radiogroup"]>label,
+[data-testid="stMain"] [data-testid="stRadio"] [data-testid="stRadioOption"],
+[data-testid="stMain"] [data-testid="stCheckbox"]>label,
+[data-testid="stMain"] [data-testid="stCheckbox"] [data-testid="stCheckboxOption"]{
+ align-self:stretch !important;flex:0 0 auto !important;
+ width:100% !important;max-width:100% !important;min-width:0 !important}
+[data-testid="stMain"] [data-testid="stRadio"] [data-testid="stRadioOption"]>label,
+[data-testid="stMain"] [data-testid="stCheckbox"] [data-testid="stCheckboxOption"]>label{
+ display:flex !important;align-items:flex-start !important;gap:12px !important;
+ width:100% !important;min-width:0 !important;box-sizing:border-box !important}
+[data-testid="stMain"] [data-testid="stRadio"] div[role="radiogroup"]>label:has(input[type="radio"]:checked),
+[data-testid="stMain"] [data-testid="stRadio"] [data-testid="stRadioOption"]:has(input[type="radio"]:checked),
+[data-testid="stMain"] [data-testid="stRadio"] [data-testid="stRadioOption"][aria-checked="true"],
+[data-testid="stMain"] [data-testid="stRadio"] div[role="radiogroup"]>label[aria-checked="true"],
+[data-testid="stMain"] [data-testid="stCheckbox"]>label:has(input[type="checkbox"]:checked),
+[data-testid="stMain"] [data-testid="stCheckbox"] [data-testid="stCheckboxOption"]:has(input[type="checkbox"]:checked){
+ border:2px solid #3B82F6 !important;
+ background:linear-gradient(150deg,rgba(37,99,235,.42),rgba(20,184,166,.22)) !important;
+ box-shadow:0 0 0 2px rgba(59,130,246,.75),0 12px 30px rgba(37,99,235,.45),
+  inset 0 1px 0 rgba(255,255,255,.22) !important}
+/* Toggle sits outside the sidebar so it never covers the native
+   collapse button; closed state drops below the native expand one. */
+#ta-sidebar-toggle{left:268px !important;top:8px !important}
+html.ta-sidebar-closed #ta-sidebar-toggle{left:8px !important;top:56px !important}
+@media (max-width:768px){
+ #ta-sidebar-toggle{left:calc(min(86vw,320px) + 8px) !important;top:8px !important}
+ html.ta-sidebar-closed #ta-sidebar-toggle{left:8px !important;top:56px !important}
+}
 </style>
 """
 
