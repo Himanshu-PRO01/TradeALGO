@@ -7,7 +7,14 @@ from algobot.live_data import LiveDataError, delayed_label, fetch_delayed_chart,
 from algobot.live_market import INSTRUMENTS, get_market_hub, market_data_token
 
 ui.setup("Trading Desk", "📈")
-ui.menu_button()  # ☰ Menu + drawer: this page has its own topbar, no header()
+# ☰ Menu + drawer: this page has its own topbar, no header().
+# getattr guard: during a Streamlit Cloud redeploy the new page script can
+# run against the previous process's cached algobot.ui module, which may
+# not have menu_button yet — that crashed the live site once
+# (AttributeError, 19 Dec 2026). Never crash the desk over a menu button.
+_menu_button = getattr(ui, "menu_button", None)
+if callable(_menu_button):
+    _menu_button()
 
 # ---------------------------------------------------------------------------
 # Institutional dark dashboard styling. Scoped to the Trading Desk page.
