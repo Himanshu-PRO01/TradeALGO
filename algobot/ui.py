@@ -2824,6 +2824,38 @@ html.ta-sidebar-closed #ta-sidebar-toggle{left:8px !important}
  [data-testid="stSidebar"] [data-testid="stPageLink"] a,
  #ta-sidebar-toggle{transition:none !important}
 }
+/* Backtest Step 1 tabs final (20 Dec screenshot: the three strategy
+   sources as a vertical radio list confused people). The segmented
+   control renders as three big horizontal tabs on one row, selected
+   tab gradient like the pill tabs; on phone they stack full-width. */
+.st-key-strategy_mode_tabs [data-testid="stSegmentedControl"],
+.st-key-strategy_mode_tabs [data-testid="stButtonGroup"]{
+ display:flex !important;flex-wrap:wrap !important;gap:10px !important;width:100% !important}
+.st-key-strategy_mode_tabs [data-testid="stSegmentedControl"]>div,
+.st-key-strategy_mode_tabs [data-testid="stButtonGroup"]>div{
+ display:flex !important;flex-wrap:wrap !important;gap:10px !important;width:100% !important;
+ background:transparent !important;border:none !important;box-shadow:none !important}
+.st-key-strategy_mode_tabs button{
+ flex:1 1 180px !important;min-height:52px !important;padding:12px 16px !important;
+ border-radius:14px !important;border:1px solid rgba(255,255,255,.18) !important;
+ background:linear-gradient(150deg,rgba(23,32,51,.72),rgba(11,18,38,.62)) !important;
+ color:#C3CFE3 !important;font-size:16px !important;font-weight:700 !important;
+ -webkit-backdrop-filter:blur(14px) saturate(150%);backdrop-filter:blur(14px) saturate(150%);
+ box-shadow:0 10px 26px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.14) !important;
+ transition:all .15s ease !important}
+.st-key-strategy_mode_tabs button:hover{
+ color:#FFFFFF !important;border-color:rgba(96,165,250,.55) !important;transform:translateY(-1px) !important}
+.st-key-strategy_mode_tabs button[aria-pressed="true"],
+.st-key-strategy_mode_tabs button[data-testid="stBaseButton-segmented_controlActive"]{
+ color:#FFFFFF !important;border-color:#3B82F6 !important;
+ background:linear-gradient(120deg,#2563EB,#14B8A6) !important;
+ box-shadow:0 8px 22px rgba(37,99,235,.45),0 0 0 1px #3B82F6 !important}
+@media (max-width:640px){
+ .st-key-strategy_mode_tabs button{flex:1 1 100% !important;min-height:48px !important}
+}
+@media (prefers-reduced-motion:reduce){
+ .st-key-strategy_mode_tabs button{transition:none !important}
+}
 </style>
 """
 

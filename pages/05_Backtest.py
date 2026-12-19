@@ -264,13 +264,60 @@ if "strategy_mode" not in st.session_state:
     else:
         st.session_state["strategy_mode"] = MODE_PRESET
 
-strategy_mode = st.radio(
-    "Strategy Source",
-    STRATEGY_MODES,
-    horizontal=True,
-    key="strategy_mode",
-    help="Select whether to test curated algorithms, upload a strategy screenshot with AI, or load a repository YAML config."
-)
+# Three horizontal tabs (segmented control styled as big tabs in
+# ui.GLASS_CSS): a vertical radio list here confused people (20 Dec
+# screenshot). st.tabs() cannot report which tab is selected, and the
+# rest of Step 1 depends on the choice, so a segmented control keeps
+# the same session-state value while looking like tabs. Short labels
+# keep all three on one row; values stay the MODE_* strings.
+MODE_TAB_LABELS = {
+    MODE_PRESET: "🎯 Tested & Ready-Made",
+    MODE_VISION: "📸 AI Photo-to-Strategy",
+    MODE_YAML: "📁 Load YAML",
+}
+if st.session_state.get("strategy_mode") not in STRATEGY_MODES:
+    st.session_state["strategy_mode"] = MODE_PRESET
+
+
+def _sync_strategy_mode_tab():
+    # Runs before the rerun, so writing the canonical key is safe.
+    # A re-tap that deselects the tab falls back to ready-made.
+    picked = st.session_state.get("strategy_mode_tabs")
+    st.session_state["strategy_mode"] = picked if picked in STRATEGY_MODES else MODE_PRESET
+    if picked not in STRATEGY_MODES:
+        st.session_state["strategy_mode_tabs"] = MODE_PRESET
+
+
+st.session_state.setdefault("strategy_mode_tabs", st.session_state["strategy_mode"])
+if st.session_state["strategy_mode_tabs"] != st.session_state["strategy_mode"]:
+    # External code changed the mode; reflect it in the tabs.
+    st.session_state["strategy_mode_tabs"] = st.session_state["strategy_mode"]
+if hasattr(st, "segmented_control"):
+    strategy_mode = st.segmented_control(
+        "Strategy Source",
+        STRATEGY_MODES,
+        format_func=lambda mode: MODE_TAB_LABELS[mode],
+        key="strategy_mode_tabs",
+        on_change=_sync_strategy_mode_tab,
+        label_visibility="collapsed",
+        help="Select whether to test curated algorithms, upload a strategy screenshot with AI, or load a repository YAML config.",
+    )
+else:  # very old Streamlit: same choices, plain horizontal radio
+    strategy_mode = st.radio(
+        "Strategy Source",
+        STRATEGY_MODES,
+        horizontal=True,
+        key="strategy_mode",
+        label_visibility="collapsed",
+        help="Select whether to test curated algorithms, upload a strategy screenshot with AI, or load a repository YAML config.",
+    )
+if strategy_mode not in STRATEGY_MODES:  # tab tapped again to deselect
+    strategy_mode = MODE_PRESET
+st.caption({
+    MODE_PRESET: "Pick a ready-made, tested idea from the list below.",
+    MODE_VISION: "Upload a photo or screenshot of a strategy — AI reads it and writes the rules.",
+    MODE_YAML: "Load a strategy config file from the repository configs/ folder.",
+}[strategy_mode])
 
 if strategy_mode == MODE_PRESET:
     kind = st.radio(

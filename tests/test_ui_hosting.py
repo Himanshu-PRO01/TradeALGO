@@ -729,3 +729,28 @@ def test_custom_sidebar_toggle_and_component_patterns():
         assert "border-radius:999px !important;padding:8px 16px" in css
         assert 'a[aria-current="page"]' in css
         assert "linear-gradient(120deg,rgba(37,99,235,.55),rgba(20,184,166,.35))" in css
+
+
+def test_backtest_step1_three_horizontal_tabs():
+    """20 Dec screenshot: Step 1 strategy sources (Tested & Ready-Made /
+    AI Photo-to-Strategy / Load YAML) as a vertical radio list confused
+    people. They are now three horizontal tabs (segmented control, since
+    st.tabs cannot report the selected tab and Step 1 content depends on
+    it), short labels on one row, selected tab gradient, phone stacks."""
+    from algobot import ui
+    page = pathlib.Path("pages/05_Backtest.py").read_text(encoding="utf-8")
+    assert "st.segmented_control(" in page
+    assert 'key="strategy_mode_tabs"' in page
+    assert "MODE_TAB_LABELS" in page
+    for label in ("🎯 Tested & Ready-Made", "📸 AI Photo-to-Strategy", "📁 Load YAML"):
+        assert label in page
+    # canonical session-state values unchanged for the rest of the page
+    assert 'st.session_state["strategy_mode"]' in page
+    css = ui.GLASS_CSS
+    assert "Backtest Step 1 tabs final" in css
+    assert ".st-key-strategy_mode_tabs" in css
+    assert "flex:1 1 180px !important;min-height:52px" in css
+    assert 'button[aria-pressed="true"]' in css
+    assert "linear-gradient(120deg,#2563EB,#14B8A6)" in css
+    assert "@media (max-width:640px)" in css
+    assert "flex:1 1 100% !important" in css
