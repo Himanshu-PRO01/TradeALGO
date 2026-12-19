@@ -448,10 +448,39 @@ def test_card_polish_and_contrast():
 
 
 def test_desk_hero_contrast():
-    """White hero must not force dark text onto the dark HUD / dark button."""
+    """Glass hero must not force dark text onto the HUD / secondary button."""
     src = pathlib.Path("Trading_Desk.py").read_text(encoding="utf-8")
     assert ".ta-hero *,.ta-card *" not in src  # blanket override removed
-    assert ".ta-hero .ta-hud-card{background:#172033" in src
+    assert ".ta-hero .ta-hud-card{background:rgba(7,11,24,.55)" in src
     assert ".ta-hero .ta-hud-row b{color:#FFFFFF" in src
-    assert ".ta-hero .ta-btn.secondary{background:#172033 !important;color:#FFFFFF" in src
+    assert ".ta-hero .ta-btn.secondary{background:rgba(255,255,255,.10)" in src
     assert ".st-key-desk_menu_button button p { color: #FFFFFF" in src
+
+
+def test_glass_covers_every_card_and_contrast():
+    """No solid-white cards left; drawer/expander/toggle readable on glass."""
+    from algobot import ui
+    css = ui.GLASS_CSS
+    # Every white-card selector from the layer below is also glass.
+    for sel in (".ab-card", "stVerticalBlockBorderWrapper", ".ab-check",
+                ".ab-strip", ".st-key-desk_menu_drawer", "stMetric",
+                "stExpander", "stForm"):
+        assert sel in css, sel
+    assert ".ab-card *,.ab-check" not in css  # sanity: real selector list below
+    assert ".ab-card *," in css and ".ab-check *,.ab-strip *" in css
+    # Drawer heading white, close button gradient/white, guest pill static.
+    assert ".ta-drawer-title{color:#FFFFFF" in css
+    assert ".st-key-desk_menu_close button" in css
+    assert ".st-key-top_menu_close button" in css
+    assert "position:static !important" in css  # guest pill never overlaps
+    # Expander summary/details transparent glass, light chevron.
+    assert "stExpanderDetails" in css
+    assert '[data-testid="stExpander"] summary svg' in css
+    # Collapsed-sidebar toggle visible glass at every width.
+    assert '[data-testid="stSidebarCollapsedControl"]' in css
+    assert "z-index:100004" in css
+    # Desk final block (rendered last) is glass, not white repaint.
+    src = pathlib.Path("Trading_Desk.py").read_text(encoding="utf-8")
+    assert ".ta-hero,.ta-card,.ta-panel,[class*=\"ta-kpi\"]{background:#FFFFFF" not in src
+    assert "Glass final override" in src
+    assert "backdrop-filter:blur(14px)" in src

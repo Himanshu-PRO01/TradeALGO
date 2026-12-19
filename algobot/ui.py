@@ -2209,9 +2209,13 @@ GLASS_CSS = """
 [data-testid="stMain"]{background:transparent !important}
 body,.stMarkdown,p,li,label{color:var(--glass-ink) !important}
 [data-testid="stCaptionContainer"],.stCaption{color:var(--glass-muted) !important}
-/* Glass panes */
+/* Glass panes: EVERY card surface, not just metrics. The white-card
+   layer above also targets .ab-card / bordered containers / check+strip
+   rows; if glass misses a selector that card stays solid white. */
 [data-testid="stMetric"],[data-testid="stExpander"],[data-testid="stForm"],
 .st-key-utility_bar,.st-key-desk_header,.st-key-top_menu_drawer,
+.st-key-desk_menu_drawer,.ab-card,.ab-check,.ab-strip,
+[data-testid="stVerticalBlockBorderWrapper"],
 [data-testid="stAlert"],[data-testid="stDataFrame"]{
  background:linear-gradient(150deg,var(--glass-bg2),var(--glass-bg)) !important;
  -webkit-backdrop-filter:blur(14px) saturate(150%);backdrop-filter:blur(14px) saturate(150%);
@@ -2219,7 +2223,67 @@ body,.stMarkdown,p,li,label{color:var(--glass-ink) !important}
  box-shadow:0 12px 34px rgba(0,0,0,.38),inset 0 1px 0 rgba(255,255,255,.14) !important;
  color:var(--glass-ink) !important;padding:12px 14px !important}
 [data-testid="stMetric"] *,[data-testid="stExpander"] *,.st-key-utility_bar *,
-.st-key-desk_header *,.st-key-top_menu_drawer *{color:var(--glass-ink) !important}
+.st-key-desk_header *,.st-key-top_menu_drawer *,.st-key-desk_menu_drawer *,
+.ab-card *,[data-testid="stVerticalBlockBorderWrapper"] *,
+.ab-check *,.ab-strip *{color:var(--glass-ink) !important}
+.ab-card p,[data-testid="stVerticalBlockBorderWrapper"] p,
+.ab-check .txt,.ab-check .txt span,.ab-strip .lab,
+[data-testid="stMetricLabel"] p,[data-testid="stMetricDelta"]{
+ color:var(--glass-muted) !important}
+.ab-check b,.ab-strip .val,[data-testid="stMetricValue"]{color:#FFFFFF !important}
+/* Expanders (feed diagnostics / token refresh): Streamlit paints its own
+   summary + details backgrounds; force them transparent glass with light
+   text and a light chevron, never dark-on-dark. */
+[data-testid="stExpander"] details,[data-testid="stExpander"] summary,
+[data-testid="stExpanderDetails"]{
+ background:transparent !important;color:var(--glass-ink) !important}
+[data-testid="stExpander"] summary p,[data-testid="stExpander"] summary span,
+[data-testid="stExpander"] summary svg{color:var(--glass-ink) !important;
+ fill:var(--glass-ink) !important}
+[data-testid="stExpander"] summary:hover{background:rgba(255,255,255,.08) !important}
+[data-testid="stExpander"] [data-testid="stCaptionContainer"],
+[data-testid="stExpander"] label{color:var(--glass-muted) !important}
+/* Menu drawer heading / close / guest pill contrast. The desk drawer key
+   (desk_menu_drawer) was missing from glass, so its title kept the dark
+   ink colour on a dark pane; the close button was light-on-light. */
+.ta-drawer-title{color:#FFFFFF !important}
+.ta-drawer-subtitle{color:var(--glass-muted) !important}
+.st-key-top_menu_close button,.st-key-desk_menu_close button{
+ background:linear-gradient(120deg,#2563EB,#14B8A6) !important;
+ color:#FFFFFF !important;border:1px solid rgba(255,255,255,.35) !important;
+ font-weight:800 !important;opacity:1 !important}
+.st-key-top_menu_close button p,.st-key-desk_menu_close button p{
+ color:#FFFFFF !important}
+.st-key-top_menu_drawer .ta-guest-label,.st-key-desk_menu_drawer .ta-guest-label{
+ display:inline-flex !important;position:static !important;
+ margin:6px 0 12px !important;padding:4px 12px !important;
+ border-radius:999px !important;background:rgba(59,130,246,.18) !important;
+ border:1px solid rgba(59,130,246,.5) !important;color:#BFDBFE !important;
+ font-size:13px !important;font-weight:700 !important}
+.st-key-top_menu_drawer [data-testid="stPageLink"] a,
+.st-key-desk_menu_drawer [data-testid="stPageLink"] a{color:var(--glass-ink) !important}
+.st-key-desk_menu_drawer [data-testid="stPageLink"] a:hover{
+ background:rgba(255,255,255,.10) !important}
+/* Desktop sidebar: collapsed toggle must be unmissable glass, never
+   clipped by the zero-height header or hidden under the gradient. */
+header[data-testid="stHeader"]{display:block !important;overflow:visible !important;
+ background:transparent !important;pointer-events:none !important;z-index:100003 !important}
+[data-testid="collapsedControl"],[data-testid="stSidebarCollapsedControl"]{
+ display:flex !important;visibility:visible !important;opacity:1 !important;
+ position:fixed !important;top:.6rem !important;left:.6rem !important;
+ width:44px !important;height:44px !important;min-width:44px !important;
+ align-items:center !important;justify-content:center !important;
+ z-index:100004 !important;pointer-events:auto !important;cursor:pointer !important;
+ background:rgba(17,24,48,.78) !important;color:#FFFFFF !important;
+ border:1px solid rgba(255,255,255,.35) !important;border-radius:12px !important;
+ -webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);
+ box-shadow:0 8px 22px rgba(0,0,0,.4) !important}
+[data-testid="collapsedControl"] button,[data-testid="stSidebarCollapsedControl"] button,
+[data-testid="stSidebarCollapseButton"] button{
+ width:44px !important;height:44px !important;min-height:44px !important;
+ color:#FFFFFF !important;pointer-events:auto !important;cursor:pointer !important}
+[data-testid="collapsedControl"] svg,[data-testid="stSidebarCollapsedControl"] svg{
+ color:#FFFFFF !important;fill:#FFFFFF !important}
 [data-testid="stMetric"]{transition:transform .18s ease,border-color .18s ease}
 [data-testid="stMetric"]:hover{transform:translateY(-2px);border-color:rgba(255,255,255,.32) !important}
 [data-testid="stMetricValue"]{font-variant-numeric:tabular-nums}
@@ -2259,7 +2323,8 @@ input,textarea,[data-baseweb="select"]>div{
 [data-testid="stTabs"] [role="tab"]{border-radius:12px 12px 0 0 !important}
 @media (max-width:700px){
  [data-testid="stMetric"],[data-testid="stExpander"],[data-testid="stForm"],
- .st-key-utility_bar,.st-key-top_menu_drawer{
+ .st-key-utility_bar,.st-key-top_menu_drawer,.st-key-desk_menu_drawer,
+ .ab-card,[data-testid="stVerticalBlockBorderWrapper"]{
   -webkit-backdrop-filter:blur(10px) saturate(140%);backdrop-filter:blur(10px) saturate(140%)}
 }
 @media (prefers-reduced-motion:reduce){[data-testid="stMetric"]{transition:none}}

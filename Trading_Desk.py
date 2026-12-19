@@ -1613,19 +1613,29 @@ with foot_links:
         ui.page_link("pages/21_Profile.py", label="Profile", use_container_width=False)
 
 
-# Canva final design override for the desk's own CSS (white cards on navy,
-# no blue blob over text, phone columns stack). Rendered last so it wins.
+# Glass final override for the desk's own CSS. This block renders LAST, so
+# it must carry the glass system itself -- the previous white-card version
+# here silently repainted the hero / KPI / panel cards solid white over
+# ui.GLASS_CSS. Keep glass + light text, no blue blob, phone stack.
 st.markdown("""
 <style>
-.stApp{background:#172033 !important}
+.stApp{background:transparent !important}
 .ta-hero::after{display:none !important;content:none !important}
-.ta-hero,.ta-card,.ta-panel,[class*="ta-kpi"]{background:#FFFFFF !important;color:#172033 !important;
- border-radius:16px !important;border:1px solid #E2E8F0 !important}
-.ta-hero .ta-hero-title,.ta-hero .ta-hero-sub,.ta-card *,.ta-panel *{color:#172033 !important}
-.ta-hero .ta-hero-sub{color:#334155 !important}
-.ta-hero .ta-kicker{background:#EAF0FE !important;border-color:#BFDBFE !important;color:#1D4ED8 !important}
-/* Dark DESK STATUS panel inside the white hero: light text on dark. */
-.ta-hero .ta-hud-card{background:#172033 !important;border:1px solid #24344D !important;color:#E8EEF7 !important}
+.ta-hero,.ta-card,.ta-panel,.ta-kpi,[class*="ta-kpi"],.ta-topbar,
+.ta-risk-item,.ta-safety-strip,.ta-pipeline{
+ background:linear-gradient(150deg,rgba(255,255,255,.10),rgba(255,255,255,.06)) !important;
+ -webkit-backdrop-filter:blur(14px) saturate(150%);backdrop-filter:blur(14px) saturate(150%);
+ color:#F2F6FF !important;border-radius:18px !important;
+ border:1px solid rgba(255,255,255,.16) !important;
+ box-shadow:0 12px 34px rgba(0,0,0,.38),inset 0 1px 0 rgba(255,255,255,.14) !important}
+.ta-hero .ta-hero-title,.ta-card *,.ta-panel *,.ta-kpi *{color:#F2F6FF !important}
+.ta-hero .ta-hero-sub{color:#C3CFE3 !important}
+.ta-hero .ta-kicker{background:rgba(59,130,246,.18) !important;
+ border:1px solid rgba(59,130,246,.5) !important;color:#BFDBFE !important}
+/* DESK STATUS panel inside the glass hero: deeper glass, light text. */
+.ta-hero .ta-hud-card{background:rgba(7,11,24,.55) !important;
+ border:1px solid rgba(255,255,255,.18) !important;color:#E8EEF7 !important;
+ -webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
 .ta-hero .ta-hud-title{color:#B9C6D8 !important}
 .ta-hero .ta-hud-row span{color:#C3D0E0 !important}
 .ta-hero .ta-hud-row b{color:#FFFFFF !important}
@@ -1633,12 +1643,16 @@ st.markdown("""
 .ta-hero .ta-hud-row b.blue{color:#7DD3FC !important}
 .ta-hero .ta-mantra-text{color:#C3D0E0 !important}
 .ta-hero .ta-mantra-em{color:#20D9A0 !important}
-/* Hero buttons: primary blue/white, secondary dark/white -- never dark on dark. */
-.ta-hero .ta-btn.primary{background:#2563EB !important;color:#FFFFFF !important}
-.ta-hero .ta-btn.secondary{background:#172033 !important;color:#FFFFFF !important;border:1px solid #172033 !important}
-.ta-hero .ta-btn.secondary:hover{background:#24344D !important;color:#FFFFFF !important}
+/* Hero buttons: gradient primary, glass secondary -- never dark on dark. */
+.ta-hero .ta-btn.primary{background:linear-gradient(120deg,#2563EB,#14B8A6) !important;color:#FFFFFF !important}
+.ta-hero .ta-btn.secondary{background:rgba(255,255,255,.10) !important;color:#FFFFFF !important;
+ border:1px solid rgba(255,255,255,.35) !important;
+ -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+.ta-hero .ta-btn.secondary:hover{background:rgba(255,255,255,.18) !important;color:#FFFFFF !important}
 .block-container{padding-bottom:7.5rem !important}
 @media (max-width:700px){
+ .ta-hero,.ta-card,.ta-panel,.ta-kpi,[class*="ta-kpi"]{
+  -webkit-backdrop-filter:blur(10px) saturate(140%);backdrop-filter:blur(10px) saturate(140%)}
  [data-testid="stHorizontalBlock"]{flex-direction:column !important}
  [data-testid="stColumn"]{width:100% !important;flex:1 1 100% !important;min-width:0 !important}
 }
