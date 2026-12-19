@@ -114,3 +114,16 @@ def test_hub_status_flags_expired_token():
     hub._last_error = "connection reset"
     hub._history_error = ""
     assert hub.status()["auth_error"] is False
+
+
+def test_error_kind_and_sanitize_never_echo_token():
+    from algobot.live_market import _error_kind, _sanitize_error
+    assert _error_kind("HTTP 401 token expired") == "auth"
+    assert _error_kind("REST rate limit (429)") == "rate_limit"
+    assert _error_kind("websocket handshake failed") == "connection"
+    secret = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9abcdef"
+    assert secret not in _sanitize_error(f"failed with {secret} ok")
+    hub = LiveMarketHub("t")
+    hub._last_error = "Upstox WebSocket authorization HTTP 403: forbidden"
+    st_ = hub.status()
+    assert st_["error_kind"] == "auth" and "Token galat" in st_["error_hint"]

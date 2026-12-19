@@ -63,7 +63,7 @@ status_box = st.empty()
 def live_panel():
     status = hub.status()
     latest = hub.latest(instrument_key)
-    bars = hub.snapshot(instrument_key, max_bars=window)
+    bars = hub.snapshot(instrument_key, max_bars=window, allow_live_fallback=True)
 
     if status["connected"]:
         mode_note = " (REST polling every ~3s: WebSocket was refused)" if status.get("mode") == "rest-polling" else ""
@@ -72,11 +72,12 @@ def live_panel():
             f"{status['ticks']:,} ticks cached in this server process"
         )
     elif status["last_error"]:
-        status_box.error(f"🔴 Live feed error: {status['last_error']}")
+        status_box.error("🔴 Live feed error: " + (status.get("error_hint") or "") +
+                         (" " + status["error_detail"] if status.get("error_detail") else ""))
     else:
         status_box.info("🟡 Connecting to Upstox Market Data Feed V3…")
     if status.get("history_error"):
-        st.caption(f"Past candles could not be loaded: {status['history_error']}")
+        st.caption(f"Past candles could not be loaded: {status.get('history_error_detail') or status['history_error']}")
 
     if latest:
         ui.ticker([

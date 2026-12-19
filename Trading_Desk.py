@@ -958,7 +958,7 @@ def _feed_state(feed_token, hub_status=None):
             "no_price_message": "Upstox token expired ho gaya hai (access token roz expire hota hai). "
                                 "Neeche delayed real chart dikh raha hai; live ke liye token refresh karo.",
             "chart_message": "Live chart nahi hai kyunki Upstox token expired hai.",
-            "detail": "Upstox token expired · refresh needed",
+            "detail": "Upstox token expired · " + (hub_status.get("error_detail") or "refresh needed"),
         }
     started_at = hub_status.get("started_at")
     if started_at is not None and not hub_status.get("last_error"):
@@ -983,7 +983,7 @@ def _feed_state(feed_token, hub_status=None):
             "status_text": "ERROR",
             "no_price_message": "Market feed is configured but could not connect, so there are no live prices to show.",
             "chart_message": "No live chart to show yet — the market feed is configured but could not connect, and we will not draw a fake one.",
-            "detail": "Upstox feed configured · connection error",
+            "detail": "Upstox feed error · " + (hub_status.get("error_hint") or hub_status.get("error_detail") or "connection error"),
         }
     return {
         "label": "Market feed connecting",
@@ -1090,7 +1090,7 @@ if token:
     hub.start([instrument_key])
     hub_status = hub.status()
     latest = hub.latest(instrument_key)
-    bars = hub.snapshot(instrument_key, max_bars=window, interval_minutes=timeframe, latest_session_only=True)
+    bars = hub.snapshot(instrument_key, max_bars=window, interval_minutes=timeframe, latest_session_only=True, allow_live_fallback=True)
 
 if bars.empty:
     # Real delayed fallback (free Yahoo data; last session on weekends).
@@ -1251,6 +1251,23 @@ with col_left:
     </div>
     """, unsafe_allow_html=True)
 
+    with st.expander("🩺 Feed diagnostics (token nahi dikhta)"):
+        if not token:
+            st.caption("Token configured nahi hai — isliye delayed real data chal raha hai.")
+        else:
+            st.caption(
+                f"Token: configured (value hidden) · Mode: {hub_status.get('mode', 'none')} · "
+                f"Connected: {bool(hub_status.get('connected'))} · Ticks: {hub_status.get('ticks', 0)} · "
+                f"History bars: {hub_status.get('history_bars', {})}"
+            )
+            if hub_status.get("error_hint"):
+                st.caption("Wajah: " + hub_status["error_hint"])
+            if hub_status.get("error_detail"):
+                st.caption("Feed error: " + hub_status["error_detail"])
+            if hub_status.get("history_error_detail"):
+                st.caption("History error: " + hub_status["history_error_detail"])
+            if not hub_status.get("error_detail") and not hub_status.get("connected"):
+                st.caption("Abhi tak koi error nahi aaya — connect ho raha hai ya market closed hai (weekend par ticks nahi aate, delayed last-session chart dikhega).")
     with st.expander("🔑 Live data ke liye token refresh (roz 1 minute)"):
         st.markdown(
             "1. Upstox me **Analytics Token** banao (read-only, 1 saal valid — roz refresh nahi chahiye). "
