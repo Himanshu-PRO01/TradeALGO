@@ -535,3 +535,28 @@ def test_sidebar_always_visible_desktop_phone_toggle():
     # No layer may height-clip the header that holds the toggle.
     assert 'header[data-testid="stHeader"] {\n    height: 0' not in ui.CSS
     assert "height:0 !important; min-height:0" not in ui.CSS
+
+
+def test_logo_is_inline_svg_and_sidebar_brand_compact():
+    """19 Dec screenshots: header showed a broken logo image with clipped
+    alt text ("TradeALGO / Trading Desk"); sidebar tagline wrapped to two
+    lines and the Guest pill overflowed the brand card. The logo is now
+    inline SVG everywhere (header, sidebar, login) so it always renders,
+    the brand name appears once, and the sidebar brand card is compact.
+    """
+    src = pathlib.Path("algobot/ui.py").read_text(encoding="utf-8")
+    app = pathlib.Path("algobot/appstate.py").read_text(encoding="utf-8")
+    assert 'class="ta-logo-svg"' in ui._LOGO_SVG
+    header_src = src.split("def header(")[1].split("def ticker")[0]
+    assert "<img" not in header_src
+    assert header_src.count("Trade<span>ALGO</span>") == 1  # name once
+    assert "data:image/webp" not in src
+    assert "Market Desk Logo" not in src
+    assert "<img" not in app and "base64" not in app
+    css = ui.GLASS_CSS
+    # Tagline one small line; Guest pill fits inside the brand card.
+    assert ".ta-sidebar-tag{margin:5px 0 0 41px" in css
+    assert "font-size:.58rem !important;letter-spacing:.13em" in css
+    assert ".ab-menu-head .ta-guest-label" in css
+    assert "max-width:calc(100% - 41px)" in css
+    assert ".ab-menu-head{padding:10px 12px" in css
