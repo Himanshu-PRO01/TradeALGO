@@ -473,3 +473,37 @@ def test_glass_covers_every_card_and_contrast():
     assert ".ta-hero,.ta-card,.ta-panel,[class*=\"ta-kpi\"]{background:#FFFFFF" not in src
     assert "Glass final override" in src
     assert "backdrop-filter:blur(14px)" in src
+
+
+def test_glass_final_fix_no_menu_no_backtotop_sidebar_expander():
+    """19 Dec live verify after PR #31: stale Menu/back-to-top still showed,
+    desktop sidebar missing, expander labels dark-on-dark."""
+    from algobot import ui
+    src_ui = pathlib.Path(ui.__file__).read_text(encoding="utf-8")
+    css = ui.GLASS_CSS
+    # Nothing renders them, and no CSS layer may paint them visible again.
+    assert 'st.button("☰ Menu"' not in src_ui
+    assert 'class="ta-back-to-top" href' not in src_ui
+    assert ".ta-back-to-top {\n    position: fixed !important;\n    right: 24px !important;\n    bottom: 24px !important;\n    z-index: 99999 !important;\n    display: none !important;" in src_ui
+    # Stale cached-module copies hidden by widget key + class + container.
+    for sel in (".st-key-top_menu", ".st-key-desk_menu_button",
+                ".st-key-desk_top_menu", ".st-key-top_menu_drawer",
+                ".st-key-desk_menu_drawer", ".st-key-mobile_menu_drawer",
+                '[data-testid="stElementContainer"]:has(.ta-back-to-top)'):
+        assert sel in css, sel
+    assert "visibility:hidden !important;pointer-events:none !important" in css
+    # Sidebar opens on load (auto kept a persisted collapsed state) and the
+    # toggle is visible/tappable; header no longer height-clips it.
+    assert 'initial_sidebar_state="expanded"' in src_ui
+    assert 'header[data-testid="stHeader"]{height:2.75rem' in css
+    assert '[data-testid="stSidebarCollapseButton"]' in css
+    assert "z-index:100005" in css
+    # Expander label light on dark glass, every wrapper Streamlit may use.
+    assert '[data-testid="stExpander"] summary *' in css
+    assert '[data-testid="stExpander"] details>summary' in css
+    assert "color:#F2F6FF !important;fill:#F2F6FF !important" in css
+    # Desk CSS renders last; it must carry the same hides/labels.
+    desk = pathlib.Path("Trading_Desk.py").read_text(encoding="utf-8")
+    assert ".st-key-desk_menu_button" in desk
+    assert ':has(.ta-back-to-top)' in desk
+    assert '[data-testid="stExpander"] summary *' in desk

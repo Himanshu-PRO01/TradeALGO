@@ -931,7 +931,7 @@ h1, h2, h3 { letter-spacing: -0.01em; }
     right: 24px !important;
     bottom: 24px !important;
     z-index: 99999 !important;
-    display: inline-flex !important;
+    display: none !important;  /* removed 19 Dec: never show, any layer */
     align-items: center !important;
     justify-content: center !important;
     width: 36px !important;
@@ -2118,7 +2118,7 @@ input,textarea,[data-baseweb="select"]>div{background:#fff !important;color:var(
 [data-testid="stExpander"] details{padding:2px 4px !important}
 [data-testid="stForm"]{padding:12px 14px !important}
 /* Fixed chrome never covers content */
-.ta-back-to-top{bottom:96px !important;right:16px !important;z-index:999 !important;
+.ta-back-to-top{display:none !important;bottom:96px !important;right:16px !important;z-index:999 !important;
  background:var(--ta-blue) !important;color:#fff !important;border-radius:999px !important;
  padding:10px 14px !important;min-height:44px !important}
 @media (max-width:700px){
@@ -2180,6 +2180,9 @@ input,textarea,[data-baseweb="select"]>div{background:#fff !important;color:var(
  background:#EAF0FE !important;color:#1D4ED8 !important;
  border:1px solid #93B4F5 !important;font-weight:800 !important;opacity:1 !important}
 .stButton>button[kind="secondary"]:hover{background:#D8E6FD !important;color:#1E40AF !important}
+.st-key-top_menu,.st-key-desk_menu_button,.st-key-desk_top_menu,
+.st-key-top_menu_drawer,.st-key-desk_menu_drawer,.st-key-mobile_menu_drawer{
+ display:none !important}
 .st-key-top_menu button,.st-key-desk_menu_button button,.st-key-desk_top_menu button{
  background:#2563EB !important;color:#FFFFFF !important;
  border:2px solid #1D4ED8 !important;font-weight:800 !important;
@@ -2325,6 +2328,49 @@ input,textarea,[data-baseweb="select"]>div{
   -webkit-backdrop-filter:blur(10px) saturate(140%);backdrop-filter:blur(10px) saturate(140%)}
 }
 @media (prefers-reduced-motion:reduce){[data-testid="stMetric"]{transition:none}}
+/* --- Glass final fix (19 Dec live verify) ---
+   Menu/back-to-top are not rendered by current code, but a stale cached
+   ui module on Streamlit Cloud can still emit them (Backtest showed
+   the Menu button, both pages showed the up-arrow). Hide by widget key + class +
+   container so no copy, from any module version, can ever appear. */
+.st-key-top_menu,.st-key-desk_menu_button,.st-key-desk_top_menu,
+.st-key-top_menu_drawer,.st-key-desk_menu_drawer,.st-key-mobile_menu_drawer,
+[data-testid="stElementContainer"]:has(.ta-back-to-top),
+a.ta-back-to-top,.ta-back-to-top{
+ display:none !important;visibility:hidden !important;pointer-events:none !important}
+/* Expander labels: CANVA layer set summary text #172033 (dark) for white
+   cards; on dark glass that is dark-on-dark. Cover every descendant
+   Streamlit may wrap the label in (p/span/div/markdown container/svg). */
+[data-testid="stExpander"] details>summary,
+[data-testid="stExpander"] summary *,
+[data-testid="stExpander"] summary [data-testid="stMarkdownContainer"],
+[data-testid="stExpander"] summary [data-testid="stMarkdownContainer"] p{
+ color:#F2F6FF !important;fill:#F2F6FF !important;font-weight:700 !important;
+ background:transparent !important}
+[data-testid="stExpander"] details,[data-testid="stExpanderDetails"]{
+ background:transparent !important;color:#F2F6FF !important}
+/* Sidebar toggle: header is height:0 in the base layer, which can clip
+   newer Streamlit collapsed controls. Give the header real height (bar
+   itself stays transparent/inert) and keep both toggle testids fixed,
+   visible and tappable at phone and desktop widths. */
+header[data-testid="stHeader"]{height:2.75rem !important;min-height:2.75rem !important}
+[data-testid="collapsedControl"],[data-testid="stSidebarCollapsedControl"],
+[data-testid="stSidebarCollapseButton"]{
+ visibility:visible !important;opacity:1 !important;pointer-events:auto !important;
+ z-index:100005 !important}
+[data-testid="collapsedControl"],[data-testid="stSidebarCollapsedControl"]{
+ display:flex !important;position:fixed !important;top:.55rem !important;left:.55rem !important;
+ width:44px !important;height:44px !important;min-width:44px !important;
+ align-items:center !important;justify-content:center !important;
+ background:rgba(17,24,48,.85) !important;color:#FFFFFF !important;
+ border:1px solid rgba(255,255,255,.35) !important;border-radius:12px !important;
+ -webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);
+ box-shadow:0 8px 22px rgba(0,0,0,.4) !important}
+@media (max-width:768px){.st-key-utility_bar{margin-left:52px !important}}
+@media (min-width:769px){
+ [data-testid="stSidebar"][aria-expanded="true"]{width:260px !important;
+  min-width:260px !important;max-width:260px !important;visibility:visible !important}
+ .st-key-utility_bar{margin-left:0 !important}}
 </style>
 """
 
@@ -2487,7 +2533,7 @@ def theme_toggle() -> None:
 
 def setup(title: str, icon: str = "📈", layout: str = "wide") -> None:
     """First call on every page: page settings, styling, and the password screen if one is set."""
-    st.set_page_config(page_title=f"{title} | TradeALGO", page_icon=icon, layout=layout, initial_sidebar_state="auto")
+    st.set_page_config(page_title=f"{title} | TradeALGO", page_icon=icon, layout=layout, initial_sidebar_state="expanded")
     st.session_state.setdefault("tradealgo_theme", "dark")
     st.session_state.setdefault("tradealgo_sidebar_open", True)
     st.markdown(CSS, unsafe_allow_html=True)
@@ -2500,9 +2546,10 @@ def setup(title: str, icon: str = "📈", layout: str = "wide") -> None:
     _menu()
     password_gate()
     # Navigation is the sidebar only (no ☰ Menu button, no back-to-top
-    # floating button -- both removed 19 Dec). initial_sidebar_state="auto"
-    # keeps the sidebar open on desktop; on phone Streamlit collapses it
-    # and the glass collapsed-sidebar toggle above reopens it.
+    # floating button -- both removed 19 Dec). initial_sidebar_state=
+    # "expanded": "auto" left desktop with no sidebar when a collapsed
+    # state was persisted; expanded opens it on load at every width and
+    # the glass toggle collapses/reopens it (phone included).
 
 
 
