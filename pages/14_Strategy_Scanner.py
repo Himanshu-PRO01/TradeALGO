@@ -11,6 +11,7 @@ from algobot import ui
 from algobot.auto_tester import build_scanner_candidates, estimate_scanner_count, rank_scanner_rows, score_result
 from algobot.config import validate_config
 from algobot.data import generate_sample_data, load_csv, DataError
+from algobot.live_data import MARKETS, LiveDataError, delayed_label, fetch_ohlc
 from algobot.engine import run_backtest
 from algobot.strategy import build_strategy
 from algobot.strategy_library import TEMPLATES
@@ -28,11 +29,26 @@ st.subheader("1. Data to test on")
 prices = st.session_state.get("last_prices")
 source = st.radio(
     "Price data",
-    ["Use data from my last Backtest", "Upload a CSV", "Generate sample data"],
-    index=0 if prices is not None else 2,
+    ["Real market history (delayed)", "Use data from my last Backtest", "Upload a CSV",
+     "Generate sample data (synthetic, labelled)"],
+    index=0,
     horizontal=True,
 )
-if source == "Use data from my last Backtest":
+if source == "Real market history (delayed)":
+    c1, c2 = st.columns(2)
+    scan_market = c1.selectbox("Market", list(MARKETS), key="scanner_market")
+    scan_interval = c2.selectbox("Candle size", ["5m", "15m", "1d"], key="scanner_interval")
+    _period = {"5m": "1mo", "15m": "60d", "1d": "2y"}[scan_interval]
+    @st.cache_data(ttl=900, show_spinner=False)
+    def _scan_real(ticker, interval, period):
+        return fetch_ohlc(ticker, interval, period)
+    try:
+        df = _scan_real(MARKETS[scan_market], scan_interval, _period)
+        st.caption("Data source: " + delayed_label(df.index[-1]))
+    except LiveDataError as exc:
+        st.error(f"Real data nahi mila: {exc} Sample data neeche option me hai, lekin woh synthetic hai.")
+        st.stop()
+elif source == "Use data from my last Backtest":
     if prices is None:
         st.warning("No data from a previous Backtest run yet. Run **Backtest** once first, or pick another source.")
         st.stop()
@@ -49,7 +65,7 @@ elif source == "Upload a CSV":
 else:
     days = st.slider("Sample days", 10, 120, 40)
     df = generate_sample_data(days=days, seed=42)
-    st.caption("Synthetic random-walk data. Useful for checking the scanner mechanics, not for judging any strategy.")
+    st.caption("⚪ SYNTHETIC · random-walk practice data. Sirf scanner mechanics check karne ke liye, strategy judge karne ke liye nahi.")
 
 st.caption(f"Testing on {len(df):,} bars, {df.index.date.min()} to {df.index.date.max()}.")
 

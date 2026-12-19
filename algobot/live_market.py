@@ -109,6 +109,53 @@ def _decode_market_feed_message(message):
         return None
 
 
+
+def _is_auth_error(text) -> bool:
+    """True when an Upstox error means the token is expired/invalid.
+
+    Upstox access tokens expire daily (early morning IST); the Analytics
+    Token is long-lived. Either way the UI must say "refresh the token"
+    instead of sitting on CONNECTING forever.
+    """
+    s = str(text or "").lower()
+    return any(k in s for k in ("401", "403", "unauthorized", "forbidden",
+                                "invalid token", "token expired", "expired token",
+                                "access token", "udapi100050", "udapi100500"))
+
+
+
+def _sanitize_error(text) -> str:
+    """Error text safe to show in UI: never echo anything token-like."""
+    import re as _re
+    s = str(text or "")
+    s = _re.sub(r"[A-Za-z0-9_\-\.]{24,}", "[redacted]", s)
+    return s[:220]
+
+
+def _error_kind(text) -> str:
+    """Classify a feed error so UI can say WHY, not just ERROR."""
+    s = str(text or "").lower()
+    if not s:
+        return ""
+    if _is_auth_error(s):
+        return "auth"
+    if "429" in s or "rate limit" in s:
+        return "rate_limit"
+    if "websocket" in s or "handshake" in s or "connection" in s or "timed out" in s or "timeout" in s:
+        return "connection"
+    if "no ohcl" in s or "no ohlc" in s or "no candles" in s:
+        return "no_candles"
+    return "unknown"
+
+
+_ERROR_HINTS = {
+    "auth": "Token galat/expired lag raha hai — naya Analytics Token bana kar Streamlit Secrets me daalo.",
+    "rate_limit": "Upstox rate limit hit hua — kuch der me apne aap retry hoga.",
+    "connection": "WebSocket/connection fail — network ya Upstox side issue ho sakta hai, retry chal raha hai.",
+    "no_candles": "Feed connect hai lekin candles nahi aaye — market closed ho sakta hai.",
+    "unknown": "Feed error — detail neeche hai.",
+}
+
 class LiveMarketHub:
     """One market stream per process, shared by all Streamlit sessions.
 
@@ -493,6 +540,11 @@ class LiveMarketHub:
                 "mode": "websocket" if self._connected else ("rest-polling" if self._poll_ok else "none"),
                 "started_at": self._started_at,
                 "last_error": self._last_error,
+                "auth_error": _is_auth_error(self._last_error) or _is_auth_error(self._history_error),
+                "error_kind": _error_kind(self._last_error) or _error_kind(self._history_error),
+                "error_hint": _ERROR_HINTS.get(_error_kind(self._last_error) or _error_kind(self._history_error), ""),
+                "error_detail": _sanitize_error(self._last_error),
+                "history_error_detail": _sanitize_error(self._history_error),
                 "ticks": sum(len(v) for v in self._ticks.values()),
             }
 

@@ -122,6 +122,10 @@ def test_option_breakeven_and_ruin_page():
 def test_main_dashboard_now_logs_variants_and_hands_over_to_the_reality_check():
     at = AppTest.from_file(os.path.join(ROOT, "pages", "05_Backtest.py"), default_timeout=90)
     at.run()
+    # Default is real market history now; this flow test uses practice data
+    # explicitly so CI never depends on Yahoo/network.
+    at.radio(key="data_source").set_value(
+        "Practice data (made-up prices, just to try the page)").run()
     at.button(key="btn_run").click().run()
     assert not at.exception
     assert at.session_state["variants_tried"] == 1 and "last_raw" in at.session_state
@@ -157,6 +161,9 @@ def test_test_lab_page_uses_the_strategy_from_the_last_backtest():
 def start_practice(capital=100000, **inputs):
     at = page("03_Practice_room.py")
     at.run()
+    # Default is Live (real) now; these session tests use the fake market
+    # explicitly so they stay offline and deterministic.
+    at.radio(key="pr_source").set_value("Fake (synthetic)").run()
     at.number_input(key="pr_capital").set_value(capital)
     for key, value in inputs.items():
         at.number_input(key=key).set_value(value)

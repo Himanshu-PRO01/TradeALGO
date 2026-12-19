@@ -92,7 +92,7 @@ def test_position_size_page_shows_the_gate_from_the_journal(tmp_path, monkeypatc
 def test_strategy_scanner_page_runs_end_to_end_on_sample_data():
     at = page("14_Strategy_Scanner.py")
     assert not at.exception
-    at.radio(key=None if not at.radio else at.radio[0].key).set_value("Generate sample data").run() \
+    at.radio(key=None if not at.radio else at.radio[0].key).set_value("Generate sample data (synthetic, labelled)").run() \
         if at.radio else None
     # Keep the run small so the smoke test is fast.
     if at.slider:

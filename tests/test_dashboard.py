@@ -12,7 +12,18 @@ APP = os.path.join(ROOT, "pages", "05_Backtest.py")
 def fresh():
     at = AppTest.from_file(APP, default_timeout=90)
     at.run()
+    # Default is now real market history; existing flow tests use practice
+    # data explicitly so CI never depends on Yahoo/network.
+    at.radio(key="data_source").set_value(
+        "Practice data (made-up prices, just to try the page)").run()
     return at
+
+
+def test_backtest_defaults_to_real_market_history():
+    at = AppTest.from_file(APP, default_timeout=90)
+    at.run()
+    assert not at.exception
+    assert at.radio(key="data_source").value.startswith("Real market history")
 
 
 def own_rules(at):

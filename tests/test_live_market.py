@@ -105,3 +105,25 @@ def test_rest_ticks_after_hours_update_price_but_do_not_add_candles():
     # in-session tick above now has exactly one locally-aggregated live candle.
     assert hub.snapshot(key).empty
     assert len(hub.snapshot(key, allow_live_fallback=True)) == 1
+
+
+def test_hub_status_flags_expired_token():
+    hub = LiveMarketHub("t")
+    hub._last_error = "Upstox WebSocket authorization HTTP 401: token expired"
+    assert hub.status()["auth_error"] is True
+    hub._last_error = "connection reset"
+    hub._history_error = ""
+    assert hub.status()["auth_error"] is False
+
+
+def test_error_kind_and_sanitize_never_echo_token():
+    from algobot.live_market import _error_kind, _sanitize_error
+    assert _error_kind("HTTP 401 token expired") == "auth"
+    assert _error_kind("REST rate limit (429)") == "rate_limit"
+    assert _error_kind("websocket handshake failed") == "connection"
+    secret = "x" * 40  # token-like long string, not a real credential
+    assert secret not in _sanitize_error(f"failed with {secret} ok")
+    hub = LiveMarketHub("t")
+    hub._last_error = "Upstox WebSocket authorization HTTP 403: forbidden"
+    st_ = hub.status()
+    assert st_["error_kind"] == "auth" and "Token galat" in st_["error_hint"]

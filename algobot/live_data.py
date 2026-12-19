@@ -51,9 +51,9 @@ def fetch_ohlc(ticker: str, interval: str, period: str) -> pd.DataFrame:
             "yfinance is not installed. Redeploy after adding yfinance to requirements.txt."
         ) from exc
     try:
-        df = yf.download(ticker, interval=interval, period=period, progress=False, auto_adjust=False)
+        df = yf.download(ticker, interval=interval, period=period, progress=False, auto_adjust=False, timeout=15)
         if (df is None or df.empty) and period not in ("5d", "1d"):
-            df = yf.download(ticker, interval=interval, period="5d", progress=False, auto_adjust=False)
+            df = yf.download(ticker, interval=interval, period="5d", progress=False, auto_adjust=False, timeout=15)
     except Exception as exc:
         raise LiveDataError(f"Could not fetch data for {ticker}: {exc}") from exc
     if df is None or df.empty:
@@ -70,4 +70,99 @@ def fetch_ohlc(ticker: str, interval: str, period: str) -> pd.DataFrame:
     keep = [c for c in ("open", "high", "low", "close", "volume") if c in df.columns]
     df = df[keep].astype(float)
     df = df[~df.index.duplicated(keep="last")].sort_index()
+    df = df.dropna(subset=[c for c in ("open", "high", "low", "close") if c in df.columns])
+    if df.empty:
+        raise LiveDataError(f"No usable price bars returned for {ticker}.")
     return df
+
+
+# Trading Desk instrument labels -> Yahoo tickers (same free delayed source
+# the Live Markets / Practice pages already use; no paid API, no fake data).
+DESK_TICKERS: dict[str, str] = {
+    "Nifty 50": "^NSEI",
+    "Nifty Bank": "^NSEBANK",
+    "Bank Nifty": "^NSEBANK",
+    "Sensex": "^BSESN",
+    "India VIX": "^INDIAVIX",
+}
+
+
+def delayed_label(as_of, now=None) -> str:
+    """Uniform honest label for delayed real data on every page.
+
+    Same-session delayed bars read DELAYED; anything older (weekend,
+    holiday, after close) reads LAST SESSION. Never LIVE.
+    """
+    import pandas as _pd
+
+    ts = _pd.Timestamp(as_of)
+    if now is None:
+        now = _pd.Timestamp.now(tz="Asia/Kolkata").tz_localize(None)
+    now = _pd.Timestamp(now)
+    stamp = ts.strftime("%d %b %Y %H:%M IST")
+    in_session = (
+        ts.normalize() == now.normalize()
+        and now.weekday() < 5
+        and (9, 15) <= (now.hour, now.minute) <= (15, 30)
+    )
+    kind = "DELAYED" if in_session else "LAST SESSION"
+    return f"{kind} · Yahoo Finance (free, delayed) · as of {stamp}"
+
+
+def live_label(as_of) -> str:
+    import pandas as _pd
+
+    return f"LIVE · Upstox · as of {_pd.Timestamp(as_of).strftime('%d %b %Y %H:%M:%S IST')}"
+
+
+def fetch_delayed_chart(label: str, interval_minutes: int = 1, window: int = 240):
+    """Real delayed bars for the latest session only (weekend-safe).
+
+    Returns (df, as_of). Raises LiveDataError when Yahoo has nothing.
+    """
+    ticker = DESK_TICKERS.get(label, MARKETS.get(label, "^NSEI"))
+    interval_minutes = max(1, int(interval_minutes))
+    if interval_minutes <= 1:
+        df = fetch_ohlc(ticker, "1m", "5d")
+    else:
+        df = fetch_ohlc(ticker, "5m", "1mo")
+        if interval_minutes != 5:
+            df = df.resample(f"{interval_minutes}min", origin="start_day").agg(
+                open=("open", "first"), high=("high", "max"), low=("low", "min"),
+                close=("close", "last"),
+                volume=("volume", "sum") if "volume" in df.columns else ("close", "size"),
+            ).dropna(subset=["open", "high", "low", "close"])
+    if df.empty:
+        raise LiveDataError(f"No delayed bars available for {label}.")
+    latest_date = df.index.normalize().max()
+    df = df.loc[df.index.normalize() == latest_date].tail(max(10, int(window)))
+    if df.empty:
+        raise LiveDataError(f"No delayed bars available for {label}.")
+    return df, df.index[-1]
+
+
+def fetch_option_chain_snapshot(ticker: str = "^NSEI"):
+    """Real delayed option-chain snapshot from Yahoo (nearest expiry).
+
+    Snapshot only -- free sources do not give historical option premiums,
+    so this must never be presented as a backtest series.
+    Returns (calls_df, puts_df, expiry_str).
+    """
+    try:
+        import yfinance as yf
+    except ImportError as exc:
+        raise LiveDataError("yfinance is not installed.") from exc
+    try:
+        tk = yf.Ticker(ticker)
+        expiries = list(getattr(tk, "options", []) or [])
+        if not expiries:
+            raise LiveDataError(f"No option expiries returned for {ticker}.")
+        chain = tk.option_chain(expiries[0])
+        calls, puts = chain.calls, chain.puts
+    except LiveDataError:
+        raise
+    except Exception as exc:
+        raise LiveDataError(f"Could not fetch option chain for {ticker}: {exc}") from exc
+    if calls is None or puts is None or (calls.empty and puts.empty):
+        raise LiveDataError(f"Empty option chain returned for {ticker}.")
+    return calls, puts, str(expiries[0])
