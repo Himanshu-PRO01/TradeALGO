@@ -117,7 +117,7 @@ with journal_scope() as journal:
                 "#": t.id, "Instrument": t.instrument, "Side": t.side, "Qty": t.qty,
                 "Entry": t.entry_price, "Exit": t.exit_price, "Net P&L (₹)": t.net_pnl,
                 "R": None if t.r_multiple is None else round(t.r_multiple, 2),
-            } for t in report["trades"]]), hide_index=True, width="stretch")
+            } for t in report["trades"]]), hide_index=True, use_container_width=True)
         for flag in report["flags"]:
             st.warning(flag)
         if report["open_trades"]:

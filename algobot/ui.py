@@ -162,10 +162,10 @@ def _sidebar_toggle_component():
                 // stylesheet, the button itself stays fixed, visible
                 // and clickable above the sidebar/header stack.
                 btn.style.cssText =
-                    "position:fixed;top:8px;left:268px;width:40px;height:40px;" +
+                    "position:fixed;top:10px;left:206px;width:44px;height:44px;" +
                     "z-index:2147483000;pointer-events:auto;visibility:visible;opacity:1;" +
                     "display:flex;align-items:center;justify-content:center;" +
-                    "background:rgba(37,99,235,.75);color:#FFFFFF;" +
+                    "background:linear-gradient(135deg,#2563EB,#14B8A6);color:#FFFFFF;" +
                     "border:1px solid rgba(255,255,255,.45);border-radius:11px;" +
                     "box-shadow:0 8px 22px rgba(0,0,0,.45);cursor:pointer;" +
                     "font-size:20px;font-weight:800;line-height:1;";
@@ -173,13 +173,11 @@ def _sidebar_toggle_component():
                     const closed = doc.documentElement.classList.contains("ta-sidebar-closed");
                     btn.textContent = closed ? "\u203a" : "\u2039";
                     btn.setAttribute("aria-expanded", closed ? "false" : "true");
-                    // Sit just OUTSIDE the sidebar (260px desktop /
-                    // drawer on phone) so we never cover Streamlit's
-                    // native collapse button at its top-right; when
-                    // closed, drop below the native expand button.
-                    btn.style.left = closed ? "8px"
-                        : (window.innerWidth <= 768 ? "calc(min(86vw,320px) + 8px)" : "268px");
-                    btn.style.top = closed ? "56px" : "8px";
+                    // Open: inside the sidebar menu bar top-right.
+                    // Closed: outside, top-left of the page.
+                    btn.style.left = closed ? "10px"
+                        : (window.innerWidth <= 768 ? "calc(min(86vw,320px) - 54px)" : "206px");
+                    btn.style.top = "10px";
                 };
                 btn.addEventListener("click", () => {
                     // 20 Dec live PR #40: delegating to the native
@@ -3045,12 +3043,20 @@ html.ta-sidebar-closed #ta-sidebar-toggle{left:8px !important}
   inset 0 1px 0 rgba(255,255,255,.22) !important}
 /* Toggle sits outside the sidebar so it never covers the native
    collapse button; closed state drops below the native expand one. */
-#ta-sidebar-toggle{left:268px !important;top:8px !important}
-html.ta-sidebar-closed #ta-sidebar-toggle{left:8px !important;top:56px !important}
+#ta-sidebar-toggle{left:206px !important;top:10px !important;width:44px !important;height:44px !important;
+ background:linear-gradient(135deg,#2563EB,#14B8A6) !important;border-radius:13px !important}
+html.ta-sidebar-closed #ta-sidebar-toggle{left:10px !important;top:10px !important}
 @media (max-width:768px){
- #ta-sidebar-toggle{left:calc(min(86vw,320px) + 8px) !important;top:8px !important}
- html.ta-sidebar-closed #ta-sidebar-toggle{left:8px !important;top:56px !important}
+ #ta-sidebar-toggle{left:calc(min(86vw,320px) - 54px) !important;top:10px !important}
+ html.ta-sidebar-closed #ta-sidebar-toggle{left:10px !important;top:10px !important}
 }
+/* Header final (20 Dec: theme toggle removed, logo bigger, sidebar
+   button inside menu bar when open / outside when closed). */
+.st-key-utility_bar .ta-logo-svg{width:56px !important;height:56px !important;flex:0 0 56px !important}
+.st-key-utility_bar .ta-utility-name{font-size:26px !important;font-weight:900 !important;letter-spacing:-.02em !important}
+.st-key-utility_bar .ta-utility-tag{font-size:11px !important;letter-spacing:.14em !important}
+@media (max-width:430px){.st-key-utility_bar .ta-logo-svg{width:44px !important;height:44px !important;flex-basis:44px !important}
+ .st-key-utility_bar .ta-utility-name{font-size:21px !important}}
 /* Daily P&L report + download buttons final: download buttons default to
    kind="secondary", whose pale background survived while glass text turned
    white -- white-on-white. Every download button is blue gradient with
@@ -3320,22 +3326,6 @@ def header(title: str, subtitle: str = "", mode: Optional[str] = None) -> None:
             </div>''',
             unsafe_allow_html=True,
         )
-        with st.container(
-            key="utility_actions",
-            horizontal=True,
-            vertical_alignment="center",
-            horizontal_alignment="right",
-            gap="small",
-        ):
-            st.toggle(
-                "🌙",
-                value=is_dark_mode(),
-                key="tradealgo_theme_toggle_top",
-                help="Switch between dark and light mode",
-                label_visibility="collapsed",
-                on_change=_apply_theme_from_toggle,
-                args=("tradealgo_theme_toggle_top",),
-            )
 
     with st.container(key="desk_header"):
         st.markdown(
