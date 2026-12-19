@@ -2197,7 +2197,7 @@ input,textarea,[data-baseweb="select"]>div{background:#fff !important;color:var(
 # over the older stacked passes without rewriting every page.
 GLASS_CSS = """
 <style>
-:root{--glass-bg:rgba(255,255,255,.07);--glass-bg2:rgba(255,255,255,.10);
+:root{--glass-bg:rgba(11,18,38,.62);--glass-bg2:rgba(23,32,51,.72);
 --glass-line:rgba(255,255,255,.16);--glass-ink:#F2F6FF;--glass-muted:#C3CFE3}
 .stApp,[data-testid="stAppViewContainer"]{
  background:
@@ -2209,9 +2209,15 @@ GLASS_CSS = """
 [data-testid="stMain"]{background:transparent !important}
 body,.stMarkdown,p,li,label{color:var(--glass-ink) !important}
 [data-testid="stCaptionContainer"],.stCaption{color:var(--glass-muted) !important}
-/* Glass panes */
+/* Glass panes: EVERY card surface, not just metrics. The white-card
+   layer above also targets .ab-card / bordered containers / check+strip
+   rows; if glass misses a selector that card stays solid white. */
 [data-testid="stMetric"],[data-testid="stExpander"],[data-testid="stForm"],
-.st-key-utility_bar,.st-key-desk_header,.st-key-top_menu_drawer,
+.st-key-utility_bar,.st-key-desk_header,.ab-card,.ab-check,.ab-strip,
+.ab-hero,.ab-nav-card,.profile-hero,.profile-section,.profile-stat,
+.ta-vision-header-card,.ta-vision-result-card,.ta-preset-callout,
+.ab-menu-head,[data-testid="stChatMessage"],[data-testid="stTable"],
+[data-testid="stVerticalBlockBorderWrapper"],
 [data-testid="stAlert"],[data-testid="stDataFrame"]{
  background:linear-gradient(150deg,var(--glass-bg2),var(--glass-bg)) !important;
  -webkit-backdrop-filter:blur(14px) saturate(150%);backdrop-filter:blur(14px) saturate(150%);
@@ -2219,7 +2225,64 @@ body,.stMarkdown,p,li,label{color:var(--glass-ink) !important}
  box-shadow:0 12px 34px rgba(0,0,0,.38),inset 0 1px 0 rgba(255,255,255,.14) !important;
  color:var(--glass-ink) !important;padding:12px 14px !important}
 [data-testid="stMetric"] *,[data-testid="stExpander"] *,.st-key-utility_bar *,
-.st-key-desk_header *,.st-key-top_menu_drawer *{color:var(--glass-ink) !important}
+.st-key-desk_header *,.ab-card *,[data-testid="stVerticalBlockBorderWrapper"] *,
+.ab-check *,.ab-strip *,.ab-hero *,.ab-nav-card *,.profile-hero *,
+.profile-section *,.profile-stat *,.ta-vision-header-card *,
+.ta-vision-result-card *,.ta-preset-callout *,[data-testid="stAlert"] *,
+[data-testid="stChatMessage"] *{color:var(--glass-ink) !important}
+/* Light-mode layer below paints white surfaces; glass is final, so its
+   surfaces stay dark navy translucent in both modes -- no white cards. */
+[data-testid="stSidebar"]>div:first-child,[data-baseweb="modal"],
+[data-baseweb="menu"],code,pre,[data-testid="stCodeBlock"]{
+ background:rgba(11,18,38,.82) !important;color:var(--glass-ink) !important;
+ border:1px solid var(--glass-line) !important;border-radius:14px !important;
+ -webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+[data-baseweb="menu"] li,[data-baseweb="option"]{
+ background:transparent !important;color:var(--glass-ink) !important}
+[data-testid="stTabs"] [data-baseweb="tab-list"]{
+ background:rgba(11,18,38,.55) !important;border-radius:12px !important}
+.profile-chip{background:rgba(59,130,246,.18) !important;color:#BFDBFE !important;
+ border:1px solid rgba(59,130,246,.5) !important;border-radius:999px !important}
+/* No floating back-to-top button (removed 19 Dec): hide any stale copy. */
+.ta-back-to-top{display:none !important}
+.block-container{padding-bottom:2.5rem !important}
+.ab-card p,[data-testid="stVerticalBlockBorderWrapper"] p,
+.ab-check .txt,.ab-check .txt span,.ab-strip .lab,
+[data-testid="stMetricLabel"] p,[data-testid="stMetricDelta"]{
+ color:var(--glass-muted) !important}
+.ab-check b,.ab-strip .val,[data-testid="stMetricValue"]{color:#FFFFFF !important}
+/* Expanders (feed diagnostics / token refresh): Streamlit paints its own
+   summary + details backgrounds; force them transparent glass with light
+   text and a light chevron, never dark-on-dark. */
+[data-testid="stExpander"] details,[data-testid="stExpander"] summary,
+[data-testid="stExpanderDetails"]{
+ background:transparent !important;color:var(--glass-ink) !important}
+[data-testid="stExpander"] summary p,[data-testid="stExpander"] summary span,
+[data-testid="stExpander"] summary svg{color:var(--glass-ink) !important;
+ fill:var(--glass-ink) !important}
+[data-testid="stExpander"] summary:hover{background:rgba(255,255,255,.08) !important}
+[data-testid="stExpander"] [data-testid="stCaptionContainer"],
+[data-testid="stExpander"] label{color:var(--glass-muted) !important}
+/* Desktop sidebar: collapsed toggle must be unmissable glass, never
+   clipped by the zero-height header or hidden under the gradient. */
+header[data-testid="stHeader"]{display:block !important;overflow:visible !important;
+ background:transparent !important;pointer-events:none !important;z-index:100003 !important}
+[data-testid="collapsedControl"],[data-testid="stSidebarCollapsedControl"]{
+ display:flex !important;visibility:visible !important;opacity:1 !important;
+ position:fixed !important;top:.6rem !important;left:.6rem !important;
+ width:44px !important;height:44px !important;min-width:44px !important;
+ align-items:center !important;justify-content:center !important;
+ z-index:100004 !important;pointer-events:auto !important;cursor:pointer !important;
+ background:rgba(17,24,48,.78) !important;color:#FFFFFF !important;
+ border:1px solid rgba(255,255,255,.35) !important;border-radius:12px !important;
+ -webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);
+ box-shadow:0 8px 22px rgba(0,0,0,.4) !important}
+[data-testid="collapsedControl"] button,[data-testid="stSidebarCollapsedControl"] button,
+[data-testid="stSidebarCollapseButton"] button{
+ width:44px !important;height:44px !important;min-height:44px !important;
+ color:#FFFFFF !important;pointer-events:auto !important;cursor:pointer !important}
+[data-testid="collapsedControl"] svg,[data-testid="stSidebarCollapsedControl"] svg{
+ color:#FFFFFF !important;fill:#FFFFFF !important}
 [data-testid="stMetric"]{transition:transform .18s ease,border-color .18s ease}
 [data-testid="stMetric"]:hover{transform:translateY(-2px);border-color:rgba(255,255,255,.32) !important}
 [data-testid="stMetricValue"]{font-variant-numeric:tabular-nums}
@@ -2255,11 +2318,10 @@ input,textarea,[data-baseweb="select"]>div{
 .ab-pill.amber{background:rgba(245,158,11,.18) !important;color:#FDE68A !important;
  border-color:rgba(245,158,11,.5) !important}
 .ta-drawer-subtitle{color:var(--glass-muted) !important}
-.st-key-top_menu_drawer [data-testid="stPageLink"] a:hover{background:rgba(255,255,255,.10) !important}
 [data-testid="stTabs"] [role="tab"]{border-radius:12px 12px 0 0 !important}
 @media (max-width:700px){
  [data-testid="stMetric"],[data-testid="stExpander"],[data-testid="stForm"],
- .st-key-utility_bar,.st-key-top_menu_drawer{
+ .st-key-utility_bar,.ab-card,.profile-hero,.profile-section,[data-testid="stVerticalBlockBorderWrapper"]{
   -webkit-backdrop-filter:blur(10px) saturate(140%);backdrop-filter:blur(10px) saturate(140%)}
 }
 @media (prefers-reduced-motion:reduce){[data-testid="stMetric"]{transition:none}}
@@ -2435,22 +2497,12 @@ def setup(title: str, icon: str = "📈", layout: str = "wide") -> None:
         st.markdown(LIGHT_CSS, unsafe_allow_html=True)
     st.markdown(CANVA_CSS, unsafe_allow_html=True)
     st.markdown(GLASS_CSS, unsafe_allow_html=True)
-    # Menu auto-close on navigation: a new page title closes the drawer.
-    if st.session_state.get("_ta_last_page") not in (None, title):
-        st.session_state["top_menu_open"] = False
-    st.session_state["_ta_last_page"] = title
-
-    st.session_state.setdefault("top_menu_open", False)
-    st.markdown('<div id="tradealgo-top" aria-hidden="true"></div>', unsafe_allow_html=True)
     _menu()
     password_gate()
-    # One navigation system only: the sidebar on desktop, the ☰ Menu
-    # drawer (header) on mobile. No extra swipe-gesture menu.
-
-    st.markdown(
-        '<a class="ta-back-to-top" href="#tradealgo-top" aria-label="Back to top">↑ <span>Back to top</span></a>',
-        unsafe_allow_html=True,
-    )
+    # Navigation is the sidebar only (no ☰ Menu button, no back-to-top
+    # floating button -- both removed 19 Dec). initial_sidebar_state="auto"
+    # keeps the sidebar open on desktop; on phone Streamlit collapses it
+    # and the glass collapsed-sidebar toggle above reopens it.
 
 
 
@@ -2459,67 +2511,14 @@ def pill(text: str, tone: str = "green") -> str:
     return f'<span class="ab-pill {escape(tone)}">{escape(text)}</span>'
 
 
-def _top_menu_links() -> list[tuple[str, str, str]]:
-    return [
-        ("🗺️", "How TradeALGO Works", "pages/17_How_TradeALGO_Works.py"),
-        ("🧭", "How to Build a Strategy", "pages/18_How_to_Build_a_Strategy.py"),
-        ("🏠", "Trading Desk", "dashboard.py"),
-        ("🧮", "Position Size", "pages/01_Position_size.py"),
-        ("📒", "Journal & Report", "pages/02_Journal_and_report.py"),
-        ("🎯", "Practice Room", "pages/03_Practice_room.py"),
-        ("⏳", "Option Breakeven & Ruin", "pages/04_Option_breakeven_and_ruin.py"),
-        ("📊", "Backtest", "pages/05_Backtest.py"),
-        ("🎛️", "Dynamic Options", "pages/24_Dynamic_Options.py"),
-        ("⚡", "Tick Engine", "pages/25_Tick_Engine.py"),
-        ("🛡️", "Reality Check", "pages/06_Reality_check.py"),
-        ("🧪", "Test Lab", "pages/07_Test_lab.py"),
-        ("🔎", "Market Research Agent", "pages/09_Market_research_agent.py"),
-        ("🧬", "Agent Simulation Lab", "pages/26_Agent_Simulation_Lab.py"),
-        ("🐝", "Swarm Simulation Lab", "pages/27_Swarm_Simulation_Lab.py"),
-        ("🧠", "Strategy Builder", "pages/10_Strategy_Builder.py"),
-        ("🤖", "AI Strategy Agent", "pages/20_AI_Strategy_Agent.py"),
-        ("⚙️", "Auto Tester", "pages/12_Auto_Tester.py"),
-        ("🔬", "Strategy Scanner", "pages/14_Strategy_Scanner.py"),
-        ("📝", "Paper Trading", "pages/15_Paper_Trading.py"),
-        ("🎬", "Sandbox Rehearsal", "pages/16_Sandbox_Rehearsal.py"),
-        ("🏦", "Upstox Sandbox", "pages/13_Upstox_Sandbox.py"),
-        ("📲", "Signal Alerts", "pages/19_Signal_Alerts.py"),
-        ("📈", "Live Markets", "pages/22_Live_Markets.py"),
-        ("🔌", "OpenAlgo Execution", "pages/23_OpenAlgo_Execution.py"),
-        ("👤", "My Profile", "pages/21_Profile.py"),
-        ("💬", "Feedback", "pages/08_Feedback.py"),
-        ("🔒", "Live Trading (locked)", "pages/11_Live_Trading.py"),
-    ]
-
-
-def _top_menu_drawer() -> None:
-    if not st.session_state.get("top_menu_open", False):
-        return
-    with st.container(key="top_menu_drawer"):
-        st.markdown('<div class="ta-drawer-title">TRADEALGO MENU</div>', unsafe_allow_html=True)
-        st.markdown('<div class="ta-drawer-subtitle">Navigate anywhere without opening the sidebar.</div>',
-                    unsafe_allow_html=True)
-        st.markdown('<div class="ta-guest-label">👤 Guest · Paper account</div>',
-                    unsafe_allow_html=True)
-        if st.button("✕  Close menu", key="top_menu_close", width="stretch"):
-            st.session_state["top_menu_open"] = False
-            st.rerun()
-        st.divider()
-        for icon_, label, path in _top_menu_links():
-            page_link(path, label=f"{icon_}  {label}", use_container_width=True)
-
-
 def menu_button() -> None:
-    """☰ Menu button + drawer for pages with their own topbar (Trading Desk).
+    """Kept for API compatibility; renders nothing.
 
-    Pages using header() already get this button there; the Trading Desk
-    renders a custom topbar, so without this it had no way to open
-    navigation on a phone at all.
+    The ☰ Menu button + drawer were removed (19 Dec): navigation is the
+    sidebar only. Keeping the function means a page script running against
+    a cached ui module (or vice versa) can never crash on a missing name.
     """
-    if st.button("☰ Menu", key="desk_top_menu", type="secondary"):
-        st.session_state["top_menu_open"] = not st.session_state.get("top_menu_open", False)
-        st.rerun()
-    _top_menu_drawer()
+    return None
 
 
 def header(title: str, subtitle: str = "", mode: Optional[str] = None) -> None:
@@ -2583,9 +2582,6 @@ def header(title: str, subtitle: str = "", mode: Optional[str] = None) -> None:
                 on_change=_apply_theme_from_toggle,
                 args=("tradealgo_theme_toggle_top",),
             )
-            if st.button("☰ Menu", key="top_menu", type="secondary"):
-                st.session_state["top_menu_open"] = not st.session_state.get("top_menu_open", False)
-                st.rerun()
 
     with st.container(key="desk_header"):
         st.markdown(
@@ -2596,8 +2592,6 @@ def header(title: str, subtitle: str = "", mode: Optional[str] = None) -> None:
         st.markdown(f"## {title}")
         if subtitle:
             st.caption(subtitle)
-
-    _top_menu_drawer()
 
 
 
