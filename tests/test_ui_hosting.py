@@ -509,25 +509,29 @@ def test_glass_final_fix_no_menu_no_backtotop_sidebar_expander():
     assert '[data-testid="stExpander"] summary *' in desk
 
 
-def test_sidebar_always_visible_desktop_phone_toggle():
+def test_sidebar_collapse_expand_toggle_all_widths():
     """19 Dec live desktop 1920: sidebar off-screen, toggle invisible.
 
     Streamlit >=1.48 renamed the toggle to stExpandSidebarButton (old
-    collapsedControl selectors are dead) and a persisted collapsed
-    state beats initial_sidebar_state="expanded", pushing the sidebar
-    off-screen. Final CSS must force desktop visible at 260px and keep
-    a fixed 44px glass toggle for the phone drawer, in ui.GLASS_CSS and
-    in the desk block that renders last.
+    collapsedControl selectors are dead). The sidebar must open at
+    260px on desktop, close with its collapse button, and reopen from
+    the small fixed glass expand toggle; phone uses the drawer. Same
+    rules in ui.GLASS_CSS and in the desk block that renders last.
     """
     from algobot import ui
     desk = pathlib.Path("Trading_Desk.py").read_text(encoding="utf-8")
     for css in (ui.GLASS_CSS, desk):
         assert '[data-testid="stExpandSidebarButton"]' in css
         assert "Sidebar visible final" in css
-        # Desktop: forced visible whatever the persisted state says.
-        assert 'section[data-testid="stSidebar"]' in css
+        # Desktop open state: 260px, in flow.
+        assert '[data-testid="stSidebar"][aria-expanded="true"]' in css
         assert "transform:none !important;margin-left:0 !important" in css
         assert "flex:0 0 260px !important" in css
+        # Desktop closed state: slid out, expand toggle shown again.
+        assert "Sidebar collapse + top space final" in css
+        assert '[data-testid="stSidebar"][aria-expanded="false"]' in css
+        assert "margin-left:-260px !important" in css
+        assert '[data-testid="stSidebarCollapseButton"]{display:flex' in css
         # Phone drawer open state + 44px glass toggle.
         assert '[data-testid="stSidebar"][aria-expanded="true"]' in css
         assert "width:min(86vw,320px) !important" in css
@@ -607,3 +611,39 @@ def test_advanced_sidebar_plain_section_no_nested_card():
     assert "overflow-wrap:break-word !important" in css
     assert '[data-testid="stSidebar"] [data-testid="stExpander"]{' in css
     assert "border:0 !important;background:transparent !important" in css
+
+
+def test_sidebar_top_space_brand_at_top_and_all_pages_linked():
+    """19 Dec screenshot: huge empty space above the sidebar brand card,
+    and the sidebar could not close on desktop. Brand sits at the top
+    (native header/content top padding removed) and every page in
+    pages/ plus the Trading Desk is linked from the sidebar menu."""
+    from algobot import ui
+    desk = pathlib.Path("Trading_Desk.py").read_text(encoding="utf-8")
+    for css in (ui.GLASS_CSS, desk):
+        assert '[data-testid="stSidebarHeader"]{min-height:0' in css
+        assert '[data-testid="stSidebarContent"]{padding-top:0' in css
+        assert "padding:8px 14px 28px !important;margin-top:0" in css
+        assert ".ab-menu-head{margin-top:0 !important}" in css
+    src = pathlib.Path("algobot/ui.py").read_text(encoding="utf-8")
+    menu_src = src.split("def _menu()")[1].split("def is_hinglish")[0]
+    assert '"dashboard.py"' in menu_src  # Trading Desk home
+    for page in sorted(pathlib.Path("pages").glob("*.py")):
+        assert f"pages/{page.name}" in menu_src, page.name
+    for label in ("My Profile", "Feedback", "Paper Trading", "Live Markets"):
+        assert label in menu_src
+
+
+def test_profile_page_dark_glass_stats():
+    """Profile page: dark glass hero/stat cards like every other page,
+    paper profit + strategies for owner and guest, no solid card and
+    no decorative circle over the text."""
+    src = pathlib.Path("pages/21_Profile.py").read_text(encoding="utf-8")
+    assert "rgba(23,32,51,.72)" in src and "rgba(11,18,38,.62)" in src
+    assert "backdrop-filter:blur(14px)" in src
+    assert ".profile-hero:after" not in src
+    assert "background:#111923" not in src
+    for label in ("Total paper profit / loss", "Your paper profit / loss",
+                  "Total strategies", "Your saved strategies",
+                  "Owner account", "Guest · Paper account"):
+        assert label in src, label
