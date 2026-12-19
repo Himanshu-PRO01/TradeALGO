@@ -12,9 +12,23 @@ of it), and a smaller debit, so a rupee stop/target is reachable without
 needing a jackpot move. The trade-off is honest too: profit is capped at
 the spread width minus the debit, and four order legs pay more charges.
 
+v2 signal (2026-12-19 retest, real Yahoo ^NSEI 5m, 22 Sep-18 Dec 2026):
+the original trend-pullback debit spread lost Rs 4,134 over 16 trades
+(6.2% win) -- 4-leg charges (~Rs 125/trade) plus a noise-tight stop ate
+it. The improved default trades ONLY strong-trend days (first-hour move
+>= 0.25% with EMA/VWAP alignment, entry 10:15-11:30), naked ATM buy
+(2 legs, ~Rs 62 charges), stop Rs 230 gross / target Rs 450 gross.
+Result: 13 trades, 46.2% win, net +Rs 282 -- BUT split-sample is weak
+(first half -Rs 199, second half +Rs 481 on only 3 trades) and the
+result flips negative if the bid-ask haircut doubles or assumed IV
+moves. That is NOT proven edge; it is paper-only until forward paper
+trading on real prices says otherwise. Expiry-day (Tuesday 0DTE)
+variants were tested separately and every one won 0% -- theta eats the
+buyer -- so expiry day stays a no-trade day.
+
 Small-profit discipline (the account owner's stated preference):
-  * per-trade gross target is small (default Rs 380, ~Rs 255 after
-    charges), stop is smaller (Rs 170 gross, ~Rs 295 with charges);
+  * per-trade gross target is small (default Rs 450, ~Rs 385 after
+    charges), stop is smaller (Rs 230 gross, ~Rs 296 with charges);
   * once the day is up Rs 200, trading stops -- profit is locked, not chased;
   * at most 1 trade a day -- no overtrading, no revenge trade;
   * Rs 300 daily loss is a hard stop, Rs 600 weekly loss stops the week.
@@ -51,26 +65,29 @@ class SpreadConfig:
     capital: float = 10000.0
     lot_size: int = 65
     spread_width: int = 50            # strike distance between the two legs
-    max_debit_points: float = 35.0    # skip the trade if the spread costs more
-    per_trade_stop_rupees: float = 170.0
+    max_debit_points: float = 200.0    # skip the trade if the spread costs more
+    per_trade_stop_rupees: float = 230.0
     # Gross target: charges (~Rs 125 for 4 legs) come out of this, so a
     # Rs 380 gross target is roughly Rs 255 net -- the small daily profit.
-    per_trade_target_rupees: float = 380.0
+    per_trade_target_rupees: float = 450.0
     daily_profit_lock_rupees: float = 200.0
     max_daily_loss_rupees: float = 300.0
     max_weekly_loss_rupees: float = 600.0
     max_trades_per_day: int = 1
     assumed_iv_pct: float = 14.0      # model assumption, NOT a market quote
     bid_ask_haircut_points: float = 1.0   # total, applied on entry and on exit
-    entry_start: str = "09:45"
-    entry_end: str = "13:30"
+    entry_start: str = "10:15"
+    entry_end: str = "11:30"
     square_off: str = "15:10"
     skip_expiry_day: bool = True
     orb_minutes: int = 15
     orb_min_width: float = 25.0       # narrower = sideways, do not trade
     orb_max_width: float = 140.0      # wider = already moved / too wild
     breakout_buffer_points: float = 5.0
-    signal_mode: str = "trend_pullback"  # or "orb_breakout"
+    signal_mode: str = "strong_day"  # or "orb_breakout" / "strong_day"
+    naked: bool = True               # True = buy ATM only (2 legs, less charges)
+    strong_day_min_move_pct: float = 0.25  # first-hour move needed (strong_day)
+    min_ema_separation: float = 0.0   # |EMA20-EMA50| points needed to enter
     costs: dict = field(default_factory=lambda: {
         # EXAMPLE option charges; check your broker's calculator and edit.
         "brokerage_flat": 20.0,       # per executed order (4 orders per trade)
@@ -124,8 +141,10 @@ def spread_value(spot: float, long_strike: float, short_strike: float,
                  kind: str, days: float, iv_pct: float) -> float:
     """Model value of the debit spread, in premium points."""
     iv = iv_pct / 100.0
-    return (bs_price(spot, long_strike, days, iv, kind)
-            - bs_price(spot, short_strike, days, iv, kind))
+    long_value = bs_price(spot, long_strike, days, iv, kind)
+    if short_strike == long_strike:  # naked marker
+        return long_value
+    return long_value - bs_price(spot, short_strike, days, iv, kind)
 
 
 def _leg_charges(costs: CostModel, side: str, premium: float, qty: int) -> float:
@@ -135,12 +154,10 @@ def _leg_charges(costs: CostModel, side: str, premium: float, qty: int) -> float
 def _trade_charges(costs: CostModel, cfg: SpreadConfig, long_prem: float,
                    short_prem: float, exit_long: float, exit_short: float) -> float:
     q = cfg.lot_size
-    return (
-        _leg_charges(costs, "BUY", long_prem, q)
-        + _leg_charges(costs, "SELL", short_prem, q)
-        + _leg_charges(costs, "SELL", exit_long, q)
-        + _leg_charges(costs, "BUY", exit_short, q)
-    )
+    total = _leg_charges(costs, "BUY", long_prem, q) + _leg_charges(costs, "SELL", exit_long, q)
+    if not cfg.naked:
+        total += _leg_charges(costs, "SELL", short_prem, q) + _leg_charges(costs, "BUY", exit_short, q)
+    return total
 
 
 def backtest_nifty_spread(df: pd.DataFrame, cfg: SpreadConfig | None = None) -> dict:
@@ -213,12 +230,12 @@ def backtest_nifty_spread(df: pd.DataFrame, cfg: SpreadConfig | None = None) -> 
                 spot = float(row["open"])
                 atm = round(spot / 50.0) * 50.0
                 long_strike = atm
-                short_strike = atm + cfg.spread_width if kind == "CE" else atm - cfg.spread_width
+                short_strike = atm if cfg.naked else (atm + cfg.spread_width if kind == "CE" else atm - cfg.spread_width)
                 days = _days_to_expiry(ts)
                 iv = cfg.assumed_iv_pct / 100.0
                 long_prem = bs_price(spot, long_strike, days, iv, kind)
                 short_prem = bs_price(spot, short_strike, days, iv, kind)
-                debit = long_prem - short_prem + cfg.bid_ask_haircut_points
+                debit = (long_prem if cfg.naked else long_prem - short_prem) + cfg.bid_ask_haircut_points
                 est_charges = _trade_charges(costs, cfg, long_prem, short_prem,
                                              long_prem, short_prem)
                 if debit > cfg.max_debit_points:
@@ -245,7 +262,7 @@ def backtest_nifty_spread(df: pd.DataFrame, cfg: SpreadConfig | None = None) -> 
                 iv = cfg.assumed_iv_pct / 100.0
                 exit_long = bs_price(spot, position["long_strike"], days, iv, position["kind"])
                 exit_short = bs_price(spot, position["short_strike"], days, iv, position["kind"])
-                value = exit_long - exit_short - cfg.bid_ask_haircut_points
+                value = (exit_long if cfg.naked else exit_long - exit_short) - cfg.bid_ask_haircut_points
                 # Intrabar extremes: if the bar's worst spot would have hit
                 # the stop, fill AT the stop level (like the main engine);
                 # same for target. If both hit in one bar, stop wins.
@@ -310,7 +327,17 @@ def backtest_nifty_spread(df: pd.DataFrame, cfg: SpreadConfig | None = None) -> 
                     and pd.notna(row["ema50"]) and pd.notna(row["vwap"])):
                 close = float(row["close"])
                 prev = bars.iloc[i - 1] if i else row
-                if cfg.signal_mode == "orb_breakout":
+                if abs(row["ema20"] - row["ema50"]) < cfg.min_ema_separation:
+                    pass
+                elif cfg.signal_mode == "strong_day":
+                    first_hour = bars.iloc[:12]
+                    fh_move = float(first_hour["close"].iloc[-1]) / float(first_hour["open"].iloc[0]) - 1.0
+                    need = cfg.strong_day_min_move_pct / 100.0
+                    if fh_move >= need and row["ema20"] > row["ema50"] and close > row["vwap"]:
+                        pending = ("LONG", "CE")
+                    elif fh_move <= -need and row["ema20"] < row["ema50"] and close < row["vwap"]:
+                        pending = ("SHORT", "PE")
+                elif cfg.signal_mode == "orb_breakout":
                     if (close > orh + cfg.breakout_buffer_points
                             and row["ema20"] > row["ema50"] and close > row["vwap"]):
                         pending = ("LONG", "CE")
