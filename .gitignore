@@ -25,7 +25,8 @@ graphify-out/.graphify_python
 graphify-out/.graphify_root
 graphify-out/cache/
 *.log
-audit_logs/
+audit_logs/*
+!audit_logs/*.csv
 graphify-out/
 .agents/
 .claude/
