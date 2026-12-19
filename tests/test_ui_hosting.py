@@ -647,3 +647,26 @@ def test_profile_page_dark_glass_stats():
                   "Total strategies", "Your saved strategies",
                   "Owner account", "Guest · Paper account"):
         assert label in src, label
+
+
+def test_collapse_button_always_visible_top_right():
+    """19 Dec live: collapse button invisible even on hover (Streamlit's
+    native control is hover-only opacity 0). It must be pinned as a 40px
+    glass button at the sidebar top-right whenever the sidebar is open,
+    hidden when closed, with the expand toggle fixed top-left. Same
+    rules in ui.GLASS_CSS and in the desk block that renders last."""
+    from algobot import ui
+    desk = pathlib.Path("Trading_Desk.py").read_text(encoding="utf-8")
+    for css in (ui.GLASS_CSS, desk):
+        assert "Collapse button always visible final" in css
+        assert ('[data-testid="stSidebar"][aria-expanded="true"] '
+                '[data-testid="stSidebarCollapseButton"]{') in css
+        assert "position:fixed !important;top:8px !important;left:208px" in css
+        assert "width:40px !important;height:40px" in css
+        assert "opacity:1 !important" in css
+        assert ('[data-testid="stSidebar"][aria-expanded="false"] '
+                '[data-testid="stSidebarCollapseButton"]{') in css
+        assert "left:calc(min(86vw,320px) - 52px)" in css
+        # Expand toggle fixed top-left when collapsed.
+        assert '[data-testid="stExpandSidebarButton"]' in css
+        assert "top:8px !important;left:8px !important" in css
