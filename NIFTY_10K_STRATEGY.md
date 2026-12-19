@@ -80,3 +80,46 @@ python scripts/backtest_nifty_spread.py your.csv   # apna real 5-min data
 
 Settings: `configs/nifty_10k_defined_risk.yaml`
 Code: `algobot/nifty_spread.py`, tests: `tests/test_nifty_spread.py`
+
+## v2 signal improve + dobara test (2026-12-19)
+
+Himanshu ne bola signal improve karke dobara test karo, aur expiry din
+trade kyun nahi karte ye bhi check karo. Wahi real data (Yahoo ^NSEI 5m,
+22 Sep – 18 Dec 2026, 60 din), data do hisso me baanta gaya taaki
+overfit pakda jaye: pehla hissa (22 Sep – 4 Nov) tune, dusra hissa
+(5 Nov – 18 Dec) out-of-sample.
+
+**Kya badla:** entry sirf strong-trend din par (pehle ghante ka move
+>= 0.25% + EMA/VWAP alignment, entry 10:15–11:30), sideways din bilkul
+no-trade; structure debit spread (4 legs, ~Rs 125 charges) se naked ATM
+buy (2 legs, ~Rs 62 charges); stop Rs 230 gross, target Rs 450 gross;
+din me 1 trade, Rs 300 daily cap waisa hi.
+
+| Metric | v1 pullback spread | v2 strong-day naked |
+|---|---|---|
+| Trades | 16 | 13 |
+| Win rate | 6.2% | 46.2% |
+| Net (charges ke baad) | Rs -4,134 | Rs +282 |
+| Total charges | Rs 1,964 | Rs 808 |
+| Worst day | Rs -299 | Rs -296 |
+| Pehla hissa (tune) | Rs -2,367 | Rs -199 (10 trades) |
+| Dusra hissa (out-of-sample) | Rs -1,767 | Rs +481 (sirf 3 trades) |
+
+**Sach ye hai:** v2 pehle se bahut behtar hai lekin **proven edge nahi
+hai**. Out-of-sample sirf 3 trades hain, pehla hissa ab bhi negative
+hai, aur sensitivity test me result palat jata hai — bid-ask haircut
+double karne par net Rs -2,909, assumed IV 12%/16% par bhi negative.
+Matlab +Rs 282 model assumptions par tika hai, asal fills par nahi bhi
+tik sakta. **Recommendation: live NO-GO. Paper trading par real
+(delayed) prices ke saath kuch hafte journal banao; wahan positive
+expectancy dikhe tabhi aage socho.**
+
+**Expiry day (Tuesday 0DTE) alag se test kiya** — 10 Tuesdays, subah aur
+dopahar windows, spread aur naked, chhote target/stop: **har variant
+0% win**, net Rs -401 se Rs -1,409 tak. Wajah: expiry din premium sasta
+hota hai lekin theta decay sabse tez hota hai, buyer ka paisa ghante-
+ghante me ghulta hai aur charges wahi rehte hain. Isiliye expiry din
+no-trade hi rakha hai. Model limitation: Black-Scholes IV model expiry
+din asal premium se khaas taur par alag ho sakta hai (gamma/IV crush
+model me nahi hai), lekin 0% win har variant me aana sirf model ki
+galti nahi lagti — direction sahi hone par bhi theta kha jata hai.
