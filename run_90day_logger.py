@@ -121,6 +121,20 @@ def run_nifty_daily_paper() -> None:
               f"net=Rs {net:.0f} cumulative=Rs {cumulative:.0f} (cap Rs {cfg.max_daily_loss_rupees:.0f}/day)")
     except Exception as exc:  # audit cycle kabhi is wajah se fail na ho
         print(f"[NIFTY PAPER] skipped: {exc}")
+    # Training data store: real bars + option-chain snapshot roz record
+    # karo (Yahoo 60 din se purana 5m data nahi deta, premium history
+    # kahin free nahi milti). Fail-soft: audit cycle rukna nahi chahiye.
+    try:
+        from algobot.data_store import (fetch_and_record_option_chain,
+                                        fetch_and_store_bars)
+        info = fetch_and_store_bars()
+        print(f"[DATA STORE] bars +{info['bars_added']} "
+              f"({info['days']} days stored)")
+        chain = fetch_and_record_option_chain()
+        print(f"[DATA STORE] option chain +{chain['rows_added']} rows "
+              f"(expiry {chain['expiry']})")
+    except Exception as exc:
+        print(f"[DATA STORE] skipped: {exc}")
 
 def main() -> None:
     parser = argparse.ArgumentParser(
