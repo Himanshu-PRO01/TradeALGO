@@ -520,7 +520,7 @@ header[data-testid="stHeader"], [data-testid="stToolbar"] {
 .ta-hud-row b {
   color: #f1f5f9;
   font-weight: 750;
-  font-size: 0.74rem;
+  font-size: 0.75rem;
 }
 
 .ta-hud-row b.green { color: #10b981; }
@@ -752,7 +752,7 @@ header[data-testid="stHeader"], [data-testid="stToolbar"] {
   background: rgba(14, 23, 35, 0.6);
   border: 1px solid #162332;
   color: #cbd5e1;
-  font-size: 0.74rem;
+  font-size: 0.75rem;
   transition: background 0.15s ease;
 }
 
@@ -914,6 +914,15 @@ header[data-testid="stHeader"], [data-testid="stToolbar"] {
   .ta-status-note { white-space: normal; }
   .ta-topbar { flex-wrap: wrap; padding: 10px 12px; gap: 8px; }
 }
+
+/* Formatting pass: align desk with shared spacing/type scale */
+.block-container,[data-testid="stMainBlockContainer"]{max-width:1440px !important;padding:1rem clamp(.85rem,2.5vw,1.75rem) 4.5rem !important;}
+.ta-topbar{flex-wrap:wrap !important;height:auto !important;min-height:58px !important;padding:.6rem .9rem !important;row-gap:.5rem !important;}
+.ta-brand{white-space:normal !important;}
+.ta-market{flex-wrap:wrap !important;gap:.75rem 1.1rem !important;}
+.ta-status-note{white-space:normal !important;line-height:1.45 !important;}
+button p{white-space:normal !important;overflow:visible !important;text-overflow:clip !important;}
+@media (max-width:768px){.block-container,[data-testid="stMainBlockContainer"]{padding:.75rem .8rem 4.5rem !important;}}
 </style>
 """, unsafe_allow_html=True)
 
