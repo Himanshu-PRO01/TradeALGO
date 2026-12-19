@@ -188,8 +188,18 @@ if source == "Upstox Live V3":
                         if t.instrument_key == underlying_key.strip() and t.ltp is not None
                     ]
                     if chart_rows:
-                        chart_df = pd.DataFrame(chart_rows).drop_duplicates("time").set_index("time")
-                        st.line_chart(chart_df[["ltp"]], height=280)
+                        chart_df = pd.DataFrame(chart_rows).drop_duplicates("time")
+                        import altair as alt
+                        _lo = float(chart_df["ltp"].min())
+                        _hi = float(chart_df["ltp"].max())
+                        _pad = max((_hi - _lo) * 0.08, 5.0)
+                        st.altair_chart(
+                            alt.Chart(chart_df).mark_line(color="#14B8A6", strokeWidth=1.8).encode(
+                                x=alt.X("time:T", title=None),
+                                y=alt.Y("ltp:Q", scale=alt.Scale(zero=False, domain=[_lo - _pad, _hi + _pad]), title="LTP"),
+                            ).properties(height=280),
+                            width="stretch",
+                        )
                         st.caption("Live Upstox LTP stream. Refresh the page to continue rendering new ticks.")
 
             if st.button("⏹️ Disconnect Upstox feed", key="disconnect_upstox"):
@@ -218,10 +228,16 @@ if source == "Real delayed 1-min bars (Yahoo)":
                    "isliye CE/PE engine run ke liye Upstox Live ya real tick CSV chahiye.")
         import altair as alt
         _chart_df = _bars[["close"]].reset_index().rename(columns={_bars.index.name or "index": "time"})
+        # Explicit padded y-domain (not 0-26000): zero=False alone can
+        # still render near-flat if the scale pads to round numbers, so
+        # pin the domain to the session range and movement stays visible.
+        _lo = float(_chart_df["close"].min())
+        _hi = float(_chart_df["close"].max())
+        _pad = max((_hi - _lo) * 0.08, 5.0)
         st.altair_chart(
             alt.Chart(_chart_df).mark_line(color="#14B8A6", strokeWidth=1.8).encode(
                 x=alt.X("time:T", title=None),
-                y=alt.Y("close:Q", scale=alt.Scale(zero=False), title="NIFTY"),
+                y=alt.Y("close:Q", scale=alt.Scale(zero=False, domain=[_lo - _pad, _hi + _pad]), title="NIFTY"),
                 tooltip=[alt.Tooltip("time:T", format="%d %b %H:%M"),
                          alt.Tooltip("close:Q", format=",.2f")],
             ).properties(height=280),
