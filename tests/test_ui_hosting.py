@@ -389,3 +389,14 @@ def test_canva_design_layer_applied():
     src = pathlib.Path(ui.__file__).read_text(encoding="utf-8")
     assert "st.markdown(CANVA_CSS" in src
     assert "_ta_last_page" in src  # menu auto-close on navigation
+
+def test_compact_one_row_header():
+    """Header: brand left, menu right, nav links only in drawer."""
+    from algobot import ui
+    src = pathlib.Path(ui.__file__).read_text(encoding="utf-8")
+    header_src = src.split("def header(")[1].split("def ticker")[0]
+    assert 'label="⌂ Home"' not in header_src
+    assert 'label="👤 Profile"' not in header_src
+    assert "☰ Menu" in header_src
+    assert "min-height:56px" in ui.CANVA_CSS
+    assert "flex-wrap:nowrap" in ui.CANVA_CSS

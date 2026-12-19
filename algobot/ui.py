@@ -2078,6 +2078,17 @@ input,textarea,[data-baseweb="select"]>div{background:#fff !important;color:var(
 .st-key-top_menu_drawer [data-testid="stPageLink"] a{min-height:44px !important;
  display:flex !important;align-items:center;color:var(--ta-ink) !important;border-radius:10px !important}
 .st-key-top_menu_drawer [data-testid="stPageLink"] a:hover{background:#EAF0FE !important}
+/* Compact one-row header: brand left, theme+menu right, no stacked links */
+.st-key-utility_bar{padding:10px 16px !important;min-height:56px !important}
+.st-key-utility_bar [data-testid="stHorizontalBlock"]{flex-direction:row !important;
+ flex-wrap:nowrap !important;align-items:center !important;gap:8px !important}
+.st-key-utility_actions{margin-left:auto !important}
+.st-key-utility_actions [data-testid="stHorizontalBlock"]{flex-direction:row !important;
+ flex-wrap:nowrap !important;align-items:center !important;justify-content:flex-end !important}
+.ta-utility-brand{display:flex !important;align-items:center !important;gap:10px !important}
+.ta-utility-tag{font-size:11px !important;letter-spacing:.06em;white-space:nowrap !important}
+.st-key-desk_header{padding:12px 16px !important;margin-top:8px !important}
+.st-key-desk_header h2{margin:0 !important}
 /* Sidebar laptop view like Canva slides 30-35 */
 [data-testid="stSidebar"]{background:#111A2B !important}
 [data-testid="stSidebar"] a{color:#E8EEF7 !important;min-height:44px !important}
@@ -2402,9 +2413,6 @@ def header(title: str, subtitle: str = "", mode: Optional[str] = None) -> None:
             horizontal_alignment="right",
             gap="small",
         ):
-            page_link("dashboard.py", label="⌂ Home", use_container_width=False)
-            page_link("pages/21_Profile.py", label="👤 Profile", use_container_width=False)
-            page_link("pages/08_Feedback.py", label="💬 Feedback", use_container_width=False)
             st.toggle(
                 "🌙",
                 value=is_dark_mode(),
