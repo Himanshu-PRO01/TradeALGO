@@ -114,8 +114,8 @@ body,.stApp{font-family:Lexend,sans-serif}
 }
 [data-testid="stToolbar"] { display:none !important; }
 header[data-testid="stHeader"] {
-    height: 0 !important;
-    min-height: 0 !important;
+    height: 2.75rem !important;
+    min-height: 2.75rem !important;
     background: transparent !important;
 }
 .ta-auth-shell{min-height:0;display:block;padding:18px 16px 28px}
@@ -1573,7 +1573,7 @@ label, [data-testid="stWidgetLabel"] p {
    never be reopened on a phone. Keep the bar invisible but the toggle
    visible, tappable and above the utility bar at every width. */
 header[data-testid="stHeader"] {
-    display:block !important; height:0 !important; min-height:0 !important;
+    display:block !important; height:2.75rem !important; min-height:2.75rem !important;
     background:transparent !important; pointer-events:none !important;
     overflow:visible !important; z-index:100003 !important;
 }
@@ -2371,6 +2371,71 @@ header[data-testid="stHeader"]{height:2.75rem !important;min-height:2.75rem !imp
  [data-testid="stSidebar"][aria-expanded="true"]{width:260px !important;
   min-width:260px !important;max-width:260px !important;visibility:visible !important}
  .st-key-utility_bar{margin-left:0 !important}}
+
+/* --- Sidebar visible final (19 Dec live desktop 1920) ---
+   Streamlit >=1.48 renamed the collapsed toggle to
+   stExpandSidebarButton; the old collapsedControl /
+   stSidebarCollapsedControl selectors are dead, so the toggle was
+   unstyled inside a pointer-events:none, height:0 header and
+   invisible. A persisted collapsed state also beats
+   initial_sidebar_state="expanded": Streamlit pushes the sidebar
+   off-screen with a negative margin / transform. Desktop: sidebar
+   is always visible at 260px whatever the persisted state says.
+   Phone: native drawer, opened by a fixed 44px glass toggle. */
+header[data-testid="stHeader"]{display:block !important;height:2.75rem !important;
+ min-height:2.75rem !important;background:transparent !important;
+ overflow:visible !important;pointer-events:none !important;z-index:100003 !important}
+[data-testid="stExpandSidebarButton"],[data-testid="collapsedControl"],
+[data-testid="stSidebarCollapsedControl"]{
+ display:flex !important;visibility:visible !important;opacity:1 !important;
+ position:fixed !important;top:.55rem !important;left:.55rem !important;
+ width:44px !important;height:44px !important;min-width:44px !important;
+ min-height:44px !important;align-items:center !important;
+ justify-content:center !important;z-index:100006 !important;
+ pointer-events:auto !important;cursor:pointer !important;
+ background:rgba(17,24,48,.88) !important;color:#FFFFFF !important;
+ border:1px solid rgba(255,255,255,.35) !important;border-radius:12px !important;
+ -webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);
+ box-shadow:0 8px 22px rgba(0,0,0,.4) !important}
+[data-testid="stExpandSidebarButton"] button,[data-testid="stExpandSidebarButton"] svg,
+[data-testid="collapsedControl"] button,[data-testid="collapsedControl"] svg,
+[data-testid="stSidebarCollapsedControl"] button,
+[data-testid="stSidebarCollapsedControl"] svg{
+ color:#FFFFFF !important;fill:#FFFFFF !important;
+ pointer-events:auto !important;cursor:pointer !important}
+[data-testid="stSidebarCollapseButton"],
+[data-testid="stSidebarCollapseButton"] button,
+[data-testid="stSidebarCollapseButton"] svg{
+ visibility:visible !important;opacity:1 !important;
+ pointer-events:auto !important;color:#FFFFFF !important;fill:#FFFFFF !important}
+@media (min-width:769px){
+ section[data-testid="stSidebar"],[data-testid="stSidebar"]{
+  display:block !important;visibility:visible !important;opacity:1 !important;
+  transform:none !important;margin-left:0 !important;left:0 !important;
+  width:260px !important;min-width:260px !important;max-width:260px !important;
+  flex:0 0 260px !important}
+ [data-testid="stSidebar"]>div:first-child{
+  width:260px !important;min-width:260px !important;max-width:260px !important;
+  transform:none !important;margin-left:0 !important;visibility:visible !important}
+ [data-testid="stSidebarContent"],[data-testid="stSidebarUserContent"],
+ [data-testid="stSidebarHeader"]{visibility:visible !important;opacity:1 !important}
+ /* Sidebar is forced visible on desktop, so the expand toggle would
+    only sit on top of the brand; it stays for phones (drawer). */
+ [data-testid="stExpandSidebarButton"],[data-testid="collapsedControl"],
+ [data-testid="stSidebarCollapsedControl"]{display:none !important}
+}
+@media (max-width:768px){
+ [data-testid="stSidebar"][aria-expanded="true"]{
+  transform:none !important;margin-left:0 !important;left:0 !important;
+  width:min(86vw,320px) !important;min-width:min(86vw,320px) !important;
+  max-width:min(86vw,320px) !important;visibility:visible !important;
+  z-index:100001 !important}
+ [data-testid="stSidebar"][aria-expanded="true"]>div:first-child{
+  width:min(86vw,320px) !important;min-width:min(86vw,320px) !important;
+  max-width:min(86vw,320px) !important;transform:none !important;
+  margin-left:0 !important;visibility:visible !important}
+ .st-key-utility_bar{margin-left:52px !important}
+}
 </style>
 """
 

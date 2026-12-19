@@ -507,3 +507,31 @@ def test_glass_final_fix_no_menu_no_backtotop_sidebar_expander():
     assert ".st-key-desk_menu_button" in desk
     assert ':has(.ta-back-to-top)' in desk
     assert '[data-testid="stExpander"] summary *' in desk
+
+
+def test_sidebar_always_visible_desktop_phone_toggle():
+    """19 Dec live desktop 1920: sidebar off-screen, toggle invisible.
+
+    Streamlit >=1.48 renamed the toggle to stExpandSidebarButton (old
+    collapsedControl selectors are dead) and a persisted collapsed
+    state beats initial_sidebar_state="expanded", pushing the sidebar
+    off-screen. Final CSS must force desktop visible at 260px and keep
+    a fixed 44px glass toggle for the phone drawer, in ui.GLASS_CSS and
+    in the desk block that renders last.
+    """
+    from algobot import ui
+    desk = pathlib.Path("Trading_Desk.py").read_text(encoding="utf-8")
+    for css in (ui.GLASS_CSS, desk):
+        assert '[data-testid="stExpandSidebarButton"]' in css
+        assert "Sidebar visible final" in css
+        # Desktop: forced visible whatever the persisted state says.
+        assert 'section[data-testid="stSidebar"]' in css
+        assert "transform:none !important;margin-left:0 !important" in css
+        assert "flex:0 0 260px !important" in css
+        # Phone drawer open state + 44px glass toggle.
+        assert '[data-testid="stSidebar"][aria-expanded="true"]' in css
+        assert "width:min(86vw,320px) !important" in css
+        assert "z-index:100006 !important" in css
+    # No layer may height-clip the header that holds the toggle.
+    assert 'header[data-testid="stHeader"] {\n    height: 0' not in ui.CSS
+    assert "height:0 !important; min-height:0" not in ui.CSS
