@@ -1,3 +1,4 @@
+import pathlib
 import datetime as dt
 import os
 
@@ -371,3 +372,31 @@ def test_desk_menu_and_label_do_not_depend_on_cached_modules():
                 now=pd.Timestamp("2026-12-18 15:35")) is False
     assert gate(pd.Timestamp("2026-12-18 09:14"),
                 now=pd.Timestamp("2026-12-18 09:14")) is False
+
+
+def test_canva_design_layer_applied():
+    """Canva final design: palette, white cards, stack, pill, auto-close."""
+    from algobot import ui
+    css = ui.CANVA_CSS
+    for token in ("#172033", "#2563EB", "#20D9A0", "#FFFFFF"):
+        assert token in css
+    assert "radial-gradient" not in css  # blue blob gone
+    assert "@media (max-width:700px)" in css
+    assert "flex-direction:column" in css  # phone columns stack
+    assert ".ab-pill" in css and "border-radius:999px" in css
+    assert ".ta-drawer-title" in css  # drawer heading styled, no overlap
+    assert "padding:1rem 1rem 7.5rem" in css  # bottom safe area
+    src = pathlib.Path(ui.__file__).read_text(encoding="utf-8")
+    assert "st.markdown(CANVA_CSS" in src
+    assert "_ta_last_page" in src  # menu auto-close on navigation
+
+def test_compact_one_row_header():
+    """Header: brand left, menu right, nav links only in drawer."""
+    from algobot import ui
+    src = pathlib.Path(ui.__file__).read_text(encoding="utf-8")
+    header_src = src.split("def header(")[1].split("def ticker")[0]
+    assert 'label="⌂ Home"' not in header_src
+    assert 'label="👤 Profile"' not in header_src
+    assert "☰ Menu" in header_src
+    assert "min-height:56px" in ui.CANVA_CSS
+    assert "flex-wrap:nowrap" in ui.CANVA_CSS

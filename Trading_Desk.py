@@ -1580,3 +1580,21 @@ with foot_links:
         ui.page_link("pages/08_Feedback.py", label="Feedback", use_container_width=False)
     with fl[2]:
         ui.page_link("pages/21_Profile.py", label="Profile", use_container_width=False)
+
+
+# Canva final design override for the desk's own CSS (white cards on navy,
+# no blue blob over text, phone columns stack). Rendered last so it wins.
+st.markdown("""
+<style>
+.stApp{background:#172033 !important}
+.ta-hero::after{display:none !important;content:none !important}
+.ta-hero,.ta-card,.ta-panel,[class*="ta-kpi"]{background:#FFFFFF !important;color:#172033 !important;
+ border-radius:16px !important;border:1px solid #E2E8F0 !important}
+.ta-hero *,.ta-card *,.ta-panel *{color:#172033 !important}
+.block-container{padding-bottom:7.5rem !important}
+@media (max-width:700px){
+ [data-testid="stHorizontalBlock"]{flex-direction:column !important}
+ [data-testid="stColumn"]{width:100% !important;flex:1 1 100% !important;min-width:0 !important}
+}
+</style>
+""", unsafe_allow_html=True)
