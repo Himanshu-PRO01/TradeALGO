@@ -392,15 +392,13 @@ h1, h2, h3 { letter-spacing: -0.01em; }
 
 /* Desktop sidebar — keep the reference layout in landscape and make the menu visible. */
 @media (min-width:769px) {
-    [data-testid="stSidebar"] {
-        display:block !important;
-        visibility:visible !important;
-        width:236px !important;
-        min-width:236px !important;
-        max-width:236px !important;
+    [data-testid="stSidebar"][aria-expanded="true"] {
+        width:250px !important;
+        min-width:250px !important;
+        max-width:250px !important;
     }
-    [data-testid="stSidebar"] > div:first-child {
-        width:236px !important;
+    [data-testid="stSidebar"][aria-expanded="true"] > div:first-child {
+        width:250px !important;
     }
 }
 .ta-sidebar-brand{
@@ -518,19 +516,16 @@ h1, h2, h3 { letter-spacing: -0.01em; }
 
 /* Professional docked desktop sidebar */
 @media (min-width:769px) {
-    [data-testid="stSidebar"] {
-        position: relative !important;
+    [data-testid="stSidebar"][aria-expanded="true"] {
         width: 250px !important;
         min-width: 250px !important;
         max-width: 250px !important;
-        height: 100vh !important;
         background: #090e15 !important;
         border-right: 1px solid #16202c !important;
         box-shadow: 2px 0 16px rgba(0, 0, 0, 0.25) !important;
-        transform: none !important;
     }
 
-    [data-testid="stSidebar"] > div:first-child {
+    [data-testid="stSidebar"][aria-expanded="true"] > div:first-child {
         width: 250px !important;
         background: #090e15 !important;
     }
@@ -1446,6 +1441,131 @@ input, textarea {
     .ab-pills { flex-wrap:wrap !important; overflow-x:visible !important; }
     .st-key-utility_bar [data-testid="stHorizontalBlock"] { flex-wrap:wrap !important; }
 }
+
+/* ================================================================
+ * Formatting pass: one spacing/type scale for every page.
+ * Fixes left-edge clipping, header overlap, tiny dim labels,
+ * tab/button truncation and badge overlap on 360px + desktop.
+ * ================================================================ */
+*, *::before, *::after { box-sizing:border-box; }
+html, body { overflow-x:clip !important; }
+[data-testid="stAppViewContainer"], [data-testid="stMain"] { min-width:0 !important; }
+.block-container, [data-testid="stMainBlockContainer"], .stMainBlockContainer {
+    max-width:1440px !important;
+    padding:1rem clamp(.85rem,2.5vw,1.75rem) 4.5rem !important;
+    margin-left:auto !important; margin-right:auto !important;
+}
+[data-testid="stHorizontalBlock"] { min-width:0 !important; }
+[data-testid="stColumn"], [data-testid="stVerticalBlock"] { min-width:0 !important; }
+[data-testid="stMarkdownContainer"] p, [data-testid="stMarkdownContainer"] li {
+    font-size:.95rem; line-height:1.55; overflow-wrap:break-word;
+}
+h1 { font-size:clamp(1.55rem,3.2vw,2.15rem) !important; line-height:1.15 !important; overflow-wrap:break-word; }
+h2 { font-size:clamp(1.25rem,2.4vw,1.6rem) !important; line-height:1.2 !important; overflow-wrap:break-word; }
+h3 { font-size:1.08rem !important; line-height:1.3 !important; }
+[data-testid="stCaptionContainer"], .stCaption {
+    color:#a7b6c8 !important; font-size:.85rem !important; line-height:1.5 !important;
+}
+label, [data-testid="stWidgetLabel"] p {
+    color:#c3cfdd !important; font-size:.88rem !important; line-height:1.4 !important;
+}
+/* Header / utility bar: brand and actions wrap, never overlap */
+.st-key-utility_bar { padding:.55rem .8rem !important; border-radius:14px !important; }
+.st-key-utility_bar [data-testid="stHorizontalBlock"] {
+    flex-wrap:wrap !important; row-gap:.45rem !important; align-items:center !important;
+}
+.st-key-utility_bar .ta-utility-brand {
+    flex:1 1 190px !important; min-width:0 !important; height:auto !important; overflow:visible !important;
+}
+.st-key-utility_bar .ta-market-logo-image {
+    width:auto !important; max-width:118px !important; max-height:38px !important; flex:0 1 auto;
+}
+.st-key-utility_bar .ta-utility-tag { font-size:.75rem !important; letter-spacing:.14em !important; color:#9fb0c3 !important; }
+.st-key-utility_bar .st-key-utility_actions {
+    flex:0 1 auto !important; margin-left:auto !important;
+}
+.st-key-utility_bar .st-key-utility_actions [data-testid="stHorizontalBlock"] {
+    flex-wrap:wrap !important; justify-content:flex-end !important; row-gap:.35rem !important;
+}
+.st-key-utility_bar [data-testid="stPageLink"] a {
+    min-height:44px !important; padding:.5rem .7rem !important; border-radius:10px !important;
+    white-space:nowrap !important; font-size:.9rem !important;
+}
+.st-key-desk_header { padding:.35rem 0 0 !important; }
+.ab-pills { display:flex !important; flex-wrap:wrap !important; gap:.45rem !important; overflow:visible !important; }
+.ab-pill { font-size:.78rem !important; padding:.32rem .65rem !important; white-space:nowrap !important; }
+/* Sidebar: native collapse behaviour, readable links, no strip over content */
+[data-testid="stSidebar"] > div:first-child { padding:.85rem .65rem 1.25rem !important; }
+[data-testid="stSidebar"] [data-testid="stPageLink"] a {
+    min-height:42px !important; font-size:.92rem !important; line-height:1.35 !important;
+}
+[data-testid="stSidebar"] [data-testid="stPageLink"] a p {
+    white-space:normal !important; overflow-wrap:break-word !important; font-size:.92rem !important;
+}
+.ab-menu-status, .ta-sidebar-tag { font-size:.78rem !important; color:#9fb0c3 !important; }
+/* Streamlit chrome/badges must not sit on content */
+[data-testid="stDecoration"], [data-testid="stAppDeployButton"],
+[class*="viewerBadge"], [class*="ViewerBadge"] { display:none !important; }
+.ta-back-to-top { right:16px !important; bottom:76px !important; width:44px !important; height:44px !important; }
+/* Buttons/tabs: full text, no ellipsis truncation */
+.stButton > button, .stDownloadButton > button,
+[data-testid="stFormSubmitButton"] > button {
+    min-height:44px !important; height:auto !important; padding:.55rem 1rem !important;
+    white-space:normal !important; overflow:visible !important; text-overflow:clip !important;
+    font-size:.92rem !important; line-height:1.35 !important; border-radius:10px !important;
+}
+.stButton > button p, .stDownloadButton > button p {
+    white-space:normal !important; overflow:visible !important; text-overflow:clip !important; margin:0 !important;
+}
+.stTabs [data-baseweb="tab-list"] {
+    overflow-x:auto !important; flex-wrap:nowrap !important; scrollbar-width:thin;
+}
+.stTabs [data-baseweb="tab"] {
+    flex:0 0 auto !important; min-height:44px !important; padding:.55rem .9rem !important;
+    font-size:.9rem !important; white-space:nowrap !important; color:#a7b6c8 !important;
+}
+.stTabs [data-baseweb="tab"][aria-selected="true"] { color:#fff !important; }
+/* Inputs: values never clipped on the left */
+.stTextInput input, .stNumberInput input, .stTextArea textarea,
+.stDateInput input, .stTimeInput input {
+    min-height:44px !important; padding:.55rem .8rem !important; font-size:.95rem !important;
+}
+[data-baseweb="select"] > div { min-height:44px !important; font-size:.95rem !important; }
+/* Metrics, cards, tables */
+[data-testid="stMetric"] { padding:14px 16px !important; border-radius:14px !important; min-width:0 !important; }
+[data-testid="stMetricLabel"] { font-size:.78rem !important; color:#9fb0c3 !important; }
+[data-testid="stMetricValue"] { font-size:clamp(1.25rem,2.6vw,1.7rem) !important; overflow-wrap:break-word; }
+.ab-card, [data-testid="stExpander"] { border-radius:14px !important; }
+.ab-card { padding:16px 18px !important; }
+.ab-card p { font-size:.92rem !important; line-height:1.55 !important; color:#a7b6c8 !important; }
+[data-testid="stDataFrame"], [data-testid="stTable"] {
+    max-width:100% !important; overflow-x:auto !important; font-size:.9rem !important;
+}
+[data-testid="stTable"] table { font-size:.9rem !important; }
+[data-testid="stTable"] th, [data-testid="stTable"] td { padding:.55rem .7rem !important; line-height:1.4 !important; }
+.ta-page-head { padding:20px 22px !important; border-radius:16px !important; overflow:hidden; }
+.ta-page-head .kicker { font-size:.75rem !important; }
+.ta-page-head p { font-size:.92rem !important; line-height:1.55 !important; color:#a7b6c8 !important; }
+[class*="st-key-workflow_step_"] > button {
+    width:min(148px,42vw) !important; min-width:min(148px,42vw) !important; max-width:min(148px,42vw) !important;
+}
+@media (max-width:768px) {
+    .block-container, [data-testid="stMainBlockContainer"] {
+        padding:.75rem .8rem 4.5rem !important; max-width:100vw !important;
+    }
+    .st-key-utility_bar .ta-market-logo-image { max-width:92px !important; max-height:32px !important; }
+    .st-key-utility_bar .ta-utility-brand { flex-basis:150px !important; }
+    .st-key-utility_bar [data-testid="stPageLink"] a { padding:.5rem .55rem !important; font-size:.88rem !important; }
+    .stTextInput input, .stNumberInput input, .stTextArea textarea { font-size:16px !important; }
+    [data-testid="collapsedControl"], [data-testid="stSidebarCollapsedControl"] {
+        top:.55rem !important; left:.55rem !important; z-index:100002 !important;
+        background:rgba(12,20,31,.92) !important; border:1px solid #26384a !important; border-radius:10px !important;
+    }
+}
+@media (max-width:430px) {
+    .st-key-utility_bar .ta-market-logo-image { display:none !important; }
+    .st-key-utility_bar .ta-utility-name { font-size:.98rem !important; }
+}
 </style>
 """
 
@@ -2283,5 +2403,5 @@ def workflow_nav(current_key: str, complete: bool = False) -> None:
             st.success("✅ Workflow complete — you have reached Live Trading.")
 
 def footer_note(text: str = "Practice and research tool. Not advice. Paper and sandbox only \u2014 live orders are locked, and broker keys are never shown in the app.") -> None:
-    st.markdown(f'<p style="color:#8B98A9;font-size:.8rem;margin-top:2rem">{escape(text)} &nbsp;·&nbsp; algobot v{escape(__version__)}</p>',
+    st.markdown(f'<p style="color:#8B98A9;font-size:.85rem;line-height:1.5;margin-top:2rem">{escape(text)} &nbsp;·&nbsp; algobot v{escape(__version__)}</p>',
                 unsafe_allow_html=True)
