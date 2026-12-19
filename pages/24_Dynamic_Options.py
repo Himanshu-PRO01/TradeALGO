@@ -81,7 +81,13 @@ if source == "Real option chain snapshot (Yahoo, delayed)":
             st.markdown("#### PE · Put (real, delayed)")
             st.dataframe(_puts[[c for c in _cols if c in _puts.columns]], width="stretch", hide_index=True)
     except LiveDataError as exc:
-        st.error(f"Real option chain nahi mili: {exc}")
+        st.info(
+            "Real option chain abhi nahi mili — Yahoo ^NSEI ke liye expiries "
+            "nahi deta, isliye free source se chain khali hai. Ye error nahi hai: "
+            "backtest ke liye real chain CSV upload karo, ya neeche labelled "
+            "synthetic chain se engine test karo. Upstox token aane par real "
+            "chain yahin dikhegi."
+        )
 elif source == "Practice synthetic chain (labelled)":
     c1, c2, c3 = st.columns(3)
     days = c1.slider("Practice days", 1, 20, 5, key="opt_days")

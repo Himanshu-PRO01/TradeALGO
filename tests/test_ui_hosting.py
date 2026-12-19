@@ -896,3 +896,24 @@ def test_toggle_fresh_load_home_not_clipped():
     assert "const heal = () => {" in src
     assert "btn.parentElement !== doc.body" in src
     assert "[50, 250, 750, 1500, 3000]" in src
+
+
+def test_sweep_fixes_labels_select_table_sidebar():
+    """20 Dec live sweep: labels dark-on-dark, select truncate, table
+    clip, sidebar pill overflow, Dynamic Options error, Tick chart."""
+    from pathlib import Path
+
+    root = Path(__file__).resolve().parents[1]
+    ui_text = (root / "algobot" / "ui.py").read_text(encoding="utf-8")
+    desk = (root / "Trading_Desk.py").read_text(encoding="utf-8")
+    for text in (ui_text, desk):
+        assert "Sweep fixes final" in text
+        assert 'stWidgetLabel' in text and "#F2F6FF" in text
+        assert "overflow-wrap:anywhere" in text
+    dyn = (root / "pages" / "24_Dynamic_Options.py").read_text(encoding="utf-8")
+    assert "Real option chain abhi nahi mili" in dyn
+    assert 'st.error(f"Real option chain nahi mili' not in dyn
+    tick = (root / "pages" / "25_Tick_Engine.py").read_text(encoding="utf-8")
+    assert "zero=False" in tick
+    charts = (root / "algobot" / "charts.py").read_text(encoding="utf-8")
+    assert "spurious final bar" in charts

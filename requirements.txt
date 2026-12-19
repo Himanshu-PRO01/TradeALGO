@@ -2,7 +2,13 @@ pandas>=2.0
 numpy>=1.24
 PyYAML>=6.0
 matplotlib>=3.7
-streamlit>=1.48
+# Pinned: Streamlit Cloud was running 1.68.0 (latest since 2026-12-01) with
+# streamlit>=1.48, so any new release would auto-upgrade and could break the
+# custom glass CSS / sidebar DOM selectors. Pin the running version; upgrade
+# deliberately after checking the UI. 1.66+ dropped Python 3.10, so the
+# 3.10 CI leg stays on the last compatible line.
+streamlit==1.68.0; python_version >= "3.11"
+streamlit>=1.48,<1.66; python_version < "3.11"
 pytest>=7.0
 upstox-python-sdk>=2.30.0
 yfinance>=0.2.40
