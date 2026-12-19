@@ -2443,6 +2443,61 @@ header[data-testid="stHeader"]{display:block !important;height:2.75rem !importan
 .ta-auth-logo-image .ta-logo-svg{width:52px !important;height:52px !important;flex:0 0 52px !important}
 .ta-auth-loading-card .ta-logo-svg{width:84px !important;height:84px !important;margin:0 auto 18px !important;animation:taLogoPulse 1.8s ease-in-out infinite}
 @media (max-width:430px){.st-key-utility_bar .ta-logo-svg{width:34px !important;height:34px !important;flex-basis:34px !important}}
+/* --- Sidebar menu final (19 Dec: cards overlap while scrolling, fonts
+   too small, Guest pill clipped at the right edge). The brand card was
+   position:sticky, so nav rows slid underneath it; it now sits in
+   normal flow. One readable scale: links 16px, group headings 13px,
+   tagline 11px, Guest pill 13px and fully inside the card. --- */
+[data-testid="stSidebar"]>div:first-child{height:100dvh !important;
+ overflow-y:auto !important;overflow-x:hidden !important;
+ scrollbar-width:thin !important;scrollbar-color:#3D5878 transparent !important}
+[data-testid="stSidebar"]>div:first-child::-webkit-scrollbar{width:8px !important}
+[data-testid="stSidebar"]>div:first-child::-webkit-scrollbar-thumb{
+ background:#3D5878 !important;border-radius:999px !important}
+[data-testid="stSidebar"] [data-testid="stSidebarUserContent"]{
+ padding:16px 14px 28px !important;box-sizing:border-box !important}
+[data-testid="stSidebar"] [data-testid="stVerticalBlock"]{gap:4px !important}
+[data-testid="stSidebar"] [data-testid="stElementContainer"]{
+ margin:0 !important;position:static !important}
+.ab-menu-head{position:static !important;top:auto !important;z-index:auto !important;
+ padding:16px !important;margin:0 0 14px !important;overflow:visible !important}
+.ta-sidebar-brand{gap:10px !important}
+.ta-sidebar-mark,.ta-sidebar-mark .ta-logo-svg{width:36px !important;height:36px !important;flex-basis:36px !important}
+.ta-sidebar-word{font-size:20px !important;line-height:1.2 !important}
+.ta-sidebar-tag{margin:7px 0 0 !important;font-size:11px !important;
+ letter-spacing:.1em !important;line-height:1.35 !important;color:#A9BCD6 !important}
+.ab-menu-head .ta-guest-label{display:inline-flex !important;align-items:center !important;
+ width:auto !important;max-width:100% !important;box-sizing:border-box !important;
+ margin:11px 0 0 !important;padding:5px 12px !important;font-size:13px !important;
+ line-height:1.35 !important;white-space:nowrap !important;
+ overflow:visible !important;text-overflow:clip !important}
+.ab-menu-section{display:flex !important;align-items:center !important;gap:10px !important;
+ margin:20px 4px 8px !important;font-size:13px !important;font-weight:800 !important;
+ letter-spacing:.08em !important;line-height:1.3 !important;color:#A9BCD6 !important}
+[data-testid="stSidebar"] [data-testid="stPageLink"]{
+ width:100% !important;margin:0 0 4px !important}
+[data-testid="stSidebar"] [data-testid="stPageLink"] a{
+ min-height:46px !important;padding:10px 12px !important;gap:10px !important;
+ border-radius:12px !important;box-sizing:border-box !important}
+[data-testid="stSidebar"] [data-testid="stPageLink"] a p{
+ font-size:16px !important;line-height:1.35 !important;font-weight:550 !important}
+[data-testid="stSidebar"] [data-testid="stPageLink"] a span:first-child{
+ font-size:17px !important;line-height:1.35 !important}
+[data-testid="stSidebar"] a[aria-current="page"] p{color:#FFFFFF !important;font-weight:800 !important}
+[data-testid="stSidebar"] [data-testid="stExpander"]{margin-top:16px !important}
+[data-testid="stSidebar"] [data-testid="stExpander"] summary{
+ min-height:46px !important;padding:10px 12px !important;box-sizing:border-box !important}
+[data-testid="stSidebar"] [data-testid="stExpander"] summary p{
+ font-size:16px !important;line-height:1.35 !important}
+[data-testid="stSidebar"] [data-testid="stCaptionContainer"]{
+ margin-top:16px !important;padding:0 4px !important;
+ font-size:13px !important;line-height:1.45 !important}
+[data-testid="stSidebar"] [data-testid="stCaptionContainer"] p{
+ font-size:13px !important;line-height:1.45 !important;margin:0 !important}
+@media (max-width:768px){
+ [data-testid="stSidebar"] [data-testid="stSidebarUserContent"]{padding:16px 14px 32px !important}
+ [data-testid="stSidebar"] [data-testid="stPageLink"] a{min-height:48px !important}
+}
 </style>
 """
 

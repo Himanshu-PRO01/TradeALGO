@@ -560,3 +560,29 @@ def test_logo_is_inline_svg_and_sidebar_brand_compact():
     assert ".ab-menu-head .ta-guest-label" in css
     assert "max-width:calc(100% - 41px)" in css
     assert ".ab-menu-head{padding:10px 12px" in css
+
+
+def test_sidebar_menu_no_overlap_readable_fonts():
+    """19 Dec: sidebar cards overlapped while scrolling (sticky brand
+    card), fonts were too small, and the Guest pill clipped at the
+    right edge ("Guest · Paper accoun"). Final layer: brand card in
+    normal flow, links 16px, group headings 13px, pill fully inside."""
+    from algobot import ui
+    css = ui.GLASS_CSS
+    assert "Sidebar menu final" in css
+    # No sticky brand card for nav rows to slide underneath.
+    assert ".ab-menu-head{position:static !important" in css
+    # Readable scale: links / headings / tagline / pill / caption.
+    assert '[data-testid="stSidebar"] [data-testid="stPageLink"] a p{' in css
+    assert "font-size:16px !important;line-height:1.35" in css
+    assert ".ab-menu-section{display:flex !important" in css
+    assert "font-size:13px !important;font-weight:800" in css
+    assert "font-size:11px !important" in css  # tagline
+    # Guest pill fully fits: no indent, no ellipsis clipping.
+    assert "margin:11px 0 0 !important;padding:5px 12px" in css
+    assert "font-size:13px !important" in css
+    assert "overflow:visible !important;text-overflow:clip" in css
+    # Clean scroll + consistent row spacing, active link highlighted.
+    assert "overflow-y:auto !important;overflow-x:hidden" in css
+    assert "min-height:46px !important;padding:10px 12px" in css
+    assert 'a[aria-current="page"] p{color:#FFFFFF' in css
