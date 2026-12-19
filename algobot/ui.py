@@ -2479,12 +2479,28 @@ header[data-testid="stHeader"]{display:block !important;height:2.75rem !importan
 [data-testid="stSidebar"] [data-testid="stPageLink"] a{
  min-height:46px !important;padding:10px 12px !important;gap:10px !important;
  border-radius:12px !important;box-sizing:border-box !important}
+[data-testid="stSidebar"] [data-testid="stPageLink"] a{
+ width:100% !important;max-width:100% !important;min-width:0 !important;
+ overflow:visible !important}
 [data-testid="stSidebar"] [data-testid="stPageLink"] a p{
- font-size:16px !important;line-height:1.35 !important;font-weight:550 !important}
+ font-size:16px !important;line-height:1.35 !important;font-weight:550 !important;
+ min-width:0 !important;white-space:normal !important;overflow:visible !important;
+ text-overflow:clip !important;overflow-wrap:break-word !important;
+ word-break:normal !important}
 [data-testid="stSidebar"] [data-testid="stPageLink"] a span:first-child{
  font-size:17px !important;line-height:1.35 !important}
 [data-testid="stSidebar"] a[aria-current="page"] p{color:#FFFFFF !important;font-weight:800 !important}
-[data-testid="stSidebar"] [data-testid="stExpander"]{margin-top:16px !important}
+/* Advanced sidebar final: no nested card. The Advanced group renders as a
+   plain section like every other group; any sidebar expander is flattened
+   to the same single surface so links never clip inside a second border. */
+[data-testid="stSidebar"] [data-testid="stExpander"]{
+ margin-top:16px !important;border:0 !important;background:transparent !important;
+ box-shadow:none !important;backdrop-filter:none !important;
+ -webkit-backdrop-filter:none !important;border-radius:0 !important}
+[data-testid="stSidebar"] [data-testid="stExpander"] details,
+[data-testid="stSidebar"] [data-testid="stExpanderDetails"]{
+ padding:0 !important;border:0 !important;background:transparent !important;
+ box-shadow:none !important}
 [data-testid="stSidebar"] [data-testid="stExpander"] summary{
  min-height:46px !important;padding:10px 12px !important;box-sizing:border-box !important}
 [data-testid="stSidebar"] [data-testid="stExpander"] summary p{
@@ -2592,21 +2608,20 @@ def _menu() -> None:
                 ("👤", "My Profile", "pages/21_Profile.py"),
                 ("💬", "Feedback", "pages/08_Feedback.py"),
             ]),
-        ]
-        for section, links in sections:
-            st.markdown(f'<div class="ab-menu-section">{escape(section)}</div>', unsafe_allow_html=True)
-            for icon_, label, path in links:
-                page_link(path, label=f"{icon_}  {label}", use_container_width=True)
-        # Advanced / execution pages stay reachable, grouped so the main
-        # menu stays scannable. Live Trading is locked, hence the lock icon.
-        with st.expander("Advanced", expanded=False):
-            for icon_, label, path in [
+            # Advanced / execution pages: a plain section like every other
+            # group (not an expander card -- the nested border clipped
+            # "Agent Simulation Lab" / "Swarm Simulation Lab" at the right).
+            ("Advanced", [
                 ("⚡", "Tick Engine", "pages/25_Tick_Engine.py"),
                 ("🧬", "Agent Simulation Lab", "pages/26_Agent_Simulation_Lab.py"),
                 ("🐝", "Swarm Simulation Lab", "pages/27_Swarm_Simulation_Lab.py"),
                 ("🔌", "OpenAlgo Execution", "pages/23_OpenAlgo_Execution.py"),
                 ("🔒", "Live Trading (locked)", "pages/11_Live_Trading.py"),
-            ]:
+            ]),
+        ]
+        for section, links in sections:
+            st.markdown(f'<div class="ab-menu-section">{escape(section)}</div>', unsafe_allow_html=True)
+            for icon_, label, path in links:
                 page_link(path, label=f"{icon_}  {label}", use_container_width=True)
         st.caption("🔒 Live orders are locked · fake money only")
 

@@ -586,3 +586,24 @@ def test_sidebar_menu_no_overlap_readable_fonts():
     assert "overflow-y:auto !important;overflow-x:hidden" in css
     assert "min-height:46px !important;padding:10px 12px" in css
     assert 'a[aria-current="page"] p{color:#FFFFFF' in css
+
+
+def test_advanced_sidebar_plain_section_no_nested_card():
+    """19 Dec screenshot: Advanced expander nested a second card inside the
+    sidebar; "Agent Simulation Lab" / "Swarm Simulation Lab" clipped at the
+    right edge with dead space and double borders. Advanced is now a plain
+    section like every other group, link text wraps instead of clipping,
+    and any sidebar expander is flattened to one surface."""
+    from algobot import ui
+    src = open("algobot/ui.py", encoding="utf-8").read()
+    assert '("Advanced", [' in src
+    assert 'st.expander("Advanced"' not in src
+    for label in ("Agent Simulation Lab", "Swarm Simulation Lab",
+                  "Tick Engine", "OpenAlgo Execution", "Live Trading (locked)"):
+        assert label in src
+    css = ui.GLASS_CSS
+    assert "Advanced sidebar final" in css
+    assert "white-space:normal !important;overflow:visible !important" in css
+    assert "overflow-wrap:break-word !important" in css
+    assert '[data-testid="stSidebar"] [data-testid="stExpander"]{' in css
+    assert "border:0 !important;background:transparent !important" in css
