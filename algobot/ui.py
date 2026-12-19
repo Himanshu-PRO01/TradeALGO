@@ -158,9 +158,13 @@ def _sidebar_toggle_component():
 
 
 def _install_sidebar_toggle() -> None:
-    component = _sidebar_toggle_component()
-    if component is not None:
-        component(key="algobot_sidebar_toggle")
+    # Never let the toggle break a page on an older Streamlit.
+    try:
+        component = _sidebar_toggle_component()
+        if component is not None:
+            component(key="algobot_sidebar_toggle")
+    except Exception:
+        pass
 
 CSS = """
 <style>
