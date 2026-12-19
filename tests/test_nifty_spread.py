@@ -73,3 +73,20 @@ def test_paper_run_journals_fake_money_trades():
         assert result["journal_summary"]["net"] == pytest.approx(
             result["summary"]["net_pnl"], abs=0.01)
         assert result["daily_pnl"]["net_pnl"].min() >= -330
+
+
+def test_naked_mode_pays_fewer_charges_than_spread():
+    from algobot.costs import CostModel
+    from algobot.nifty_spread import _trade_charges
+    costs = CostModel()
+    spread = _trade_charges(costs, SpreadConfig(naked=False), 100, 80, 110, 85)
+    naked = _trade_charges(costs, SpreadConfig(naked=True), 100, 80, 110, 85)
+    assert naked < spread
+
+
+def test_bundled_config_is_strong_day_naked():
+    cfg = load_spread_config("configs/nifty_10k_defined_risk.yaml")
+    assert cfg.signal_mode == "strong_day"
+    assert cfg.naked is True
+    assert cfg.skip_expiry_day is True
+    assert cfg.per_trade_stop_rupees + 70 <= cfg.max_daily_loss_rupees
