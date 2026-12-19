@@ -2192,80 +2192,6 @@ input,textarea,[data-baseweb="select"]>div{background:#fff !important;color:var(
 </style>
 """
 
-# Glassmorphism layer (reel-inspired: dark dashboard, purple-to-teal
-# gradient mesh, translucent panes of glass). Final CSS layer so it wins
-# over the older stacked passes without rewriting every page.
-GLASS_CSS = """
-<style>
-:root{--glass-bg:rgba(255,255,255,.07);--glass-bg2:rgba(255,255,255,.10);
---glass-line:rgba(255,255,255,.16);--glass-ink:#F2F6FF;--glass-muted:#C3CFE3}
-.stApp,[data-testid="stAppViewContainer"]{
- background:
-  radial-gradient(900px 520px at 12% -10%,rgba(124,58,237,.38),transparent 60%),
-  radial-gradient(820px 520px at 92% 0%,rgba(20,184,166,.30),transparent 60%),
-  radial-gradient(700px 600px at 55% 110%,rgba(37,99,235,.28),transparent 65%),
-  linear-gradient(160deg,#070B18 0%,#0B1226 55%,#07131C 100%) !important;
- background-attachment:fixed !important;color:var(--glass-ink) !important}
-[data-testid="stMain"]{background:transparent !important}
-body,.stMarkdown,p,li,label{color:var(--glass-ink) !important}
-[data-testid="stCaptionContainer"],.stCaption{color:var(--glass-muted) !important}
-/* Glass panes */
-[data-testid="stMetric"],[data-testid="stExpander"],[data-testid="stForm"],
-.st-key-utility_bar,.st-key-desk_header,.st-key-top_menu_drawer,
-[data-testid="stAlert"],[data-testid="stDataFrame"]{
- background:linear-gradient(150deg,var(--glass-bg2),var(--glass-bg)) !important;
- -webkit-backdrop-filter:blur(14px) saturate(150%);backdrop-filter:blur(14px) saturate(150%);
- border:1px solid var(--glass-line) !important;border-radius:18px !important;
- box-shadow:0 12px 34px rgba(0,0,0,.38),inset 0 1px 0 rgba(255,255,255,.14) !important;
- color:var(--glass-ink) !important;padding:12px 14px !important}
-[data-testid="stMetric"] *,[data-testid="stExpander"] *,.st-key-utility_bar *,
-.st-key-desk_header *,.st-key-top_menu_drawer *{color:var(--glass-ink) !important}
-[data-testid="stMetric"]{transition:transform .18s ease,border-color .18s ease}
-[data-testid="stMetric"]:hover{transform:translateY(-2px);border-color:rgba(255,255,255,.32) !important}
-[data-testid="stMetricValue"]{font-variant-numeric:tabular-nums}
-/* Sidebar + header glass */
-[data-testid="stSidebar"]{
- background:linear-gradient(180deg,rgba(17,24,48,.72),rgba(8,18,32,.78)) !important;
- -webkit-backdrop-filter:blur(16px) saturate(150%);backdrop-filter:blur(16px) saturate(150%);
- border-right:1px solid var(--glass-line) !important}
-[data-testid="stSidebar"] [data-testid="stPageLink"] a{border-radius:12px !important;
- border:1px solid transparent !important}
-[data-testid="stSidebar"] [data-testid="stPageLink"] a:hover{
- background:rgba(255,255,255,.09) !important;border-color:var(--glass-line) !important}
-[data-testid="stSidebar"] a[aria-current="page"]{
- background:linear-gradient(120deg,rgba(124,58,237,.75),rgba(20,184,166,.65)) !important;
- border-color:rgba(255,255,255,.28) !important;color:#fff !important}
-/* Inputs + buttons */
-input,textarea,[data-baseweb="select"]>div{
- background:rgba(10,16,34,.55) !important;color:var(--glass-ink) !important;
- border:1px solid var(--glass-line) !important;border-radius:12px !important;
- -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
-.stButton>button,.stDownloadButton>button{
- background:linear-gradient(120deg,#2563EB,#14B8A6) !important;color:#fff !important;
- border:1px solid rgba(255,255,255,.28) !important;border-radius:12px !important;
- box-shadow:0 8px 22px rgba(37,99,235,.35) !important;min-height:44px !important}
-.stButton>button[kind="secondary"]{
- background:rgba(255,255,255,.09) !important;color:var(--glass-ink) !important;
- -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
-/* Pills + drawer */
-.ab-pill{background:rgba(32,217,160,.16) !important;color:#7CF2C8 !important;
- border:1px solid rgba(32,217,160,.45) !important}
-.ab-pill.blue{background:rgba(59,130,246,.18) !important;color:#BFDBFE !important;
- border-color:rgba(59,130,246,.5) !important}
-.ab-pill.amber{background:rgba(245,158,11,.18) !important;color:#FDE68A !important;
- border-color:rgba(245,158,11,.5) !important}
-.ta-drawer-subtitle{color:var(--glass-muted) !important}
-.st-key-top_menu_drawer [data-testid="stPageLink"] a:hover{background:rgba(255,255,255,.10) !important}
-[data-testid="stTabs"] [role="tab"]{border-radius:12px 12px 0 0 !important}
-@media (max-width:700px){
- [data-testid="stMetric"],[data-testid="stExpander"],[data-testid="stForm"],
- .st-key-utility_bar,.st-key-top_menu_drawer{
-  -webkit-backdrop-filter:blur(10px) saturate(140%);backdrop-filter:blur(10px) saturate(140%)}
-}
-@media (prefers-reduced-motion:reduce){[data-testid="stMetric"]{transition:none}}
-</style>
-"""
-
 WORKFLOW_STEPS = [
     ("guide", "How TradeALGO Works", "pages/17_How_TradeALGO_Works.py"),
     ("strategy", "Strategy Builder", "pages/10_Strategy_Builder.py"),
@@ -2434,7 +2360,6 @@ def setup(title: str, icon: str = "📈", layout: str = "wide") -> None:
     if not is_dark_mode():
         st.markdown(LIGHT_CSS, unsafe_allow_html=True)
     st.markdown(CANVA_CSS, unsafe_allow_html=True)
-    st.markdown(GLASS_CSS, unsafe_allow_html=True)
     # Menu auto-close on navigation: a new page title closes the drawer.
     if st.session_state.get("_ta_last_page") not in (None, title):
         st.session_state["top_menu_open"] = False
