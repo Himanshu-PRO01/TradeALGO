@@ -277,8 +277,49 @@ def test_every_page_uses_shared_setup_and_header():
 def test_sidebar_toggle_is_never_hidden():
     """stHeader holds the collapsed-sidebar toggle; hiding it strands phones."""
     desk = open(os.path.join(ROOT, "Trading_Desk.py"), encoding="utf-8").read()
-    assert "ui.menu_button()" in desk  # Trading Desk has its own topbar
+    assert "menu_button" in desk  # Trading Desk has its own topbar
     assert '[data-testid="stSidebarCollapsedControl"]' in ui.CSS
     assert "orientation:landscape" in ui.CSS
     for src in (ui.CSS, desk):
         assert 'header[data-testid="stHeader"], [data-testid="stToolbar"] {\n  display: none' not in src
+
+
+def test_every_ui_call_exists_in_ui_module():
+    """Guard against live AttributeError crashes (19 Dec 2026 menu_button).
+
+    Every ui.<name> attribute used by Trading_Desk.py or any page must be
+    defined in algobot/ui.py. AST-based, so strings/comments don't count.
+    """
+    import ast
+    import glob
+
+    ui_src = open(os.path.join(ROOT, "algobot", "ui.py"), encoding="utf-8").read()
+    defined = set()
+    for node in ast.parse(ui_src).body:
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+            defined.add(node.name)
+        elif isinstance(node, ast.Assign):
+            for target in node.targets:
+                if isinstance(target, ast.Name):
+                    defined.add(target.id)
+        elif isinstance(node, ast.AnnAssign) and isinstance(node.target, ast.Name):
+            defined.add(node.target.id)
+        elif isinstance(node, (ast.Import, ast.ImportFrom)):
+            for alias in node.names:
+                defined.add(alias.asname or alias.name.split(".")[0])
+
+    assert "menu_button" in defined
+    assert callable(getattr(ui, "menu_button", None))
+
+    sources = [os.path.join(ROOT, "Trading_Desk.py")]
+    sources += sorted(glob.glob(os.path.join(ROOT, "pages", "*.py")))
+    missing = {}
+    for path in sources:
+        tree = ast.parse(open(path, encoding="utf-8").read())
+        for node in ast.walk(tree):
+            if (isinstance(node, ast.Attribute)
+                    and isinstance(node.value, ast.Name)
+                    and node.value.id == "ui"
+                    and node.attr not in defined):
+                missing.setdefault(os.path.basename(path), set()).add(node.attr)
+    assert not missing, f"ui.* attributes missing from algobot/ui.py: {missing}"
