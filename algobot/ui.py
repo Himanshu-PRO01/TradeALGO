@@ -23,6 +23,7 @@ from .palette import BG, BLUE, BORDER, DOWN, MUTED, PANEL, TEXT, UP, WARN
 
 
 _SWIPE_MENU_COMPONENT = None
+_SIDEBAR_TOGGLE_COMPONENT = None
 
 
 def is_dark_mode() -> bool:
@@ -104,6 +105,62 @@ def _swipe_menu_component():
         )
     return _SWIPE_MENU_COMPONENT
 
+
+
+def _sidebar_toggle_component():
+    """Our own always-visible sidebar collapse/expand button.
+
+    19 Dec live: the native collapse button element does not exist in
+    the sidebar at all (config showSidebarNavigation=false plus the
+    stSidebarNav display:none layer mean Streamlit renders no native
+    sidebar chrome to pin with CSS). So setup() installs this glass
+    toggle instead: it clicks the native button if one ever appears,
+    otherwise it toggles html.ta-sidebar-closed, which GLASS_CSS uses
+    to slide the sidebar out/in at every width.
+    """
+    global _SIDEBAR_TOGGLE_COMPONENT
+    if _components_v2 is None:
+        return None
+    if _SIDEBAR_TOGGLE_COMPONENT is None:
+        _SIDEBAR_TOGGLE_COMPONENT = _components_v2.component(
+            name="algobot_sidebar_toggle",
+            html="",
+            css="",
+            js="""
+            export default function() {
+                const doc = document;
+                if (doc.getElementById("ta-sidebar-toggle")) return;
+                const btn = doc.createElement("button");
+                btn.id = "ta-sidebar-toggle";
+                btn.type = "button";
+                btn.setAttribute("aria-label", "Toggle sidebar");
+                const paint = () => {
+                    const closed = doc.documentElement.classList.contains("ta-sidebar-closed");
+                    btn.textContent = closed ? "\u203a" : "\u2039";
+                    btn.setAttribute("aria-expanded", closed ? "false" : "true");
+                };
+                btn.addEventListener("click", () => {
+                    const native =
+                        doc.querySelector('[data-testid="stSidebarCollapseButton"] button') ||
+                        doc.querySelector('[data-testid="stExpandSidebarButton"] button') ||
+                        doc.querySelector('[data-testid="stExpandSidebarButton"]');
+                    if (native) { native.click(); return; }
+                    doc.documentElement.classList.toggle("ta-sidebar-closed");
+                    paint();
+                });
+                doc.body.appendChild(btn);
+                paint();
+                return () => { btn.remove(); };
+            }
+            """,
+        )
+    return _SIDEBAR_TOGGLE_COMPONENT
+
+
+def _install_sidebar_toggle() -> None:
+    component = _sidebar_toggle_component()
+    if component is not None:
+        component(key="algobot_sidebar_toggle")
 
 CSS = """
 <style>
@@ -2668,6 +2725,101 @@ header[data-testid="stHeader"]{display:block !important;height:2.75rem !importan
  [data-testid="stMain"] [data-testid="stCheckbox"] label[data-baseweb="checkbox"]{
   transition:none !important}
 }
+/* --- Component patterns final (19 Dec: Himanshu asked to study UI
+   component sites and adapt the good patterns). Patterns adapted in
+   plain CSS for Streamlit -- no React code copied: shadcn/ui (MIT)
+   sidebar nav + pill tabs + KPI stat cards, Aceternity UI (free tier,
+   personal/commercial use) card spotlight + glowing border + bento
+   hover lift, Magic UI (MIT) magic-card radial glow + border beam
+   accent. Kept light for phone: hover-only, reduced-motion safe. */
+/* Spotlight / magic-card glow on cards */
+[data-testid="stMain"] [data-testid="stMetric"],
+[data-testid="stMain"] .ab-card,
+[data-testid="stMain"] [data-testid="stVerticalBlockBorderWrapper"]{
+ transition:transform .18s ease,border-color .18s ease,box-shadow .18s ease !important}
+[data-testid="stMain"] [data-testid="stMetric"]:hover,
+[data-testid="stMain"] .ab-card:hover,
+[data-testid="stMain"] [data-testid="stVerticalBlockBorderWrapper"]:hover{
+ transform:translateY(-2px) !important;border-color:rgba(96,165,250,.55) !important;
+ background:
+  radial-gradient(420px 180px at 50% -40px,rgba(59,130,246,.28),transparent 70%),
+  linear-gradient(150deg,rgba(23,32,51,.78),rgba(11,18,38,.68)) !important;
+ box-shadow:0 16px 38px rgba(0,0,0,.42),0 0 0 1px rgba(96,165,250,.25),inset 0 1px 0 rgba(255,255,255,.16) !important}
+/* KPI stat cards (shadcn dashboard pattern): accent beam on top,
+   small caps label, big tabular value */
+[data-testid="stMain"] [data-testid="stMetric"]{
+ border-top:2px solid rgba(59,130,246,.75) !important}
+[data-testid="stMain"] [data-testid="stMetricValue"]{
+ font-variant-numeric:tabular-nums !important;letter-spacing:-.01em !important}
+[data-testid="stMain"] [data-testid="stMetricLabel"] p{
+ text-transform:uppercase !important;letter-spacing:.06em !important;
+ font-size:12px !important;font-weight:700 !important;color:#9FB3CC !important}
+/* Pill tabs (shadcn Tabs pattern) */
+[data-testid="stMain"] [data-testid="stTabs"] [data-baseweb="tab-list"]{
+ display:inline-flex !important;gap:4px !important;padding:4px !important;
+ border-radius:999px !important;border:1px solid rgba(255,255,255,.16) !important;
+ background:rgba(11,18,38,.62) !important;
+ -webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
+[data-testid="stMain"] [data-testid="stTabs"] [data-baseweb="tab"]{
+ border-radius:999px !important;padding:8px 16px !important;min-height:40px !important;
+ color:#C3CFE3 !important;font-weight:600 !important;transition:all .15s ease !important}
+[data-testid="stMain"] [data-testid="stTabs"] [data-baseweb="tab"]:hover{
+ color:#FFFFFF !important;background:rgba(255,255,255,.08) !important}
+[data-testid="stMain"] [data-testid="stTabs"] [data-baseweb="tab"][aria-selected="true"]{
+ color:#FFFFFF !important;
+ background:linear-gradient(120deg,#2563EB,#14B8A6) !important;
+ box-shadow:0 6px 18px rgba(37,99,235,.40) !important}
+[data-testid="stMain"] [data-testid="stTabs"] [data-baseweb="tab-highlight"],
+[data-testid="stMain"] [data-testid="stTabs"] [data-baseweb="tab-border"]{
+ display:none !important}
+/* Sidebar nav (shadcn Sidebar pattern): rounded rows, hover slide,
+   active row gradient pill */
+[data-testid="stSidebar"] [data-testid="stPageLink"] a{
+ border-radius:12px !important;transition:all .15s ease !important}
+[data-testid="stSidebar"] [data-testid="stPageLink"] a:hover{
+ background:rgba(255,255,255,.08) !important;transform:translateX(2px) !important}
+[data-testid="stSidebar"] [data-testid="stPageLink"] a[aria-current="page"]{
+ background:linear-gradient(120deg,rgba(37,99,235,.55),rgba(20,184,166,.35)) !important;
+ border:1px solid rgba(96,165,250,.55) !important;
+ box-shadow:0 6px 18px rgba(37,99,235,.30) !important}
+/* Custom sidebar toggle final (19 Dec live: native collapse button
+   element hi nahi hai sidebar me -- config showSidebarNavigation=false
+   + stSidebarNav display:none ke saath native chrome render nahi hota,
+   isliye CSS pin karne se kuch nahi dikha). ui.setup() ab apna glass
+   toggle button lagata hai; ye class sidebar ko band/kholti hai. */
+html.ta-sidebar-closed [data-testid="stSidebar"]{
+ margin-left:-260px !important;visibility:hidden !important;
+ transition:margin-left .25s ease,visibility .25s !important}
+html.ta-sidebar-closed [data-testid="stSidebar"]>div:first-child{
+ visibility:hidden !important}
+@media (max-width:768px){
+ html.ta-sidebar-closed [data-testid="stSidebar"]{
+  transform:translateX(-110%) !important;margin-left:0 !important}
+}
+[data-testid="stElementContainer"].st-key-algobot_sidebar_toggle{display:none !important}
+#ta-sidebar-toggle{
+ position:fixed !important;top:8px !important;left:208px !important;
+ width:40px !important;height:40px !important;z-index:100008 !important;
+ display:flex !important;align-items:center !important;justify-content:center !important;
+ background:rgba(37,99,235,.55) !important;color:#FFFFFF !important;
+ border:1px solid rgba(255,255,255,.45) !important;border-radius:11px !important;
+ -webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);
+ box-shadow:0 8px 22px rgba(0,0,0,.45) !important;cursor:pointer !important;
+ font-size:20px !important;font-weight:800 !important;line-height:1 !important;
+ transition:left .25s ease,background .15s ease !important}
+#ta-sidebar-toggle:hover{background:rgba(37,99,235,.80) !important}
+html.ta-sidebar-closed #ta-sidebar-toggle{left:8px !important}
+@media (max-width:768px){
+ #ta-sidebar-toggle{left:calc(min(86vw,320px) - 52px) !important}
+ html.ta-sidebar-closed #ta-sidebar-toggle{left:8px !important}
+}
+@media (prefers-reduced-motion:reduce){
+ [data-testid="stMain"] [data-testid="stMetric"],
+ [data-testid="stMain"] .ab-card,
+ [data-testid="stMain"] [data-testid="stVerticalBlockBorderWrapper"],
+ [data-testid="stSidebar"] [data-testid="stPageLink"] a,
+ #ta-sidebar-toggle{transition:none !important}
+}
 </style>
 """
 
@@ -2840,6 +2992,7 @@ def setup(title: str, icon: str = "📈", layout: str = "wide") -> None:
     st.markdown(CANVA_CSS, unsafe_allow_html=True)
     st.markdown(GLASS_CSS, unsafe_allow_html=True)
     _menu()
+    _install_sidebar_toggle()
     password_gate()
     # Navigation is the sidebar only (no ☰ Menu button, no back-to-top
     # floating button -- both removed 19 Dec). initial_sidebar_state=
