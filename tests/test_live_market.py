@@ -121,7 +121,7 @@ def test_error_kind_and_sanitize_never_echo_token():
     assert _error_kind("HTTP 401 token expired") == "auth"
     assert _error_kind("REST rate limit (429)") == "rate_limit"
     assert _error_kind("websocket handshake failed") == "connection"
-    secret = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9abcdef"
+    secret = "x" * 40  # token-like long string, not a real credential
     assert secret not in _sanitize_error(f"failed with {secret} ok")
     hub = LiveMarketHub("t")
     hub._last_error = "Upstox WebSocket authorization HTTP 403: forbidden"
