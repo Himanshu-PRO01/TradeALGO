@@ -2127,6 +2127,68 @@ input,textarea,[data-baseweb="select"]>div{background:#fff !important;color:var(
  .block-container{padding:.75rem .75rem 7.5rem !important}
  h1{font-size:24px !important} h2{font-size:21px !important}
 }
+/* Card polish (19 Dec screenshot: step cards were tall empty boxes, text
+   stuck to the top, cards touching each other). One shared card style for
+   metric / step / info cards on every page: height follows content (no
+   min-height), balanced padding, consistent 14px gaps, title/body spacing
+   tight, and content vertically centred if a row stretches the card. */
+.ab-card,[data-testid="stVerticalBlockBorderWrapper"],[data-testid="stMetric"],
+[data-testid="stExpander"],[data-testid="stForm"],.ab-check,.ab-strip{
+ background:#FFFFFF !important;color:#172033 !important;
+ border:1px solid #D9E2EE !important;border-radius:14px !important;
+ height:auto !important;min-height:0 !important;margin:0 !important;
+ padding:14px 16px !important;box-shadow:0 2px 10px rgba(0,0,0,.14) !important}
+.ab-card{display:flex !important;flex-direction:column !important;
+ justify-content:center !important;gap:6px !important}
+[data-testid="stVerticalBlockBorderWrapper"]>[data-testid="stVerticalBlock"]{
+ gap:6px !important;justify-content:center !important}
+.ab-card h2,.ab-card h3,.ab-card h4,
+[data-testid="stVerticalBlockBorderWrapper"] h2,
+[data-testid="stVerticalBlockBorderWrapper"] h3,
+[data-testid="stVerticalBlockBorderWrapper"] h4{margin:0 !important;
+ font-size:18px !important;line-height:1.3 !important;color:#172033 !important}
+.ab-card p,[data-testid="stVerticalBlockBorderWrapper"] p{margin:0 !important;
+ font-size:15px !important;line-height:1.5 !important;color:#334155 !important}
+[data-testid="stHorizontalBlock"]{gap:14px !important}
+[data-testid="stHorizontalBlock"]:has([data-testid="stVerticalBlockBorderWrapper"]),
+[data-testid="stHorizontalBlock"]:has(.ab-card){align-items:flex-start !important}
+[data-testid="stMain"] [data-testid="stVerticalBlock"]{gap:14px !important}
+[data-testid="stMetric"]{padding:12px 14px !important}
+[data-testid="stMetricLabel"] p{color:#475569 !important}
+[data-testid="stMetricValue"]{color:#172033 !important;line-height:1.25 !important}
+[data-testid="stMetricDelta"]{color:#475569 !important}
+/* Contrast: white card = dark text, dark surface = light text. Captions and
+   labels inherit the surface they sit on instead of one global grey. */
+[data-testid="stCaptionContainer"]{color:#C3D0E0 !important}
+.ab-card [data-testid="stCaptionContainer"],
+[data-testid="stVerticalBlockBorderWrapper"] [data-testid="stCaptionContainer"],
+[data-testid="stForm"] [data-testid="stCaptionContainer"],
+[data-testid="stExpander"] [data-testid="stCaptionContainer"],
+.st-key-utility_bar [data-testid="stCaptionContainer"],
+.st-key-top_menu_drawer [data-testid="stCaptionContainer"]{color:#475569 !important}
+[data-testid="stForm"] label,[data-testid="stForm"] [data-testid="stWidgetLabel"] p,
+[data-testid="stExpander"] summary,[data-testid="stExpander"] summary p{color:#172033 !important}
+[data-testid="stSidebar"] p,[data-testid="stSidebar"] label,
+[data-testid="stSidebar"] [data-testid="stCaptionContainer"]{color:#D7E1EF !important}
+.ab-check b{color:#172033 !important}
+.ab-check .txt,.ab-check .txt span{color:#334155 !important}
+.ab-strip .lab{color:#475569 !important}
+.ab-strip .val{color:#172033 !important}
+/* Buttons: text always readable on its own background. Secondary was pale
+   blue-on-pale-blue; the ☰ Menu buttons looked faint/washed out. */
+.stButton>button[kind="secondary"],.stDownloadButton>button[kind="secondary"]{
+ background:#EAF0FE !important;color:#1D4ED8 !important;
+ border:1px solid #93B4F5 !important;font-weight:800 !important;opacity:1 !important}
+.stButton>button[kind="secondary"]:hover{background:#D8E6FD !important;color:#1E40AF !important}
+.st-key-top_menu button,.st-key-desk_menu_button button,.st-key-desk_top_menu button{
+ background:#2563EB !important;color:#FFFFFF !important;
+ border:2px solid #1D4ED8 !important;font-weight:800 !important;
+ font-size:15px !important;opacity:1 !important;
+ box-shadow:0 2px 8px rgba(37,99,235,.35) !important}
+.st-key-top_menu button:hover,.st-key-desk_menu_button button:hover,
+.st-key-desk_top_menu button:hover{background:#1D4ED8 !important;color:#FFFFFF !important}
+.st-key-top_menu button p,.st-key-desk_menu_button button p,
+.st-key-desk_top_menu button p{color:#FFFFFF !important}
 </style>
 """
 

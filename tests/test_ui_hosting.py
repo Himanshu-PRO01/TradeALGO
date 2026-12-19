@@ -424,3 +424,34 @@ def test_glass_ui_layer_applied():
     assert "@media (max-width:700px)" in css  # lighter blur on phone
     src = pathlib.Path(ui.__file__).read_text(encoding="utf-8")
     assert "st.markdown(GLASS_CSS" in src
+
+
+def test_card_polish_and_contrast():
+    """Step cards: no tall empty boxes; dark/white text contrast; menu clear."""
+    from algobot import ui
+    css = ui.CANVA_CSS
+    # Cards hug their content, balanced padding, consistent gaps.
+    assert "min-height:0 !important" in css
+    assert "padding:14px 16px" in css
+    assert "gap:14px" in css
+    assert "justify-content:center" in css  # content vertically balanced
+    assert "stVerticalBlockBorderWrapper" in css  # bordered step/info cards
+    # White card = dark text; caption on white is dark slate, not pale grey.
+    assert ".ab-card p" in css and "color:#334155" in css
+    assert "color:#475569" in css
+    # Dark sidebar keeps light text.
+    assert '[data-testid="stSidebar"] p' in css and "#D7E1EF" in css
+    # Menu buttons solid blue with white text, never pale secondary.
+    assert ".st-key-top_menu button" in css
+    assert ".st-key-desk_menu_button button" in css
+    assert "background:#2563EB" in css and "color:#FFFFFF" in css
+
+
+def test_desk_hero_contrast():
+    """White hero must not force dark text onto the dark HUD / dark button."""
+    src = pathlib.Path("Trading_Desk.py").read_text(encoding="utf-8")
+    assert ".ta-hero *,.ta-card *" not in src  # blanket override removed
+    assert ".ta-hero .ta-hud-card{background:#172033" in src
+    assert ".ta-hero .ta-hud-row b{color:#FFFFFF" in src
+    assert ".ta-hero .ta-btn.secondary{background:#172033 !important;color:#FFFFFF" in src
+    assert ".st-key-desk_menu_button button p { color: #FFFFFF" in src

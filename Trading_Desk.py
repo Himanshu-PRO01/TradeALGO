@@ -31,7 +31,12 @@ _DESK_MENU_CSS = """
   display: inline-flex !important; visibility: visible !important; opacity: 1 !important;
   min-height: 44px !important; min-width: 44px !important;
   position: relative !important; z-index: 1001 !important; pointer-events: auto !important;
+  background: #2563EB !important; color: #FFFFFF !important;
+  border: 2px solid #1D4ED8 !important; font-weight: 800 !important; font-size: 15px !important;
+  box-shadow: 0 2px 8px rgba(37,99,235,.35) !important;
 }
+.st-key-desk_menu_button button p { color: #FFFFFF !important; }
+.st-key-desk_menu_button button:hover { background: #1D4ED8 !important; color: #FFFFFF !important; }
 .st-key-desk_menu_drawer [data-testid="stPageLink"] a,
 .st-key-desk_menu_drawer button { min-height: 44px !important; pointer-events: auto !important; }
 </style>
@@ -243,7 +248,12 @@ header[data-testid="stHeader"] {
   display: inline-flex !important; visibility: visible !important; opacity: 1 !important;
   min-height: 44px !important; min-width: 44px !important;
   position: relative !important; z-index: 1001 !important; pointer-events: auto !important;
+  background: #2563EB !important; color: #FFFFFF !important;
+  border: 2px solid #1D4ED8 !important; font-weight: 800 !important; font-size: 15px !important;
+  box-shadow: 0 2px 8px rgba(37,99,235,.35) !important;
 }
+.st-key-desk_menu_button button p { color: #FFFFFF !important; }
+.st-key-desk_menu_button button:hover { background: #1D4ED8 !important; color: #FFFFFF !important; }
 .st-key-desk_menu_drawer [data-testid="stPageLink"] a,
 .st-key-desk_menu_drawer button { min-height: 44px !important; pointer-events: auto !important; }
 
@@ -1611,7 +1621,22 @@ st.markdown("""
 .ta-hero::after{display:none !important;content:none !important}
 .ta-hero,.ta-card,.ta-panel,[class*="ta-kpi"]{background:#FFFFFF !important;color:#172033 !important;
  border-radius:16px !important;border:1px solid #E2E8F0 !important}
-.ta-hero *,.ta-card *,.ta-panel *{color:#172033 !important}
+.ta-hero .ta-hero-title,.ta-hero .ta-hero-sub,.ta-card *,.ta-panel *{color:#172033 !important}
+.ta-hero .ta-hero-sub{color:#334155 !important}
+.ta-hero .ta-kicker{background:#EAF0FE !important;border-color:#BFDBFE !important;color:#1D4ED8 !important}
+/* Dark DESK STATUS panel inside the white hero: light text on dark. */
+.ta-hero .ta-hud-card{background:#172033 !important;border:1px solid #24344D !important;color:#E8EEF7 !important}
+.ta-hero .ta-hud-title{color:#B9C6D8 !important}
+.ta-hero .ta-hud-row span{color:#C3D0E0 !important}
+.ta-hero .ta-hud-row b{color:#FFFFFF !important}
+.ta-hero .ta-hud-row b.green{color:#20D9A0 !important}
+.ta-hero .ta-hud-row b.blue{color:#7DD3FC !important}
+.ta-hero .ta-mantra-text{color:#C3D0E0 !important}
+.ta-hero .ta-mantra-em{color:#20D9A0 !important}
+/* Hero buttons: primary blue/white, secondary dark/white -- never dark on dark. */
+.ta-hero .ta-btn.primary{background:#2563EB !important;color:#FFFFFF !important}
+.ta-hero .ta-btn.secondary{background:#172033 !important;color:#FFFFFF !important;border:1px solid #172033 !important}
+.ta-hero .ta-btn.secondary:hover{background:#24344D !important;color:#FFFFFF !important}
 .block-container{padding-bottom:7.5rem !important}
 @media (max-width:700px){
  [data-testid="stHorizontalBlock"]{flex-direction:column !important}
