@@ -43,7 +43,7 @@ def test_configs_yaml_option_loads_repository_configs():
     at = AppTest.from_file(APP, default_timeout=90)
     at.run()
     assert not at.exception
-    at.radio(key="strategy_mode").set_value("📁 Load from configs/ YAML").run()
+    at.segmented_control(key="strategy_mode_tabs").set_value("📁 Load from configs/ YAML").run()
     assert not at.exception
     assert at.selectbox(key="bt_yaml_select") is not None
     at.button(key="btn_run").click().run()
@@ -54,7 +54,7 @@ def test_vision_upload_mode_can_be_selected_in_backtest():
     at = AppTest.from_file(APP, default_timeout=90)
     at.run()
     assert not at.exception
-    at.radio(key="strategy_mode").set_value("📸 AI Photo-to-Strategy (Upload Image)").run()
+    at.segmented_control(key="strategy_mode_tabs").set_value("📸 AI Photo-to-Strategy (Upload Image)").run()
     assert not at.exception
     assert at.file_uploader(key="bt_photo_file") is not None
 
