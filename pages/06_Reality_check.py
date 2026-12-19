@@ -28,7 +28,7 @@ with st.expander("New here? Read this first", expanded=True):
 raw = st.session_state.get("last_raw")
 prices = st.session_state.get("last_prices")
 if raw is None or prices is None:
-    st.info("Nothing to check yet — run a backtest first. This page stress-tests the strategy and prices from your last Backtest run in this session.")
+    st.info("Nothing to check yet. Run a backtest on the Backtest page first — this page stress-tests the strategy and prices from your last run in this session.")
     ui.page_link("pages/05_Backtest.py", label="▶ Open Backtest and run a sample", icon="📊")
     ui.workflow_nav("reality", complete=st.session_state.get("audit_report") is not None)
     st.stop()
