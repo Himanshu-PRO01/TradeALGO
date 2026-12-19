@@ -1,6 +1,9 @@
-# TradeALGO ₹10k Capital Blueprint: NIFTY Intraday Options Buying (1 Lot)
-# Designed to grow ₹10,000 accounts with positive expectancy, low drawdown,
-# and zero account blow-up risk.
+# WARNING: legacy preset, kept for comparison only. The backtest engine
+# trades the UNDERLYING price, not option premium, and quantity 25 is an
+# old lot size -- so this file does NOT model a real 1-lot NIFTY option
+# trade and its results must not be trusted for options. For the defined-
+# risk spread design use configs/nifty_10k_defined_risk.yaml instead.
+# Paper/backtest only; no profit guarantee.
 name: conservative_10k_options
 capital: 10000
 
