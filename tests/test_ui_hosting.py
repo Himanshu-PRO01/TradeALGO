@@ -385,7 +385,7 @@ def test_canva_design_layer_applied():
     assert "flex-direction:column" in css  # phone columns stack
     assert ".ab-pill" in css and "border-radius:999px" in css
     assert ".ta-drawer-title" in css  # drawer heading styled, no overlap
-    assert "padding:1rem 1rem 7.5rem" in css  # bottom safe area
+    assert "padding:.75rem 1rem 7.5rem" in css  # bottom safe area
     src = pathlib.Path(ui.__file__).read_text(encoding="utf-8")
     assert "st.markdown(CANVA_CSS" in src
     assert "_ta_last_page" in src  # menu auto-close on navigation
@@ -400,3 +400,14 @@ def test_compact_one_row_header():
     assert "☰ Menu" in header_src
     assert "min-height:56px" in ui.CANVA_CSS
     assert "flex-wrap:nowrap" in ui.CANVA_CSS
+
+
+def test_sidebar_links_never_break_letter_by_letter():
+    """Laptop screenshot: sidebar labels broke vertically letter-by-letter."""
+    from algobot import ui
+    css = ui.CANVA_CSS
+    assert "min-width:260px" in css  # desktop sidebar pinned readable width
+    assert "word-break:normal" in css
+    assert "overflow-wrap:normal" in css
+    assert "flex-wrap:nowrap" in css  # icon+label one row
+    assert "padding:12px 14px" in css  # compact cards, no cavernous space

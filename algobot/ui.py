@@ -2044,7 +2044,7 @@ CANVA_CSS = """
 .stApp{background:var(--ta-navy) !important;color:#E8EEF7 !important}
 .stApp::before,.stApp::after{display:none !important;content:none !important}
 [data-testid="stAppViewContainer"],[data-testid="stMain"]{background:var(--ta-navy) !important}
-.block-container{max-width:1200px !important;padding:1rem 1rem 7.5rem !important}
+.block-container{max-width:1200px !important;padding:.75rem 1rem 7.5rem !important}
 body,.stMarkdown,p,li{font-size:16px !important;line-height:1.55 !important}
 h1{font-size:28px !important} h2{font-size:24px !important} h3{font-size:20px !important}
 [data-testid="stCaptionContainer"],.stCaption{font-size:13px !important;color:var(--ta-muted) !important}
@@ -2054,7 +2054,7 @@ label,[data-testid="stWidgetLabel"] p{font-size:14px !important;font-weight:600 
 .st-key-utility_bar,.st-key-desk_header,.st-key-top_menu_drawer{
  background:var(--ta-card) !important;color:var(--ta-ink) !important;
  border:1px solid #E2E8F0 !important;border-radius:16px !important;
- padding:16px !important;box-shadow:0 4px 18px rgba(0,0,0,.18) !important}
+ padding:12px 14px !important;box-shadow:0 4px 18px rgba(0,0,0,.18) !important}
 [data-testid="stMetric"] * ,.st-key-utility_bar *,.st-key-desk_header *{color:var(--ta-ink) !important}
 [data-testid="stMetricValue"]{font-size:24px !important;font-weight:800 !important}
 [data-testid="stMetricLabel"]{font-size:12px !important;text-transform:uppercase;letter-spacing:.04em}
@@ -2089,10 +2089,34 @@ input,textarea,[data-baseweb="select"]>div{background:#fff !important;color:var(
 .ta-utility-tag{font-size:11px !important;letter-spacing:.06em;white-space:nowrap !important}
 .st-key-desk_header{padding:12px 16px !important;margin-top:8px !important}
 .st-key-desk_header h2{margin:0 !important}
-/* Sidebar laptop view like Canva slides 30-35 */
+/* Sidebar laptop view like Canva slides 30-35.
+   Laptop screenshot bug: nav labels broke letter-by-letter ("Ho w Tra deA...")
+   because layered CSS squeezed the link text into a narrow flex column.
+   Pin the sidebar width and keep icon+label on one readable row. */
 [data-testid="stSidebar"]{background:#111A2B !important}
-[data-testid="stSidebar"] a{color:#E8EEF7 !important;min-height:44px !important}
+@media (min-width:769px){
+ [data-testid="stSidebar"][aria-expanded="true"]{width:260px !important;min-width:260px !important;max-width:260px !important}
+ [data-testid="stSidebar"][aria-expanded="true"]>div:first-child{width:260px !important;min-width:260px !important}
+}
+[data-testid="stSidebar"] [data-testid="stSidebarUserContent"]{padding:.75rem .6rem 1rem !important}
+[data-testid="stSidebar"] [data-testid="stVerticalBlock"]{gap:.15rem !important}
+[data-testid="stSidebar"] [data-testid="stPageLink"]{width:100% !important;margin:1px 0 !important}
+[data-testid="stSidebar"] [data-testid="stPageLink"] a{color:#E8EEF7 !important;min-height:40px !important;
+ display:flex !important;flex-direction:row !important;flex-wrap:nowrap !important;align-items:center !important;
+ gap:8px !important;width:100% !important;padding:7px 10px !important;box-sizing:border-box !important}
+[data-testid="stSidebar"] [data-testid="stPageLink"] a span:first-child{flex:0 0 auto !important;width:auto !important;min-width:0 !important;margin:0 !important}
+[data-testid="stSidebar"] [data-testid="stPageLink"] a p{flex:1 1 auto !important;min-width:0 !important;
+ white-space:normal !important;word-break:normal !important;overflow-wrap:normal !important;
+ font-size:14px !important;line-height:1.3 !important;margin:0 !important}
 [data-testid="stSidebar"] a[aria-current="page"]{background:var(--ta-blue) !important;color:#fff !important;border-radius:10px !important}
+.ab-menu-head{padding:10px 12px !important;margin-bottom:6px !important}
+.ab-menu-section{margin:10px 6px 3px !important}
+/* Cards: compact, consistent padding; no cavernous empty space */
+[data-testid="stVerticalBlock"]{gap:.75rem !important}
+[data-testid="stHorizontalBlock"]{gap:.75rem !important}
+[data-testid="stMetric"]{padding:10px 12px !important}
+[data-testid="stExpander"] details{padding:2px 4px !important}
+[data-testid="stForm"]{padding:12px 14px !important}
 /* Fixed chrome never covers content */
 .ta-back-to-top{bottom:96px !important;right:16px !important;z-index:999 !important;
  background:var(--ta-blue) !important;color:#fff !important;border-radius:999px !important;
