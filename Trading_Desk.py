@@ -1036,6 +1036,33 @@ button p{white-space:normal !important;overflow:visible !important;text-overflow
 #ta-sidebar-toggle{
  z-index:2147483000 !important;pointer-events:auto !important;
  visibility:visible !important;opacity:1 !important}
+/* Premium logo + cards final (20 Dec: Himanshu asked for a better logo
+   and better cards). Logo gets a soft glow; cards get a gradient edge
+   light, deeper glass, consistent radius/padding and tighter type. */
+.ta-logo-svg{
+ filter:drop-shadow(0 6px 16px rgba(37,99,235,.45)) drop-shadow(0 2px 6px rgba(20,184,166,.35)) !important}
+[data-testid="stMain"] [data-testid="stMetric"],
+[data-testid="stMain"] .ab-card,
+[data-testid="stMain"] [data-testid="stVerticalBlockBorderWrapper"],
+[data-testid="stMain"] [data-testid="stExpander"],
+[data-testid="stMain"] [data-testid="stForm"]{
+ border-radius:18px !important;
+ border:1px solid rgba(147,197,253,.28) !important;
+ background:
+  radial-gradient(520px 200px at 50% -60px,rgba(59,130,246,.20),transparent 70%),
+  linear-gradient(155deg,rgba(29,43,79,.78),rgba(11,18,38,.66)) !important;
+ -webkit-backdrop-filter:blur(16px) saturate(160%);backdrop-filter:blur(16px) saturate(160%);
+ box-shadow:0 18px 42px rgba(0,0,0,.42),0 0 0 1px rgba(255,255,255,.05),
+  inset 0 1px 0 rgba(255,255,255,.20),inset 0 -1px 0 rgba(20,184,166,.14) !important}
+[data-testid="stMain"] [data-testid="stMetric"]{padding:16px 18px !important}
+[data-testid="stMain"] [data-testid="stMetricValue"]{
+ font-size:1.7rem !important;font-weight:800 !important;color:#FFFFFF !important;
+ text-shadow:0 2px 14px rgba(59,130,246,.35) !important}
+[data-testid="stMain"] h1,[data-testid="stMain"] h2,[data-testid="stMain"] h3{
+ letter-spacing:-.015em !important;color:#FFFFFF !important}
+[data-testid="stMain"] h3{font-size:1.25rem !important;font-weight:800 !important;
+ margin-top:1.4rem !important;margin-bottom:.7rem !important}
+[data-testid="stMain"] p{line-height:1.6 !important}
 </style>
 """, unsafe_allow_html=True)
 

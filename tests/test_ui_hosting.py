@@ -775,3 +775,24 @@ def test_radio_cards_dom_proof_and_toggle_on_top():
         assert "z-index:2147483000 !important;pointer-events:auto" in css
     assert "btn.style.cssText" in src
     assert "z-index:2147483000;pointer-events:auto" in src
+
+
+def test_premium_logo_and_cards():
+    """20 Dec: Himanshu asked for a better logo and better cards. New
+    premium inline SVG (gradient tile, candlesticks, chart arrow) in
+    header/sidebar (ui) and login/loading (appstate), logo glow, and
+    premium glass cards: gradient edge light, deeper blur, glow shadow,
+    consistent radius and tighter typography -- both CSS layers."""
+    from algobot import ui
+    desk = pathlib.Path("Trading_Desk.py").read_text(encoding="utf-8")
+    appstate = pathlib.Path("algobot/appstate.py").read_text(encoding="utf-8")
+    for svg_src in (ui._LOGO_SVG, appstate):
+        assert 'class="ta-logo-svg"' in svg_src
+        assert "taLogoBg" in svg_src and "taLogoLine" in svg_src
+        assert "candlesticks" in svg_src or "rgba(20,184,166,.75)" in svg_src
+    for css in (ui.GLASS_CSS, desk):
+        assert "Premium logo + cards final" in css
+        assert "drop-shadow(0 6px 16px rgba(37,99,235,.45))" in css
+        assert "border-radius:18px !important" in css
+        assert "rgba(147,197,253,.28)" in css
+        assert "blur(16px) saturate(160%)" in css

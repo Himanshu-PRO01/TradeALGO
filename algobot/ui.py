@@ -36,11 +36,33 @@ def is_dark_mode() -> bool:
 # alt text "TradeALGO / Trading Desk" clipped in the header card).
 _LOGO_SVG = (
     '<svg class="ta-logo-svg" viewBox="0 0 48 48" role="img" aria-label="TradeALGO logo">'
-    '<rect x="2" y="2" width="44" height="44" rx="12" fill="#172033" '
-    'stroke="rgba(255,255,255,.28)" stroke-width="1.5"/>'
-    '<polyline points="10,32 19,24 26,28 37,15" fill="none" stroke="#20D9A0" '
-    'stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>'
-    '<circle cx="37" cy="15" r="3.5" fill="#2F7DF6"/></svg>'
+    '<defs>'
+    '<linearGradient id="taLogoBg" x1="0" y1="0" x2="1" y2="1">'
+    '<stop offset="0" stop-color="#1D2B4F"/><stop offset=".55" stop-color="#172033"/>'
+    '<stop offset="1" stop-color="#0B3B4D"/></linearGradient>'
+    '<linearGradient id="taLogoLine" x1="0" y1="1" x2="1" y2="0">'
+    '<stop offset="0" stop-color="#14B8A6"/><stop offset=".55" stop-color="#20D9A0"/>'
+    '<stop offset="1" stop-color="#60A5FA"/></linearGradient>'
+    '</defs>'
+    '<rect x="1.5" y="1.5" width="45" height="45" rx="13" fill="url(#taLogoBg)" '
+    'stroke="rgba(147,197,253,.55)" stroke-width="1.5"/>'
+    '<rect x="5" y="5" width="38" height="38" rx="10" fill="none" '
+    'stroke="rgba(255,255,255,.10)" stroke-width="1"/>'
+    # faint candlesticks behind the arrow
+    '<g stroke-linecap="round">'
+    '<line x1="13" y1="24" x2="13" y2="37" stroke="rgba(20,184,166,.55)" stroke-width="2"/>'
+    '<rect x="10.5" y="28" width="5" height="7" rx="1.5" fill="rgba(20,184,166,.75)"/>'
+    '<line x1="23" y1="19" x2="23" y2="33" stroke="rgba(32,217,160,.55)" stroke-width="2"/>'
+    '<rect x="20.5" y="23" width="5" height="8" rx="1.5" fill="rgba(32,217,160,.80)"/>'
+    '<line x1="33" y1="13" x2="33" y2="27" stroke="rgba(96,165,250,.60)" stroke-width="2"/>'
+    '<rect x="30.5" y="17" width="5" height="8" rx="1.5" fill="rgba(96,165,250,.85)"/>'
+    '</g>'
+    '<polyline points="9,34 18,26 25,29.5 37,15" fill="none" stroke="url(#taLogoLine)" '
+    'stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>'
+    '<path d="M31.5 14.5 L37.8 13.8 L37.2 20.2" fill="none" stroke="#60A5FA" '
+    'stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>'
+    '<circle cx="37" cy="15" r="2.6" fill="#FFFFFF"/>'
+    '</svg>'
 )
 
 
@@ -2915,6 +2937,33 @@ html.ta-sidebar-closed #ta-sidebar-toggle{left:8px !important}
 #ta-sidebar-toggle{
  z-index:2147483000 !important;pointer-events:auto !important;
  visibility:visible !important;opacity:1 !important}
+/* Premium logo + cards final (20 Dec: Himanshu asked for a better logo
+   and better cards). Logo gets a soft glow; cards get a gradient edge
+   light, deeper glass, consistent radius/padding and tighter type. */
+.ta-logo-svg{
+ filter:drop-shadow(0 6px 16px rgba(37,99,235,.45)) drop-shadow(0 2px 6px rgba(20,184,166,.35)) !important}
+[data-testid="stMain"] [data-testid="stMetric"],
+[data-testid="stMain"] .ab-card,
+[data-testid="stMain"] [data-testid="stVerticalBlockBorderWrapper"],
+[data-testid="stMain"] [data-testid="stExpander"],
+[data-testid="stMain"] [data-testid="stForm"]{
+ border-radius:18px !important;
+ border:1px solid rgba(147,197,253,.28) !important;
+ background:
+  radial-gradient(520px 200px at 50% -60px,rgba(59,130,246,.20),transparent 70%),
+  linear-gradient(155deg,rgba(29,43,79,.78),rgba(11,18,38,.66)) !important;
+ -webkit-backdrop-filter:blur(16px) saturate(160%);backdrop-filter:blur(16px) saturate(160%);
+ box-shadow:0 18px 42px rgba(0,0,0,.42),0 0 0 1px rgba(255,255,255,.05),
+  inset 0 1px 0 rgba(255,255,255,.20),inset 0 -1px 0 rgba(20,184,166,.14) !important}
+[data-testid="stMain"] [data-testid="stMetric"]{padding:16px 18px !important}
+[data-testid="stMain"] [data-testid="stMetricValue"]{
+ font-size:1.7rem !important;font-weight:800 !important;color:#FFFFFF !important;
+ text-shadow:0 2px 14px rgba(59,130,246,.35) !important}
+[data-testid="stMain"] h1,[data-testid="stMain"] h2,[data-testid="stMain"] h3{
+ letter-spacing:-.015em !important;color:#FFFFFF !important}
+[data-testid="stMain"] h3{font-size:1.25rem !important;font-weight:800 !important;
+ margin-top:1.4rem !important;margin-bottom:.7rem !important}
+[data-testid="stMain"] p{line-height:1.6 !important}
 </style>
 """
 
