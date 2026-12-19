@@ -148,6 +148,24 @@ def live_label(as_of, now=None, max_age_minutes: float = 5) -> str:
     return f"LAST SESSION · Upstox · market closed · as of {stamp}"
 
 
+def trim_post_close_bars(df: pd.DataFrame) -> pd.DataFrame:
+    """Drop intraday candles starting at/after the 15:30 IST close.
+
+    Yahoo/Upstox feeds pad the close with flat 15:30-15:38 candles and a
+    spurious 15:39 drop bar. Those are not real trading: they flatten the
+    chart tail, fake a later "as of" time, and can make last-session data
+    look fresh. Bars are timestamped by start time, so the last real
+    1-minute bar starts 15:29 and anything >= 15:30 goes. Daily bars
+    (midnight stamps) are unaffected.
+    """
+    if df is None or df.empty:
+        return df
+    idx = pd.DatetimeIndex(df.index)
+    if idx.tz is not None:
+        idx = idx.tz_convert("Asia/Kolkata").tz_localize(None)
+    return df.loc[(idx.hour * 60 + idx.minute) < (15 * 60 + 30)]
+
+
 def fetch_delayed_chart(label: str, interval_minutes: int = 1, window: int = 240):
     """Real delayed bars for the latest session only (weekend-safe).
 
@@ -165,6 +183,7 @@ def fetch_delayed_chart(label: str, interval_minutes: int = 1, window: int = 240
                 close=("close", "last"),
                 volume=("volume", "sum") if "volume" in df.columns else ("close", "size"),
             ).dropna(subset=["open", "high", "low", "close"])
+    df = trim_post_close_bars(df)
     if df.empty:
         raise LiveDataError(f"No delayed bars available for {label}.")
     latest_date = df.index.normalize().max()

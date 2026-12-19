@@ -65,3 +65,26 @@ def test_live_label_never_live_when_market_closed_or_stale():
     # After close same day -> LAST SESSION
     assert live_label(pd.Timestamp("2026-12-18 15:29"),
                       now=pd.Timestamp("2026-12-18 18:00")).startswith("LAST SESSION")
+
+
+def test_trim_post_close_bars_drops_flat_padding_and_drop_artefact(monkeypatch):
+    import pandas as pd
+    import algobot.live_data as live_data
+    # Friday session: real bars to 15:29, then the feed's flat 15:30-15:38
+    # padding at 25,808.05 and the spurious 15:39 drop artefact.
+    idx = pd.DatetimeIndex(
+        ["2026-12-18 15:27", "2026-12-18 15:28", "2026-12-18 15:29"]
+        + [f"2026-12-18 15:{m}" for m in range(30, 39)]
+        + ["2026-12-18 15:39"]
+    )
+    closes = [25801.0, 25805.5, 25808.05] + [25808.05] * 9 + [25720.0]
+    df = pd.DataFrame({"open": closes, "high": closes, "low": closes,
+                       "close": closes, "volume": [0] * len(closes)}, index=idx)
+    trimmed = live_data.trim_post_close_bars(df)
+    assert len(trimmed) == 3
+    assert str(trimmed.index[-1]) == "2026-12-18 15:29:00"
+    assert trimmed["close"].iloc[-1] == 25808.05
+    # fetch_delayed_chart applies the same trim, so as_of is the real close.
+    monkeypatch.setattr(live_data, "fetch_ohlc", lambda *a, **k: df)
+    out, as_of = live_data.fetch_delayed_chart("Nifty 50", 1, 240)
+    assert len(out) == 3 and str(as_of) == "2026-12-18 15:29:00"
