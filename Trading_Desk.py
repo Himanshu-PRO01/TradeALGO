@@ -2007,9 +2007,20 @@ html.ta-sidebar-closed #ta-sidebar-toggle{left:8px !important}
  background:linear-gradient(150deg,rgba(37,99,235,.42),rgba(20,184,166,.22)) !important;
  box-shadow:0 0 0 2px rgba(59,130,246,.75),0 12px 30px rgba(37,99,235,.45),
   inset 0 1px 0 rgba(255,255,255,.22) !important}
-/* Toggle sits outside the sidebar so it never covers the native
-   collapse button; closed state drops below the native expand one. */
-#ta-sidebar-toggle{left:206px !important;top:10px !important;width:44px !important;height:44px !important;background:linear-gradient(135deg,#2563EB,#14B8A6) !important;border-radius:13px !important}
+/* Toggle fresh-load final (20 Dec live PR #42: fresh load/reload
+   home par button tiny clipped sliver, click nahi; dusre page theek).
+   Button sidebar ke andar top-right hai (left:206), isliye is final
+   rule me max z-index + poori geometry lock hai -- Desk ki late CSS
+   layer z-index 100008 par gira kar sidebar se button dhak deti thi.
+   Ye rule har layer me sabse aakhir me aati hai aur JS bhi inline
+   !important pin karta hai, taaki fresh load par bhi poora 44px
+   button dikhe aur clickable rahe. Closed: bahar top-left. */
+#ta-sidebar-toggle{left:206px !important;top:10px !important;width:44px !important;height:44px !important;
+ min-width:44px !important;min-height:44px !important;z-index:2147483000 !important;
+ pointer-events:auto !important;visibility:visible !important;opacity:1 !important;
+ transform:none !important;clip-path:none !important;margin:0 !important;padding:0 !important;
+ box-sizing:border-box !important;overflow:visible !important;
+ background:linear-gradient(135deg,#2563EB,#14B8A6) !important;border-radius:13px !important}
 html.ta-sidebar-closed #ta-sidebar-toggle{left:10px !important;top:10px !important}
 @media (max-width:768px){
  #ta-sidebar-toggle{left:calc(min(86vw,320px) - 54px) !important;top:10px !important}

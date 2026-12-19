@@ -862,3 +862,34 @@ def test_header_no_theme_toggle_big_logo_toggle_position():
     assert "#ta-sidebar-toggle{left:206px !important;top:10px !important" in ui.GLASS_CSS
     assert "html.ta-sidebar-closed #ta-sidebar-toggle{left:10px !important;top:10px !important}" in ui.GLASS_CSS
     assert '"206px"' in src and "linear-gradient(135deg,#2563EB,#14B8A6)" in src
+
+
+def test_toggle_fresh_load_home_not_clipped():
+    """20 Dec live PR #42: fresh load/reload home par sidebar button
+    sirf tiny clipped sliver dikha, click nahi hua; dusre page par
+    theek. Jad: button sidebar ke andar (left:206) gaya lekin Desk ki
+    sabse late CSS layer z-index 100008 par gira deti thi, sidebar
+    stack button ko dhak deta tha; dusre pages par GLASS max z-index
+    jeet-ta tha. Fix: dono layers ki final rule me max z-index +
+    geometry lock, aur JS inline styles !important pin + fresh-load
+    self-heal re-assert."""
+    from algobot import ui
+    desk = pathlib.Path("Trading_Desk.py").read_text(encoding="utf-8")
+    src = pathlib.Path("algobot/ui.py").read_text(encoding="utf-8")
+    for css in (ui.GLASS_CSS, desk):
+        assert "Toggle fresh-load final" in css
+        # Final rule (last #ta-sidebar-toggle geometry rule) locks
+        # stacking above the sidebar, not just position.
+        final = css.rsplit("#ta-sidebar-toggle{left:206px", 1)[1]
+        assert "z-index:2147483000 !important" in final
+        assert "min-width:44px !important;min-height:44px !important" in final
+        assert "pointer-events:auto !important" in final
+        assert "transform:none !important;clip-path:none !important" in final
+    # JS pins with !important priority (plain inline loses to
+    # stylesheet !important) and self-heals during fresh load.
+    assert 'btn.style.setProperty(prop, value, "important")' in src
+    assert 'pin("z-index", "2147483000")' in src
+    assert 'pin("left", closed ? "10px"' in src
+    assert "const heal = () => {" in src
+    assert "btn.parentElement !== doc.body" in src
+    assert "[50, 250, 750, 1500, 3000]" in src
