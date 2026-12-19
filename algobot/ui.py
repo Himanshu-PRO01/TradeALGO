@@ -3155,7 +3155,6 @@ html.ta-sidebar-closed #ta-sidebar-toggle{left:10px !important;top:10px !importa
 .ta-pnl-val.down{color:#F87171 !important}
 .ta-pnl-val.warn{color:#FBBF24 !important}
 @media (max-width:700px){.ta-pnl-grid{grid-template-columns:repeat(2,1fr) !important}}
-</style>
 /* Sweep fixes final (20 Dec live 28-page sweep, 22 pass):
    Journal+Feedback form labels dark-on-dark, Feedback select text
    truncate, Agent Simulation table last column clipped, sidebar
@@ -3186,6 +3185,7 @@ html.ta-sidebar-closed #ta-sidebar-toggle{left:10px !important;top:10px !importa
  [data-testid="stMain"] [data-testid="stSelectbox"] div[data-baseweb="select"]>div{min-height:48px !important}
  [data-testid="stDataFrame"]{font-size:13px !important}
 }
+</style>
 """
 
 WORKFLOW_STEPS = [

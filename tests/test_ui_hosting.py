@@ -917,3 +917,43 @@ def test_sweep_fixes_labels_select_table_sidebar():
     assert "zero=False" in tick
     charts = (root / "algobot" / "charts.py").read_text(encoding="utf-8")
     assert "spurious final bar" in charts
+
+
+def test_css_never_renders_as_raw_text():
+    """PR #44 regression: sweep CSS was appended after </style> in
+    GLASS_CSS, so every page printed the CSS as raw text at the top
+    and the label/select/table fixes never applied. Every string
+    constant that carries a <style> block must contain ONLY style
+    blocks -- any text outside them renders as visible page text."""
+    import ast
+    import re
+    from pathlib import Path
+
+    root = Path(__file__).resolve().parents[1]
+    for rel in ("algobot/ui.py", "Trading_Desk.py"):
+        tree = ast.parse((root / rel).read_text(encoding="utf-8"))
+        checked = 0
+        for node in ast.walk(tree):
+            if (
+                isinstance(node, ast.Constant)
+                and isinstance(node.value, str)
+                and "<style" in node.value
+            ):
+                checked += 1
+                rest = re.sub(
+                    r"<style.*?</style>", "", node.value, flags=re.S
+                ).strip()
+                assert not rest, (
+                    f"{rel}:{node.lineno} has text outside <style> "
+                    f"(renders as raw page text): {rest[:120]!r}"
+                )
+        assert checked >= 3, f"{rel}: expected several CSS blocks"
+    # The sweep fixes themselves must sit inside the style block.
+    glass = ui.GLASS_CSS
+    assert glass.strip().endswith("</style>")
+    assert glass.index("Sweep fixes final") < glass.rindex("</style>")
+    assert 'stWidgetLabel' in glass and "overflow-wrap:anywhere" in glass
+    # Tick Engine y-axis must show movement, not a flat 0-26000 line.
+    tick = (root / "pages" / "25_Tick_Engine.py").read_text(encoding="utf-8")
+    assert "zero=False, domain=[_lo - _pad, _hi + _pad]" in tick
+    assert "st.line_chart" not in tick
