@@ -109,10 +109,43 @@ def delayed_label(as_of, now=None) -> str:
     return f"{kind} · Yahoo Finance (free, delayed) · as of {stamp}"
 
 
-def live_label(as_of) -> str:
+def market_is_open(now=None) -> bool:
+    """NSE cash session: Mon-Fri 09:15-15:30 IST (holidays not modelled)."""
     import pandas as _pd
 
-    return f"LIVE · Upstox · as of {_pd.Timestamp(as_of).strftime('%d %b %Y %H:%M:%S IST')}"
+    if now is None:
+        now = _pd.Timestamp.now(tz="Asia/Kolkata").tz_localize(None)
+    now = _pd.Timestamp(now)
+    if now.tzinfo is not None:
+        now = now.tz_convert("Asia/Kolkata").tz_localize(None)
+    return now.weekday() < 5 and (9, 15) <= (now.hour, now.minute) <= (15, 30)
+
+
+def live_label(as_of, now=None, max_age_minutes: float = 5) -> str:
+    """Honest Upstox label: LIVE only for a fresh tick in an open market.
+
+    A connected hub on a Saturday (or with a stale last tick) must never
+    read LIVE — it is last-session data. Market open but tick older than
+    ``max_age_minutes`` reads DELAYED.
+    """
+    import pandas as _pd
+
+    ts = _pd.Timestamp(as_of)
+    if ts.tzinfo is not None:
+        ts = ts.tz_convert("Asia/Kolkata").tz_localize(None)
+    if now is None:
+        now = _pd.Timestamp.now(tz="Asia/Kolkata").tz_localize(None)
+    now = _pd.Timestamp(now)
+    if now.tzinfo is not None:
+        now = now.tz_convert("Asia/Kolkata").tz_localize(None)
+    stamp = ts.strftime("%d %b %Y %H:%M IST")
+    age_minutes = (now - ts).total_seconds() / 60
+    fresh = -1 <= age_minutes <= max_age_minutes and ts.normalize() == now.normalize()
+    if market_is_open(now) and fresh:
+        return f"LIVE · Upstox · as of {ts.strftime('%d %b %Y %H:%M:%S IST')}"
+    if market_is_open(now):
+        return f"DELAYED · Upstox · as of {stamp}"
+    return f"LAST SESSION · Upstox · market closed · as of {stamp}"
 
 
 def fetch_delayed_chart(label: str, interval_minutes: int = 1, window: int = 240):

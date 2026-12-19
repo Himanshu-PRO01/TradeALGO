@@ -1101,6 +1101,7 @@ if token:
     latest = hub.latest(instrument_key)
     bars = hub.snapshot(instrument_key, max_bars=window, interval_minutes=timeframe, latest_session_only=True, allow_live_fallback=True)
 
+bars_source = "upstox" if not bars.empty else ""
 if bars.empty:
     # Real delayed fallback (free Yahoo data; last session on weekends).
     # Honest DELAYED / LAST SESSION label everywhere, never presented as live.
@@ -1112,6 +1113,7 @@ if bars.empty:
         except LiveDataError:
             return pd.DataFrame()
     bars = _delayed(market_label, timeframe, window)
+    bars_source = "yahoo" if not bars.empty else ""
     data_label = delayed_label(bars.index[-1]) if not bars.empty else ""
 else:
     data_label = live_label(bars.index[-1])
@@ -1136,12 +1138,21 @@ if not bars.empty:
     analysis["Cumulative delta"] = analysis["Order-flow delta"].cumsum()
 
 feed = _feed_state(token, hub_status)
+if feed["status_text"] == "LIVE" and not data_label.startswith("LIVE"):
+    # Hub connected != live data: Saturday / stale tick is last session.
+    feed = {**feed, "label": "Market closed · last session data below",
+            "hud": "LAST SESSION", "status_text": "LAST SESSION"}
 status_text = feed["status_text"]
 topbar_slot.markdown(topbar_template.format(label=feed["label"]), unsafe_allow_html=True)
 hero_slot.markdown(hero_template.format(hud=feed["hud"]), unsafe_allow_html=True)
 
-price = float(latest["price"]) if latest else (float(bars["close"].iloc[-1]) if not bars.empty else None)
 is_live_data = data_label.startswith("LIVE")
+# Price must come from the same source as the chart bars — mixing a Yahoo
+# chart close with an Upstox tick (or a stale post-close tick) showed an
+# ~Rs80 gap. Only a fresh live Upstox tick may override the bar close.
+price = float(bars["close"].iloc[-1]) if not bars.empty else None
+if bars_source == "upstox" and latest and live_label(latest.get("datetime")).startswith("LIVE"):
+    price = float(latest["price"])
 change = (price - float(bars["close"].iloc[-2])) if price is not None and len(bars) >= 2 else None
 hma = float(analysis["HMA"].dropna().iloc[-1]) if not analysis.empty and analysis["HMA"].notna().any() else None
 flow = float(analysis["Order-flow delta"].iloc[-1]) if not analysis.empty else None
