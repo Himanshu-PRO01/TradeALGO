@@ -6,7 +6,6 @@ down, loss and sell; amber means caution or practice.
 """
 from __future__ import annotations
 
-import pathlib
 import sys
 from html import escape
 from typing import Iterable, Optional
@@ -31,13 +30,17 @@ def is_dark_mode() -> bool:
     return st.session_state.get("tradealgo_theme", "dark") == "dark"
 
 
-def _market_logo_base64() -> str:
-    """Return the exact Market Desk logo asset as a data URI payload."""
-    logo_path = pathlib.Path(__file__).resolve().parent / "assets" / "TradeALGO Market Desk Logo.webp"
-    if not logo_path.exists():
-        return ""
-    import base64
-    return base64.b64encode(logo_path.read_bytes()).decode("ascii")
+# Inline SVG logo: always renders, no asset file to go missing or be
+# mislabelled (the old .webp asset showed as a broken image with its
+# alt text "TradeALGO / Trading Desk" clipped in the header card).
+_LOGO_SVG = (
+    '<svg class="ta-logo-svg" viewBox="0 0 48 48" role="img" aria-label="TradeALGO logo">'
+    '<rect x="2" y="2" width="44" height="44" rx="12" fill="#172033" '
+    'stroke="rgba(255,255,255,.28)" stroke-width="1.5"/>'
+    '<polyline points="10,32 19,24 26,28 37,15" fill="none" stroke="#20D9A0" '
+    'stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>'
+    '<circle cx="37" cy="15" r="3.5" fill="#2F7DF6"/></svg>'
+)
 
 
 
@@ -260,17 +263,6 @@ header[data-testid="stHeader"] {
 }
 h1, h2, h3 { letter-spacing: -0.01em; }
 
-/* Exact TradeALGO Market Desk logo asset */
-.st-key-utility_bar .ta-market-logo-image {
-    width:148px;
-    max-width:38vw;
-    height:auto;
-    max-height:46px;
-    object-fit:contain;
-    object-position:left center;
-    display:block;
-    filter:drop-shadow(0 5px 12px rgba(37,99,235,.14));
-}
 
 
 /* Premium TradeALGO utility-bar logo */
@@ -1477,9 +1469,6 @@ label, [data-testid="stWidgetLabel"] p {
 .st-key-utility_bar .ta-utility-brand {
     flex:1 1 190px !important; min-width:0 !important; height:auto !important; overflow:visible !important;
 }
-.st-key-utility_bar .ta-market-logo-image {
-    width:auto !important; max-width:118px !important; max-height:38px !important; flex:0 1 auto;
-}
 .st-key-utility_bar .ta-utility-tag { font-size:.75rem !important; letter-spacing:.14em !important; color:#9fb0c3 !important; }
 .st-key-utility_bar .st-key-utility_actions {
     flex:0 1 auto !important; margin-left:auto !important;
@@ -1553,7 +1542,6 @@ label, [data-testid="stWidgetLabel"] p {
     .block-container, [data-testid="stMainBlockContainer"] {
         padding:.75rem .8rem 4.5rem !important; max-width:100vw !important;
     }
-    .st-key-utility_bar .ta-market-logo-image { max-width:92px !important; max-height:32px !important; }
     .st-key-utility_bar .ta-utility-brand { flex-basis:150px !important; }
     .st-key-utility_bar [data-testid="stPageLink"] a { padding:.5rem .55rem !important; font-size:.88rem !important; }
     .stTextInput input, .stNumberInput input, .stTextArea textarea { font-size:16px !important; }
@@ -1563,7 +1551,6 @@ label, [data-testid="stWidgetLabel"] p {
     }
 }
 @media (max-width:430px) {
-    .st-key-utility_bar .ta-market-logo-image { display:none !important; }
     .st-key-utility_bar .ta-utility-name { font-size:.98rem !important; }
 }
 
@@ -2436,6 +2423,26 @@ header[data-testid="stHeader"]{display:block !important;height:2.75rem !importan
   margin-left:0 !important;visibility:visible !important}
  .st-key-utility_bar{margin-left:52px !important}
 }
+/* Logo + sidebar brand final (19 Dec screenshots: broken logo image with
+   clipped alt text in the header; sidebar tagline wrapping to two lines,
+   Guest pill overflowing the brand card, excess empty space).
+   Inline SVG logo always renders; brand name appears once. */
+.ta-logo-svg{width:38px !important;height:38px !important;flex:0 0 38px !important;display:block !important}
+.st-key-utility_bar .ta-utility-brand{height:auto !important;overflow:visible !important;align-items:center !important;flex-wrap:nowrap !important}
+.st-key-utility_bar .ta-utility-name{white-space:nowrap !important;line-height:1.15 !important}
+.st-key-utility_bar .ta-utility-tag{white-space:nowrap !important;line-height:1.3 !important}
+.st-key-desk_header h2{line-height:1.25 !important;overflow:visible !important}
+.ab-menu-head{padding:10px 12px !important;margin:0 0 8px !important;box-sizing:border-box !important;max-width:100% !important;overflow:hidden !important}
+.ta-sidebar-brand{display:flex !important;align-items:center !important;gap:9px !important;flex-wrap:nowrap !important;min-width:0 !important}
+.ta-sidebar-mark{width:32px !important;height:32px !important;flex:0 0 32px !important;display:block !important}
+.ta-sidebar-mark .ta-logo-svg{width:32px !important;height:32px !important;flex-basis:32px !important}
+.ta-sidebar-word{white-space:nowrap !important;font-size:1.15rem !important;line-height:1.15 !important}
+.ta-sidebar-tag{margin:5px 0 0 41px !important;font-size:.58rem !important;letter-spacing:.13em !important;white-space:nowrap !important;line-height:1.3 !important}
+.ab-menu-head .ta-guest-label{display:inline-flex !important;max-width:calc(100% - 41px) !important;box-sizing:border-box !important;margin:8px 0 0 41px !important;padding:3px 9px !important;font-size:.72rem !important;white-space:nowrap !important;overflow:hidden !important;text-overflow:ellipsis !important}
+.ta-auth-logo-image{display:flex !important;align-items:center !important;gap:12px !important;font-size:1.6rem !important;font-weight:900 !important;color:#172033 !important;white-space:nowrap !important}
+.ta-auth-logo-image .ta-logo-svg{width:52px !important;height:52px !important;flex:0 0 52px !important}
+.ta-auth-loading-card .ta-logo-svg{width:84px !important;height:84px !important;margin:0 auto 18px !important;animation:taLogoPulse 1.8s ease-in-out infinite}
+@media (max-width:430px){.st-key-utility_bar .ta-logo-svg{width:34px !important;height:34px !important;flex-basis:34px !important}}
 </style>
 """
 
@@ -2486,7 +2493,7 @@ def _menu() -> None:
         st.markdown(
             f'''<div class="ab-menu-head">
                 <div class="ta-sidebar-brand">
-                    <span class="ta-sidebar-mark">↗</span>
+                    <span class="ta-sidebar-mark">{_LOGO_SVG}</span>
                     <span class="ta-sidebar-word">Trade<span>ALGO</span></span>
                 </div>
                 <div class="ta-sidebar-tag">TEST · ANALYZE · IMPROVE</div>
@@ -2646,8 +2653,6 @@ def header(title: str, subtitle: str = "", mode: Optional[str] = None) -> None:
         pills.insert(0, pill(mode.split(":", 1)[-1].upper(), tone))
     pills.append(pill("HOSTED" if is_hosted() else "LOCAL", "blue"))
 
-    market_logo_base64 = _market_logo_base64()
-
     # One consistent horizontal action bar. Nothing is fixed over the page,
     # so it never creates a large empty area or overlaps Streamlit's toolbar.
     # Profile/Feedback are routed through the page_link() wrapper (not raw
@@ -2663,14 +2668,9 @@ def header(title: str, subtitle: str = "", mode: Optional[str] = None) -> None:
         gap="small",
         border=True,
     ):
-        logo_img = (
-            f'<img class="ta-market-logo-image" src="data:image/webp;base64,{market_logo_base64}" '
-            'alt="TradeALGO Trading Desk logo">'
-            if market_logo_base64 else ""
-        )
         st.markdown(
             f'''<div class="ta-utility-brand" aria-label="TradeALGO">
-                {logo_img}
+                {_LOGO_SVG}
                 <div class="ta-utility-wordmark">
                     <div class="ta-utility-name">Trade<span>ALGO</span></div>
                     <div class="ta-utility-tag">GUEST · PAPER ACCOUNT</div>

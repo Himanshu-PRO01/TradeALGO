@@ -29,6 +29,17 @@ from .sandbox_rehearsal import RehearsalLog
 from .signal_alerts import AlertLog
 from .saved_strategies import SavedStrategyLibrary
 
+# Inline SVG logo (same mark as algobot.ui): always renders, no asset
+# file that can go missing or be served with the wrong image type.
+_LOGO_SVG = (
+    '<svg class="ta-logo-svg" viewBox="0 0 48 48" role="img" aria-label="TradeALGO logo">'
+    '<rect x="2" y="2" width="44" height="44" rx="12" fill="#172033" '
+    'stroke="rgba(255,255,255,.28)" stroke-width="1.5"/>'
+    '<polyline points="10,32 19,24 26,28 37,15" fill="none" stroke="#20D9A0" '
+    'stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>'
+    '<circle cx="37" cy="15" r="3.5" fill="#2F7DF6"/></svg>'
+)
+
 
 def _secret(name: str):
     try:
@@ -68,18 +79,6 @@ def configured_password():
 def password_gate(max_attempts: int = 5) -> None:
     """Render the branded TradeALGO login when a hosted secret is configured."""
     secret = configured_password()
-    logo_path = os.path.join(os.path.dirname(__file__), "assets", "Neon TA TradeAlgo Desk Logo (1).png")
-    logo_base64 = ""
-    if os.path.exists(logo_path):
-        import base64
-        with open(logo_path, "rb") as logo_file:
-            logo_base64 = base64.b64encode(logo_file.read()).decode("ascii")
-    loading_logo_path = os.path.join(os.path.dirname(__file__), "assets", "TradeALGO Market Desk Logo.webp")
-    loading_logo_base64 = ""
-    if os.path.exists(loading_logo_path):
-        import base64
-        with open(loading_logo_path, "rb") as logo_file:
-            loading_logo_base64 = base64.b64encode(logo_file.read()).decode("ascii")
     if not secret or st.session_state.get("_ab_authed"):
         return
 
@@ -87,7 +86,7 @@ def password_gate(max_attempts: int = 5) -> None:
         left, right = st.columns([1.05, .95], gap="small", vertical_alignment="center")
         with left:
             st.markdown(f"""\n            <div class="ta-auth-brand">
-              <div class="ta-auth-logo-image" aria-label="TradeALGO Trading Desk logo"><img src="data:image/png;base64,{loading_logo_base64}" alt="TradeALGO Trading Desk logo"></div>
+              <div class="ta-auth-logo-image" aria-label="TradeALGO">{_LOGO_SVG}<span>Trade<span style="color:#2563EB">ALGO</span></span></div>
               <div class="ta-auth-kicker">Systematic trading research</div>
               <div class="ta-auth-title">Build ideas.<br>Test them.<br>Trust the evidence.</div>
               <div class="ta-auth-copy">A focused workspace for strategy research, backtesting, robustness checks and paper-to-sandbox rehearsal.</div>
@@ -120,10 +119,10 @@ def password_gate(max_attempts: int = 5) -> None:
                 if hmac.compare_digest(entered.encode("utf-8"), str(secret).encode("utf-8")):
                     st.session_state["_ab_authed"] = True
                     st.session_state["_ab_attempts"] = 0
-                    st.markdown("""
+                    st.markdown(f"""
                     <div class="ta-auth-loading" role="status" aria-live="polite">
                       <div class="ta-auth-loading-card">
-                        <img class="ta-loading-logo" src="data:image/png;base64,{logo_base64}" alt="TradeALGO Trading Desk logo">
+                        {_LOGO_SVG}
                         <h2 class="ta-loading-title">Welcome to TradeALGO</h2>
                         <div class="ta-loading-sub">Preparing your trading desk...</div>
                         <div class="ta-loading-bar"></div>
