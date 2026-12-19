@@ -1566,6 +1566,63 @@ label, [data-testid="stWidgetLabel"] p {
     .st-key-utility_bar .ta-market-logo-image { display:none !important; }
     .st-key-utility_bar .ta-utility-name { font-size:.98rem !important; }
 }
+
+/* Sidebar toggle + landscape phones (fix/sidebar-landscape).
+   Streamlit renders the collapsed-sidebar control inside stHeader, so the
+   header must never be display:none/height-clipped or the sidebar can
+   never be reopened on a phone. Keep the bar invisible but the toggle
+   visible, tappable and above the utility bar at every width. */
+header[data-testid="stHeader"] {
+    display:block !important; height:0 !important; min-height:0 !important;
+    background:transparent !important; pointer-events:none !important;
+    overflow:visible !important; z-index:100003 !important;
+}
+[data-testid="collapsedControl"], [data-testid="stSidebarCollapsedControl"] {
+    display:flex !important; visibility:visible !important; opacity:1 !important;
+    position:fixed !important; top:.55rem !important; left:.55rem !important;
+    width:44px !important; height:44px !important; min-width:44px !important;
+    align-items:center !important; justify-content:center !important;
+    z-index:100004 !important; pointer-events:auto !important; cursor:pointer !important;
+    background:rgba(12,20,31,.94) !important; border:1px solid #26384a !important;
+    border-radius:10px !important; color:#f4f7fb !important;
+}
+[data-testid="collapsedControl"] button, [data-testid="stSidebarCollapsedControl"] button,
+[data-testid="stSidebarCollapseButton"] button {
+    width:44px !important; height:44px !important; min-height:44px !important;
+    pointer-events:auto !important; cursor:pointer !important; color:#f4f7fb !important;
+}
+/* Room for the floating toggle so it never covers the brand */
+.st-key-utility_bar { margin-left:52px !important; }
+@media (min-width:769px) { .st-key-utility_bar { margin-left:0 !important; } }
+/* Landscape phones: use the full width, compact chrome, big chart.
+   No orientation lock exists in CSS; this makes the rotated layout
+   actually use landscape instead of a squeezed portrait column. */
+@media (orientation:landscape) and (max-height:540px) {
+    .block-container, [data-testid="stMainBlockContainer"] {
+        max-width:100vw !important; width:100% !important;
+        padding:.5rem .8rem 2.5rem !important;
+    }
+    [data-testid="stSidebar"] {
+        width:min(62vw,300px) !important; min-width:min(62vw,300px) !important;
+        max-width:min(62vw,300px) !important; z-index:100001 !important;
+    }
+    [data-testid="stSidebar"] > div:first-child {
+        width:min(62vw,300px) !important; height:100dvh !important;
+    }
+    .st-key-utility_bar { padding:.3rem .6rem !important; margin-left:52px !important; }
+    .st-key-top_menu_drawer { max-height:calc(100dvh - 70px) !important; overflow-y:auto !important; }
+    [data-testid="stVegaLiteChart"], [data-testid="stArrowVegaLiteChart"],
+    .vega-embed, .vega-embed canvas, .vega-embed svg {
+        width:100% !important; max-width:100% !important;
+    }
+    .vega-embed canvas, .vega-embed svg { height:auto !important; max-height:80dvh !important; }
+    h1 { font-size:1.35rem !important; } h2 { font-size:1.15rem !important; }
+    /* Controls must spread, not squeeze 3-across over the slider */
+    [data-testid="stHorizontalBlock"] { flex-wrap:wrap !important; row-gap:.6rem !important; }
+    [data-testid="stColumn"] { flex:1 1 220px !important; min-width:min(220px,100%) !important; }
+    [data-testid="stSlider"] { min-width:min(260px,100%) !important; padding-bottom:.4rem !important; }
+    .ta-back-to-top { bottom:16px !important; }
+}
 </style>
 """
 
@@ -2139,14 +2196,8 @@ def setup(title: str, icon: str = "📈", layout: str = "wide") -> None:
     st.session_state.setdefault("tradealgo_theme", "dark")
     st.session_state.setdefault("tradealgo_sidebar_open", True)
     st.markdown(CSS, unsafe_allow_html=True)
-    if not st.session_state["tradealgo_sidebar_open"]:
-        st.markdown(
-            """<style>
-            [data-testid="stSidebar"] { display:none !important; }
-            [data-testid="stMainBlockContainer"] { max-width:1500px !important; }
-            </style>""",
-            unsafe_allow_html=True,
-        )
+    # Sidebar visibility is Streamlit-native only. A custom display:none
+    # here left phone users with no way to reopen it.
     if not is_dark_mode():
         st.markdown(LIGHT_CSS, unsafe_allow_html=True)
 
@@ -2217,6 +2268,19 @@ def _top_menu_drawer() -> None:
         st.divider()
         for icon_, label, path in _top_menu_links():
             page_link(path, label=f"{icon_}  {label}", use_container_width=True)
+
+
+def menu_button() -> None:
+    """☰ Menu button + drawer for pages with their own topbar (Trading Desk).
+
+    Pages using header() already get this button there; the Trading Desk
+    renders a custom topbar, so without this it had no way to open
+    navigation on a phone at all.
+    """
+    if st.button("☰ Menu", key="desk_top_menu", type="secondary"):
+        st.session_state["top_menu_open"] = not st.session_state.get("top_menu_open", False)
+        st.rerun()
+    _top_menu_drawer()
 
 
 def header(title: str, subtitle: str = "", mode: Optional[str] = None) -> None:
