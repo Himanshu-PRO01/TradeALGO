@@ -157,27 +157,60 @@ def _sidebar_toggle_component():
                 btn.id = "ta-sidebar-toggle";
                 btn.type = "button";
                 btn.setAttribute("aria-label", "Toggle sidebar");
-                // Inline styles too (20 Dec live: toggle covered, click
-                // nahi hota): even if a cached CSS layer wins in the
-                // stylesheet, the button itself stays fixed, visible
-                // and clickable above the sidebar/header stack.
-                btn.style.cssText =
-                    "position:fixed;top:10px;left:206px;width:44px;height:44px;" +
-                    "z-index:2147483000;pointer-events:auto;visibility:visible;opacity:1;" +
-                    "display:flex;align-items:center;justify-content:center;" +
-                    "background:linear-gradient(135deg,#2563EB,#14B8A6);color:#FFFFFF;" +
-                    "border:1px solid rgba(255,255,255,.45);border-radius:11px;" +
-                    "box-shadow:0 8px 22px rgba(0,0,0,.45);cursor:pointer;" +
-                    "font-size:20px;font-weight:800;line-height:1;";
+                // Inline styles WITH !important priority (20 Dec live
+                // PR #42 fresh-load home: button sirf tiny clipped
+                // sliver dikha, click nahi hua; dusre page par theek).
+                // Jad: PR #42 button ko sidebar ke ANDAR le gaya
+                // (left:206), lekin Trading Desk ki sabse late CSS
+                // layer #ta-sidebar-toggle ka z-index 100008 par gira
+                // deti thi, isliye sidebar stack button ko dhak deta
+                // tha. Dusre pages par GLASS_CSS ka max z-index
+                // jeet-ta tha. Plain inline styles stylesheet
+                // !important se haar jate hain, isliye har critical
+                // property setProperty(..., "important") se pin hai:
+                // koi bhi late/cached CSS layer geometry ya stacking
+                // gira nahi sakti, fresh load par bhi nahi.
+                const pin = (prop, value) =>
+                    btn.style.setProperty(prop, value, "important");
+                pin("position", "fixed");
+                pin("top", "10px");
+                pin("left", "206px");
+                pin("width", "44px");
+                pin("height", "44px");
+                pin("min-width", "44px");
+                pin("min-height", "44px");
+                pin("z-index", "2147483000");
+                pin("pointer-events", "auto");
+                pin("visibility", "visible");
+                pin("opacity", "1");
+                pin("display", "flex");
+                pin("align-items", "center");
+                pin("justify-content", "center");
+                pin("background", "linear-gradient(135deg,#2563EB,#14B8A6)");
+                pin("color", "#FFFFFF");
+                pin("border", "1px solid rgba(255,255,255,.45)");
+                pin("border-radius", "13px");
+                pin("box-shadow", "0 8px 22px rgba(0,0,0,.45)");
+                pin("cursor", "pointer");
+                pin("font-size", "20px");
+                pin("font-weight", "800");
+                pin("line-height", "1");
+                pin("margin", "0");
+                pin("padding", "0");
+                pin("transform", "none");
+                pin("clip-path", "none");
+                pin("overflow", "visible");
+                pin("box-sizing", "border-box");
                 const paint = () => {
                     const closed = doc.documentElement.classList.contains("ta-sidebar-closed");
                     btn.textContent = closed ? "\u203a" : "\u2039";
                     btn.setAttribute("aria-expanded", closed ? "false" : "true");
                     // Open: inside the sidebar menu bar top-right.
                     // Closed: outside, top-left of the page.
-                    btn.style.left = closed ? "10px"
-                        : (window.innerWidth <= 768 ? "calc(min(86vw,320px) - 54px)" : "206px");
-                    btn.style.top = "10px";
+                    pin("left", closed ? "10px"
+                        : (window.innerWidth <= 768 ? "calc(min(86vw,320px) - 54px)" : "206px"));
+                    pin("top", "10px");
+                    pin("z-index", "2147483000");
                 };
                 btn.addEventListener("click", () => {
                     // 20 Dec live PR #40: delegating to the native
@@ -191,7 +224,28 @@ def _sidebar_toggle_component():
                 doc.body.appendChild(btn);
                 paint();
                 window.addEventListener("resize", paint);
-                return () => { window.removeEventListener("resize", paint); btn.remove(); };
+                // Fresh-load self-heal: Desk ka script data fetch ke
+                // baad late CSS bhejta hai aur Streamlit deltas
+                // button ko hata/daba sakte hain. Pehle kuch seconds
+                // re-assert karo: button body me hi rahe, geometry
+                // aur stacking pin rahe. Navigation par component
+                // remount hota hai, isliye wahan ye kabhi dikha nahi.
+                const heal = () => {
+                    if (!btn.isConnected || btn.parentElement !== doc.body) {
+                        doc.body.appendChild(btn);
+                    }
+                    paint();
+                };
+                if (window.requestAnimationFrame) {
+                    window.requestAnimationFrame(heal);
+                }
+                const timers = [50, 250, 750, 1500, 3000].map(
+                    (ms) => window.setTimeout(heal, ms));
+                return () => {
+                    timers.forEach((t) => window.clearTimeout(t));
+                    window.removeEventListener("resize", paint);
+                    btn.remove();
+                };
             }
             """,
         )
@@ -3041,9 +3095,19 @@ html.ta-sidebar-closed #ta-sidebar-toggle{left:8px !important}
  background:linear-gradient(150deg,rgba(37,99,235,.42),rgba(20,184,166,.22)) !important;
  box-shadow:0 0 0 2px rgba(59,130,246,.75),0 12px 30px rgba(37,99,235,.45),
   inset 0 1px 0 rgba(255,255,255,.22) !important}
-/* Toggle sits outside the sidebar so it never covers the native
-   collapse button; closed state drops below the native expand one. */
+/* Toggle fresh-load final (20 Dec live PR #42: fresh load/reload
+   home par button tiny clipped sliver, click nahi; dusre page theek).
+   Button sidebar ke andar top-right hai (left:206), isliye is final
+   rule me max z-index + poori geometry lock hai -- Desk ki late CSS
+   layer z-index 100008 par gira kar sidebar se button dhak deti thi.
+   Ye rule har layer me sabse aakhir me aati hai aur JS bhi inline
+   !important pin karta hai, taaki fresh load par bhi poora 44px
+   button dikhe aur clickable rahe. Closed: bahar top-left. */
 #ta-sidebar-toggle{left:206px !important;top:10px !important;width:44px !important;height:44px !important;
+ min-width:44px !important;min-height:44px !important;z-index:2147483000 !important;
+ pointer-events:auto !important;visibility:visible !important;opacity:1 !important;
+ transform:none !important;clip-path:none !important;margin:0 !important;padding:0 !important;
+ box-sizing:border-box !important;overflow:visible !important;
  background:linear-gradient(135deg,#2563EB,#14B8A6) !important;border-radius:13px !important}
 html.ta-sidebar-closed #ta-sidebar-toggle{left:10px !important;top:10px !important}
 @media (max-width:768px){
