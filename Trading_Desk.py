@@ -7,6 +7,7 @@ from algobot.live_data import LiveDataError, delayed_label, fetch_delayed_chart,
 from algobot.live_market import INSTRUMENTS, get_market_hub, market_data_token
 
 ui.setup("Trading Desk", "📈")
+ui.menu_button()  # ☰ Menu + drawer: this page has its own topbar, no header()
 
 # ---------------------------------------------------------------------------
 # Institutional dark dashboard styling. Scoped to the Trading Desk page.
@@ -47,7 +48,13 @@ html, body, [data-testid="stAppViewContainer"], [data-testid="stAppViewContainer
 }
 
 /* Zero out top spacing void and hide Streamlit chrome headers */
-header[data-testid="stHeader"], [data-testid="stToolbar"] {
+/* stHeader holds Streamlit's collapsed-sidebar toggle: never display:none
+   it or the sidebar cannot be reopened. ui.py styles the toggle itself. */
+header[data-testid="stHeader"] {
+  display: block !important; background: transparent !important;
+  pointer-events: none !important; overflow: visible !important;
+}
+[data-testid="stToolbar"] {
   display: none !important;
   height: 0 !important;
   min-height: 0 !important;

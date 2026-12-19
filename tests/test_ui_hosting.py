@@ -260,3 +260,25 @@ def test_launchers_and_the_start_here_guide_ship_with_the_project():
         assert os.path.exists(os.path.join(ROOT, name)), name
     bat = open(os.path.join(ROOT, "run_windows.bat"), encoding="utf-8").read()
     assert "Trading_Desk.py" in bat and "requirements.txt" in bat
+
+
+# ------------------------------------------------- one UI on every page
+def test_every_page_uses_shared_setup_and_header():
+    """No page may fall back to the old UI: all 27 use ui.setup + ui.header."""
+    import glob
+    pages = sorted(glob.glob(os.path.join(ROOT, "pages", "*.py")))
+    assert len(pages) == 27
+    for path in pages:
+        src = open(path, encoding="utf-8").read()
+        assert "ui.setup(" in src, path
+        assert "ui.header(" in src, path
+
+
+def test_sidebar_toggle_is_never_hidden():
+    """stHeader holds the collapsed-sidebar toggle; hiding it strands phones."""
+    desk = open(os.path.join(ROOT, "Trading_Desk.py"), encoding="utf-8").read()
+    assert "ui.menu_button()" in desk  # Trading Desk has its own topbar
+    assert '[data-testid="stSidebarCollapsedControl"]' in ui.CSS
+    assert "orientation:landscape" in ui.CSS
+    for src in (ui.CSS, desk):
+        assert 'header[data-testid="stHeader"], [data-testid="stToolbar"] {\n  display: none' not in src
