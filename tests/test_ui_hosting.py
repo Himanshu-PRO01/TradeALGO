@@ -773,8 +773,11 @@ def test_radio_cards_dom_proof_and_toggle_on_top():
         assert 'label:has(input[type="radio"]:checked)' in css
         assert "Sidebar toggle on top final" in css
         assert "z-index:2147483000 !important;pointer-events:auto" in css
-    assert "btn.style.cssText" in src
-    assert "z-index:2147483000;pointer-events:auto" in src
+    # Inline pin uses !important priority now (plain cssText inline
+    # styles lost to stylesheet !important on fresh-load home).
+    assert 'btn.style.setProperty(prop, value, "important")' in src
+    assert 'pin("z-index", "2147483000")' in src
+    assert 'pin("pointer-events", "auto")' in src
 
 
 def test_premium_logo_and_cards():
