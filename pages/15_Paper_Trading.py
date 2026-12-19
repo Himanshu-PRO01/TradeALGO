@@ -178,6 +178,71 @@ with paper_scope() as log:
             log.reset(run_key)
             st.rerun()
 
+
+# ---------------------------------------------------------------------------
+# 90-Day Paper Record: the daily audit ledger written by
+# run_90day_logger.py (Mon-Fri workflow) into audit_logs/*.csv.
+# Restored from git history after the cleanup untracked audit_logs/.
+# ---------------------------------------------------------------------------
+st.divider()
+st.subheader("📒 90-Day Paper Record")
+st.caption(
+    "Har trading din ka paper-trade record, jo daily audit script "
+    "(run_90day_logger.py) market close ke baad likhta hai. "
+    "Ye nakli paisa hai -- koi real order nahi. "
+    "Record audit_logs/90_day_audit_ledger.csv me rehta hai aur har din badhta hai."
+)
+import csv as _csv
+
+_root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+_ledger_path = os.path.join(_root, "audit_logs", "90_day_audit_ledger.csv")
+_trades_path = os.path.join(_root, "audit_logs", "paper_trades_audit.csv")
+
+
+def _read_csv_rows(path):
+    try:
+        with open(path, newline="", encoding="utf-8") as fh:
+            return list(_csv.DictReader(fh))
+    except OSError:
+        return []
+
+
+_ledger = _read_csv_rows(_ledger_path)
+_paper_trades = _read_csv_rows(_trades_path)
+if _ledger:
+    _last = _ledger[-1]
+    _net = sum(float(r.get("net_pnl") or 0) for r in _paper_trades)
+    _wins = sum(1 for r in _paper_trades if float(r.get("net_pnl") or 0) > 0)
+    c1, c2, c3, c4 = st.columns(4)
+    c1.metric("Days recorded", f"{len(_ledger)} / 90")
+    c2.metric("Paper trades", str(len(_paper_trades)))
+    c3.metric("Win rate", f"{(_wins / len(_paper_trades) * 100):.0f}%" if _paper_trades else "-")
+    c4.metric("Total net P&L (Rs)", f"{_net:,.0f}")
+    st.caption(
+        f"Record {_ledger[0].get('date', '')} se {_last.get('date', '')} tak. "
+        "Daily workflow (Mon-Fri, market close ke baad) nayi row jodta hai."
+    )
+    ui.show_table([
+        {
+            "Day": r.get("day_index", ""),
+            "Date": r.get("date", ""),
+            "Strategy": r.get("strategy", ""),
+            "Symbol": r.get("symbol", ""),
+            "Daily net P&L (Rs)": r.get("daily_net_pnl", ""),
+            "Trades": r.get("trade_count", ""),
+            "Cumulative P&L (Rs)": r.get("cumulative_net_pnl", ""),
+        }
+        for r in reversed(_ledger)
+    ])
+    if _paper_trades:
+        with st.expander(f"Saare paper trades ({len(_paper_trades)})"):
+            ui.show_table(list(reversed(_paper_trades)))
+else:
+    st.caption(
+        "Abhi koi 90-day record nahi mila. Daily audit workflow "
+        "(Mon-Fri 15:45 IST) chalne par pehli row yahan dikhegi."
+    )
+
 st.info(
     "This page never places, modifies, or cancels a broker order -- it only replays your strategy's "
     "own rules against real prices and writes the result down. Real execution stays where it is: "
