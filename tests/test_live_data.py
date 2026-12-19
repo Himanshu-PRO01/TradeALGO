@@ -47,3 +47,21 @@ def test_fetch_delayed_chart_returns_latest_session_only(monkeypatch):
     monkeypatch.setattr(live_data, "fetch_ohlc", lambda *a, **k: df)
     out, as_of = live_data.fetch_delayed_chart("Nifty 50", 1, 240)
     assert len(out) == 2 and str(as_of) == "2026-12-18 15:29:00"
+
+
+def test_live_label_never_live_when_market_closed_or_stale():
+    import pandas as pd
+    from algobot.live_data import live_label
+    # Saturday, Friday tick -> LAST SESSION, never LIVE
+    label = live_label(pd.Timestamp("2026-12-18 15:39"),
+                       now=pd.Timestamp("2026-12-19 06:00"))
+    assert label.startswith("LAST SESSION") and "market closed" in label
+    # Market open, fresh tick -> LIVE
+    assert live_label(pd.Timestamp("2026-12-18 11:00"),
+                      now=pd.Timestamp("2026-12-18 11:03")).startswith("LIVE")
+    # Market open, stale tick -> DELAYED
+    assert live_label(pd.Timestamp("2026-12-18 11:00"),
+                      now=pd.Timestamp("2026-12-18 11:20")).startswith("DELAYED")
+    # After close same day -> LAST SESSION
+    assert live_label(pd.Timestamp("2026-12-18 15:29"),
+                      now=pd.Timestamp("2026-12-18 18:00")).startswith("LAST SESSION")
