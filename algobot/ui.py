@@ -2514,6 +2514,55 @@ header[data-testid="stHeader"]{display:block !important;height:2.75rem !importan
  [data-testid="stSidebar"] [data-testid="stSidebarUserContent"]{padding:16px 14px 32px !important}
  [data-testid="stSidebar"] [data-testid="stPageLink"] a{min-height:48px !important}
 }
+
+/* --- Sidebar collapse + top space final (19 Dec screenshot: huge empty
+   space above the brand card; sidebar could not close on desktop
+   because the force-visible layer pinned it open). Brand card now sits
+   at the very top (native sidebar header/content top padding removed),
+   and the native collapse/expand toggle works at every width: open =
+   260px desktop / drawer phone, closed = slid out with the small glass
+   expand toggle fixed top-left to reopen it. --- */
+[data-testid="stSidebar"]>div:first-child{padding-top:0 !important;margin-top:0 !important}
+[data-testid="stSidebarHeader"]{min-height:0 !important;height:auto !important;
+ padding:8px 10px 0 !important;margin:0 !important}
+[data-testid="stSidebarContent"]{padding-top:0 !important;margin-top:0 !important}
+[data-testid="stSidebar"] [data-testid="stSidebarUserContent"]{
+ padding:8px 14px 28px !important;margin-top:0 !important}
+.ab-menu-head{margin-top:0 !important}
+[data-testid="stSidebarCollapseButton"]{display:flex !important;
+ width:36px !important;height:36px !important;min-width:36px !important;
+ align-items:center !important;justify-content:center !important;
+ background:rgba(255,255,255,.08) !important;border-radius:10px !important;
+ border:1px solid rgba(255,255,255,.22) !important;cursor:pointer !important}
+@media (min-width:769px){
+ [data-testid="stSidebar"][aria-expanded="true"]{
+  transform:none !important;margin-left:0 !important;left:0 !important;
+  width:260px !important;min-width:260px !important;max-width:260px !important;
+  flex:0 0 260px !important;visibility:visible !important;opacity:1 !important;
+  transition:margin-left .25s ease !important}
+ [data-testid="stSidebar"][aria-expanded="true"]>div:first-child{
+  width:260px !important;min-width:260px !important;max-width:260px !important;
+  transform:none !important;margin-left:0 !important;visibility:visible !important}
+ [data-testid="stSidebar"][aria-expanded="false"]{
+  transform:none !important;margin-left:-260px !important;
+  width:260px !important;min-width:260px !important;max-width:260px !important;
+  flex:0 0 260px !important;visibility:hidden !important;
+  transition:margin-left .25s ease,visibility .25s !important}
+ [data-testid="stSidebar"][aria-expanded="false"]>div:first-child{
+  width:260px !important;min-width:260px !important;max-width:260px !important;
+  transform:none !important;margin-left:0 !important}
+ /* Expand toggle must show on desktop too once collapsed. */
+ [data-testid="stExpandSidebarButton"],[data-testid="collapsedControl"],
+ [data-testid="stSidebarCollapsedControl"]{display:flex !important}
+}
+@media (max-width:768px){
+ [data-testid="stSidebar"][aria-expanded="false"]{
+  transform:translateX(-110%) !important;margin-left:0 !important;
+  visibility:hidden !important;transition:transform .25s ease,visibility .25s !important}
+ [data-testid="stSidebar"][aria-expanded="true"]{
+  transition:transform .25s ease !important}
+ [data-testid="stSidebar"] [data-testid="stSidebarUserContent"]{padding:8px 14px 32px !important}
+}
 </style>
 """
 

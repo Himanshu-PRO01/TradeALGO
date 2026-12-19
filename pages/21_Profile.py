@@ -39,36 +39,46 @@ for key, value in defaults.items():
 st.markdown(
     """
 <style>
+/* Dark glass, same system as every other page (no solid card, no
+   decorative circle over text). */
 .profile-hero {
-    position:relative; overflow:hidden; padding:28px; border-radius:22px;
-    border:1px solid #263242; background:linear-gradient(135deg,#111b28 0%,#0d141d 65%,#10251e 100%);
-    margin:8px 0 18px;
-}
-.profile-hero:after {
-    content:""; position:absolute; width:260px; height:260px; right:-100px; top:-120px;
-    border:1px solid #16c78433; border-radius:50%;
-    box-shadow:0 0 0 28px #16c78409,0 0 0 58px #3b82f608;
+    position:relative; overflow:hidden; padding:24px; border-radius:18px;
+    border:1px solid rgba(255,255,255,.16);
+    background:linear-gradient(150deg,rgba(23,32,51,.72),rgba(11,18,38,.62));
+    -webkit-backdrop-filter:blur(14px) saturate(150%); backdrop-filter:blur(14px) saturate(150%);
+    box-shadow:0 12px 34px rgba(0,0,0,.38),inset 0 1px 0 rgba(255,255,255,.14);
+    color:#F2F6FF; margin:8px 0 18px;
 }
 .profile-avatar {
-    width:82px; height:82px; border-radius:22px; display:flex; align-items:center; justify-content:center;
-    background:linear-gradient(135deg,#16c784,#3b82f6); color:#07100d; font-size:30px; font-weight:900;
-    box-shadow:0 10px 30px #0005; margin-bottom:14px;
+    width:72px; height:72px; border-radius:20px; display:flex; align-items:center; justify-content:center;
+    background:linear-gradient(120deg,#2563EB,#14B8A6); color:#FFFFFF; font-size:28px; font-weight:900;
+    box-shadow:0 10px 30px rgba(0,0,0,.35); margin-bottom:14px;
 }
-.profile-name {font-size:1.75rem;font-weight:850;margin:0 0 2px;}
-.profile-handle {color:#8b98a9;font-size:.9rem;margin-bottom:10px;}
-.profile-bio {color:#d7dee7;max-width:760px;line-height:1.5;}
+.profile-name {font-size:1.75rem;font-weight:850;margin:0 0 2px;color:#FFFFFF;}
+.profile-handle {color:#A9BCD6;font-size:.95rem;margin-bottom:10px;}
+.profile-bio {color:#D7E2F2;max-width:760px;line-height:1.55;font-size:1rem;}
 .profile-chip {
-    display:inline-block;padding:5px 10px;margin:8px 6px 0 0;border-radius:999px;
-    border:1px solid #2b3849;background:#151e29;color:#aeb9c8;font-size:.75rem;font-weight:700;
+    display:inline-block;padding:5px 11px;margin:8px 6px 0 0;border-radius:999px;
+    border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.08);
+    color:#D7E2F2;font-size:.8rem;font-weight:700;
 }
 .profile-section {
-    margin:24px 0 10px;font-size:1.05rem;font-weight:800;
+    margin:24px 0 10px;font-size:1.1rem;font-weight:800;color:#F2F6FF;
 }
 .profile-stat {
-    padding:17px;border:1px solid #263242;border-radius:14px;background:#111923;
+    padding:16px;border:1px solid rgba(255,255,255,.16);border-radius:16px;
+    background:linear-gradient(150deg,rgba(23,32,51,.72),rgba(11,18,38,.62));
+    -webkit-backdrop-filter:blur(14px) saturate(150%); backdrop-filter:blur(14px) saturate(150%);
+    box-shadow:0 12px 34px rgba(0,0,0,.32),inset 0 1px 0 rgba(255,255,255,.12);
+    color:#F2F6FF; height:100%; box-sizing:border-box;
 }
-.profile-stat .label {color:#8b98a9;font-size:.7rem;text-transform:uppercase;letter-spacing:.08em;}
-.profile-stat .value {font-size:1.45rem;font-weight:800;margin-top:5px;}
+.profile-stat .label {color:#A9BCD6;font-size:.75rem;text-transform:uppercase;letter-spacing:.08em;line-height:1.4;}
+.profile-stat .value {font-size:1.4rem;font-weight:800;margin-top:5px;color:#FFFFFF;line-height:1.3;overflow-wrap:break-word;}
+@media (max-width:768px){
+    .profile-hero{padding:18px;}
+    .profile-stat{padding:13px;margin-bottom:10px;}
+    .profile-stat .value{font-size:1.2rem;}
+}
 </style>
 """,
     unsafe_allow_html=True,
