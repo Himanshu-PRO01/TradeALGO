@@ -277,7 +277,7 @@ def test_every_page_uses_shared_setup_and_header():
 def test_sidebar_toggle_is_never_hidden():
     """stHeader holds the collapsed-sidebar toggle; hiding it strands phones."""
     desk = open(os.path.join(ROOT, "Trading_Desk.py"), encoding="utf-8").read()
-    assert "menu_button" in desk  # Trading Desk has its own topbar
+    assert "_desk_menu" in desk  # Trading Desk renders its own ☰ Menu (self-contained)
     assert '[data-testid="stSidebarCollapsedControl"]' in ui.CSS
     assert "orientation:landscape" in ui.CSS
     for src in (ui.CSS, desk):
@@ -323,3 +323,51 @@ def test_every_ui_call_exists_in_ui_module():
                     and node.attr not in defined):
                 missing.setdefault(os.path.basename(path), set()).add(node.attr)
     assert not missing, f"ui.* attributes missing from algobot/ui.py: {missing}"
+
+
+def test_desk_menu_and_label_do_not_depend_on_cached_modules():
+    """19 Dec 2026: Streamlit Cloud ran the new desk script against cached
+    algobot.ui / algobot.live_data — ui.menu_button did not exist there, so
+    the menu silently vanished and Saturday data read LIVE. The desk must
+    render its menu and gate its LIVE label inline."""
+    import ast
+
+    import pandas as pd
+
+    desk = open(os.path.join(ROOT, "Trading_Desk.py"), encoding="utf-8").read()
+    assert "def _desk_menu" in desk and "☰ Menu" in desk
+    assert "desk_menu_button" in desk and "44px" in desk
+    # Same drawer destinations as ui._top_menu_links(), copied inline.
+    for path in ("dashboard.py", "pages/05_Backtest.py", "pages/22_Live_Markets.py",
+                 "pages/21_Profile.py", "pages/11_Live_Trading.py"):
+        assert path in desk, path
+    # No dependence on possibly-cached module members for menu/label/trim.
+    assert "ui.menu_button" not in desk
+    assert 'getattr(ui, "menu_button"' not in desk
+    assert "trim_post_close_bars" not in desk.split("def _desk_menu")[0]
+    assert "def _label_is_really_live" in desk
+    assert "def _trim_post_close_bars" in desk
+    assert "LAST SESSION · market closed" in desk
+    assert "_label_is_really_live(latest.get" in desk  # price override gated inline
+
+    # Exercise the inline gate itself, extracted from the desk source.
+    tree = ast.parse(desk)
+    fn = next(n for n in tree.body
+              if isinstance(n, ast.FunctionDef) and n.name == "_label_is_really_live")
+    ns = {"pd": pd}
+    exec(compile(ast.Module(body=[fn], type_ignores=[]), "Trading_Desk.py", "exec"), ns)
+    gate = ns["_label_is_really_live"]
+    # Saturday, Friday tick -> never LIVE
+    assert gate(pd.Timestamp("2026-12-18 15:29"),
+                now=pd.Timestamp("2026-12-19 12:00")) is False
+    # Friday in-session, fresh tick -> LIVE allowed
+    assert gate(pd.Timestamp("2026-12-18 11:00"),
+                now=pd.Timestamp("2026-12-18 11:03")) is True
+    # Friday in-session, stale tick -> not LIVE
+    assert gate(pd.Timestamp("2026-12-18 11:00"),
+                now=pd.Timestamp("2026-12-18 11:20")) is False
+    # After close same day -> not LIVE; before open -> not LIVE
+    assert gate(pd.Timestamp("2026-12-18 15:29"),
+                now=pd.Timestamp("2026-12-18 15:35")) is False
+    assert gate(pd.Timestamp("2026-12-18 09:14"),
+                now=pd.Timestamp("2026-12-18 09:14")) is False

@@ -7,14 +7,161 @@ from algobot.live_data import LiveDataError, delayed_label, fetch_delayed_chart,
 from algobot.live_market import INSTRUMENTS, get_market_hub, market_data_token
 
 ui.setup("Trading Desk", "📈")
-# ☰ Menu + drawer: this page has its own topbar, no header().
-# getattr guard: during a Streamlit Cloud redeploy the new page script can
-# run against the previous process's cached algobot.ui module, which may
-# not have menu_button yet — that crashed the live site once
-# (AttributeError, 19 Dec 2026). Never crash the desk over a menu button.
-_menu_button = getattr(ui, "menu_button", None)
-if callable(_menu_button):
-    _menu_button()
+
+
+# ---------------------------------------------------------------------------
+# Self-contained ☰ Menu + navigation drawer + label honesty helpers.
+#
+# Why inline, not algobot.ui / algobot.live_data? During rapid redeploys
+# Streamlit Cloud can run this NEW page script against the previous
+# process's CACHED algobot.ui / algobot.live_data modules (19 Dec 2026:
+# cached ui had no menu_button, so the getattr guard silently skipped the
+# button entirely, and cached live_data labelled Saturday data LIVE).
+# Everything the desk needs to stay navigable and honest therefore lives
+# in this file and depends only on streamlit/pandas. Do not "tidy" these
+# back into ui.py / live_data.py imports.
+# ---------------------------------------------------------------------------
+_DESK_MENU_CSS = """
+<style>
+.st-key-desk_menu_button, .st-key-desk_menu_drawer {
+  display: block !important; visibility: visible !important; opacity: 1 !important;
+  position: relative !important; z-index: 1000 !important; pointer-events: auto !important;
+}
+.st-key-desk_menu_button button {
+  display: inline-flex !important; visibility: visible !important; opacity: 1 !important;
+  min-height: 44px !important; min-width: 44px !important;
+  position: relative !important; z-index: 1001 !important; pointer-events: auto !important;
+}
+.st-key-desk_menu_drawer [data-testid="stPageLink"] a,
+.st-key-desk_menu_drawer button { min-height: 44px !important; pointer-events: auto !important; }
+</style>
+"""
+
+
+def _desk_menu() -> None:
+    """☰ Menu button + drawer rendered by the desk itself.
+
+    Page list/labels mirror algobot.ui._top_menu_links() (the drawer every
+    header() page gets) so navigation is identical everywhere — but copied
+    here so a stale cached ui module can never hide it again.
+    """
+    st.markdown(_DESK_MENU_CSS, unsafe_allow_html=True)
+    if st.button("☰ Menu", key="desk_menu_button", type="secondary"):
+        st.session_state["desk_menu_open"] = not st.session_state.get("desk_menu_open", False)
+        st.rerun()
+    if not st.session_state.get("desk_menu_open", False):
+        return
+    links = [
+        ('🗺️', 'How TradeALGO Works', 'pages/17_How_TradeALGO_Works.py'),
+        ('🧭', 'How to Build a Strategy', 'pages/18_How_to_Build_a_Strategy.py'),
+        ('🏠', 'Trading Desk', 'dashboard.py'),
+        ('🧮', 'Position Size', 'pages/01_Position_size.py'),
+        ('📒', 'Journal & Report', 'pages/02_Journal_and_report.py'),
+        ('🎯', 'Practice Room', 'pages/03_Practice_room.py'),
+        ('⏳', 'Option Breakeven & Ruin', 'pages/04_Option_breakeven_and_ruin.py'),
+        ('📊', 'Backtest', 'pages/05_Backtest.py'),
+        ('🎛️', 'Dynamic Options', 'pages/24_Dynamic_Options.py'),
+        ('⚡', 'Tick Engine', 'pages/25_Tick_Engine.py'),
+        ('🛡️', 'Reality Check', 'pages/06_Reality_check.py'),
+        ('🧪', 'Test Lab', 'pages/07_Test_lab.py'),
+        ('🔎', 'Market Research Agent', 'pages/09_Market_research_agent.py'),
+        ('🧬', 'Agent Simulation Lab', 'pages/26_Agent_Simulation_Lab.py'),
+        ('🐝', 'Swarm Simulation Lab', 'pages/27_Swarm_Simulation_Lab.py'),
+        ('🧠', 'Strategy Builder', 'pages/10_Strategy_Builder.py'),
+        ('🤖', 'AI Strategy Agent', 'pages/20_AI_Strategy_Agent.py'),
+        ('⚙️', 'Auto Tester', 'pages/12_Auto_Tester.py'),
+        ('🔬', 'Strategy Scanner', 'pages/14_Strategy_Scanner.py'),
+        ('📝', 'Paper Trading', 'pages/15_Paper_Trading.py'),
+        ('🎬', 'Sandbox Rehearsal', 'pages/16_Sandbox_Rehearsal.py'),
+        ('🏦', 'Upstox Sandbox', 'pages/13_Upstox_Sandbox.py'),
+        ('📲', 'Signal Alerts', 'pages/19_Signal_Alerts.py'),
+        ('📈', 'Live Markets', 'pages/22_Live_Markets.py'),
+        ('🔌', 'OpenAlgo Execution', 'pages/23_OpenAlgo_Execution.py'),
+        ('👤', 'My Profile', 'pages/21_Profile.py'),
+        ('💬', 'Feedback', 'pages/08_Feedback.py'),
+        ('🔒', 'Live Trading (locked)', 'pages/11_Live_Trading.py')
+    ]
+    with st.container(key="desk_menu_drawer"):
+        st.markdown('<div class="ta-drawer-title">TRADEALGO MENU</div>', unsafe_allow_html=True)
+        st.markdown(
+            '<div class="ta-drawer-subtitle">Navigate anywhere without opening the sidebar.</div>',
+            unsafe_allow_html=True,
+        )
+        st.markdown('<div class="ta-guest-label">👤 Guest · Paper account</div>',
+                    unsafe_allow_html=True)
+        if st.button("✕  Close menu", key="desk_menu_close", width="stretch"):
+            st.session_state["desk_menu_open"] = False
+            st.rerun()
+        st.divider()
+        for icon_, label, path in links:
+            try:
+                st.page_link(path, label=f"{icon_}  {label}", use_container_width=True)
+            except Exception as exc:  # AppTest: page outside nav registry
+                if exc.__class__.__name__ == "StreamlitPageNotFoundError":
+                    from html import escape as _escape
+                    href = path.replace(" ", "%20")
+                    st.markdown(f'<a href="/{href}" target="_self">{_escape(icon_)}  {_escape(label)}</a>',
+                                unsafe_allow_html=True)
+                else:
+                    raise
+
+
+def _label_is_really_live(as_of, now=None) -> bool:
+    """True only Mon-Fri 09:15-15:30 IST with a tick at most 5 min old.
+
+    Inline honesty gate: never trust a (possibly cached) live_data module
+    to decide whether "LIVE" may be shown. Saturday / after-close / stale
+    data is last-session data, whatever the feed claims.
+    """
+    try:
+        ts = pd.Timestamp(as_of)
+    except Exception:
+        return False
+    if pd.isna(ts):
+        return False
+    if ts.tzinfo is not None:
+        ts = ts.tz_convert("Asia/Kolkata").tz_localize(None)
+    if now is None:
+        now = pd.Timestamp.now(tz="Asia/Kolkata").tz_localize(None)
+    now = pd.Timestamp(now)
+    if now.tzinfo is not None:
+        now = now.tz_convert("Asia/Kolkata").tz_localize(None)
+    if now.weekday() >= 5 or ts.normalize() != now.normalize():
+        return False
+    minutes = now.hour * 60 + now.minute
+    if not (9 * 60 + 15 <= minutes < 15 * 60 + 30):
+        return False
+    age_minutes = (now - ts).total_seconds() / 60
+    return -1 <= age_minutes <= 5
+
+
+def _honest_data_label(label: str, as_of) -> str:
+    """Rewrite a LIVE label that fails _label_is_really_live()."""
+    if label and label.startswith("LIVE") and not _label_is_really_live(as_of):
+        try:
+            stamp = pd.Timestamp(as_of).strftime("%d %b %Y %H:%M IST")
+            return f"LAST SESSION · market closed · as of {stamp}"
+        except Exception:
+            return "LAST SESSION · market closed"
+    return label
+
+
+def _trim_post_close_bars(bars):
+    """Drop candles starting at/after 15:30 IST (inline; see header note).
+
+    The feed pads the close with flat 15:30-15:38 candles plus a 15:39
+    drop artefact; neither is real trading and both wreck the chart tail
+    and the "as of" label.
+    """
+    if bars is None or bars.empty:
+        return bars
+    idx = pd.DatetimeIndex(bars.index)
+    if idx.tz is not None:
+        idx = idx.tz_convert("Asia/Kolkata").tz_localize(None)
+    return bars.loc[(idx.hour * 60 + idx.minute) < (15 * 60 + 30)]
+
+
+_desk_menu()
 
 # ---------------------------------------------------------------------------
 # Institutional dark dashboard styling. Scoped to the Trading Desk page.
@@ -86,6 +233,19 @@ header[data-testid="stHeader"] {
   padding: 0.2rem 1.25rem 3.5rem !important;
   background: transparent !important;
 }
+
+/* Self-contained desk menu: never hidden by chrome/sidebar rules above. */
+.st-key-desk_menu_button, .st-key-desk_menu_drawer {
+  display: block !important; visibility: visible !important; opacity: 1 !important;
+  position: relative !important; z-index: 1000 !important; pointer-events: auto !important;
+}
+.st-key-desk_menu_button button {
+  display: inline-flex !important; visibility: visible !important; opacity: 1 !important;
+  min-height: 44px !important; min-width: 44px !important;
+  position: relative !important; z-index: 1001 !important; pointer-events: auto !important;
+}
+.st-key-desk_menu_drawer [data-testid="stPageLink"] a,
+.st-key-desk_menu_drawer button { min-height: 44px !important; pointer-events: auto !important; }
 
 /* Top utility bar */
 .ta-topbar {
@@ -1132,6 +1292,22 @@ if bars.empty:
 else:
     data_label = live_label(bars.index[-1])
 
+# Post-close trim (inline helper — cached live_data may not have it yet):
+# drop flat 15:30-15:38 padding + 15:39 artefact, then recompute the label
+# from the trimmed last real bar and apply the inline LIVE honesty gate.
+if not bars.empty:
+    _trimmed = _trim_post_close_bars(bars)
+    if len(_trimmed) != len(bars):
+        bars = _trimmed
+        if bars.empty:
+            data_label = "LAST SESSION · market closed"
+        elif bars_source == "yahoo":
+            data_label = delayed_label(bars.index[-1])
+        else:
+            data_label = live_label(bars.index[-1])
+    if not bars.empty:
+        data_label = _honest_data_label(data_label, bars.index[-1])
+
 if not bars.empty:
     def _wma(series, period):
         period = max(1, int(period))
@@ -1165,7 +1341,7 @@ is_live_data = data_label.startswith("LIVE")
 # chart close with an Upstox tick (or a stale post-close tick) showed an
 # ~Rs80 gap. Only a fresh live Upstox tick may override the bar close.
 price = float(bars["close"].iloc[-1]) if not bars.empty else None
-if bars_source == "upstox" and latest and live_label(latest.get("datetime")).startswith("LIVE"):
+if bars_source == "upstox" and latest and _label_is_really_live(latest.get("datetime")):
     price = float(latest["price"])
 change = (price - float(bars["close"].iloc[-2])) if price is not None and len(bars) >= 2 else None
 hma = float(analysis["HMA"].dropna().iloc[-1]) if not analysis.empty and analysis["HMA"].notna().any() else None
