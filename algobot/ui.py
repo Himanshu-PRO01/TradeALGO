@@ -2563,6 +2563,55 @@ header[data-testid="stHeader"]{display:block !important;height:2.75rem !importan
   transition:transform .25s ease !important}
  [data-testid="stSidebar"] [data-testid="stSidebarUserContent"]{padding:8px 14px 32px !important}
 }
+
+/* --- Collapse button always visible final (19 Dec live: collapse button
+   invisible even on hover). Streamlit's native collapse control is
+   hover-only (opacity 0 until sidebar hover) and earlier layers only
+   styled the wrapper, so it never showed. Pin it as a 40px glass
+   button at the sidebar top-right whenever the sidebar is open, at
+   every width; when closed, the expand toggle stays fixed top-left. */
+[data-testid="stSidebar"][aria-expanded="true"] [data-testid="stSidebarHeader"]{
+ display:flex !important;visibility:visible !important;opacity:1 !important;
+ justify-content:flex-end !important;align-items:center !important;
+ min-height:44px !important;overflow:visible !important;pointer-events:auto !important}
+[data-testid="stSidebar"][aria-expanded="true"] [data-testid="stSidebarCollapseButton"]{
+ display:flex !important;visibility:visible !important;opacity:1 !important;
+ position:fixed !important;top:8px !important;left:208px !important;
+ width:40px !important;height:40px !important;min-width:40px !important;
+ min-height:40px !important;align-items:center !important;
+ justify-content:center !important;z-index:100007 !important;
+ pointer-events:auto !important;cursor:pointer !important;
+ background:rgba(37,99,235,.55) !important;color:#FFFFFF !important;
+ border:1px solid rgba(255,255,255,.45) !important;border-radius:11px !important;
+ -webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);
+ box-shadow:0 8px 22px rgba(0,0,0,.45) !important}
+[data-testid="stSidebar"][aria-expanded="true"] [data-testid="stSidebarCollapseButton"] button{
+ display:flex !important;visibility:visible !important;opacity:1 !important;
+ width:100% !important;height:100% !important;min-width:0 !important;
+ min-height:0 !important;align-items:center !important;justify-content:center !important;
+ pointer-events:auto !important;cursor:pointer !important;
+ background:transparent !important;color:#FFFFFF !important;border:0 !important}
+[data-testid="stSidebar"][aria-expanded="true"] [data-testid="stSidebarCollapseButton"] svg{
+ display:block !important;visibility:visible !important;opacity:1 !important;
+ width:20px !important;height:20px !important;
+ color:#FFFFFF !important;fill:#FFFFFF !important;pointer-events:none !important}
+[data-testid="stSidebar"][aria-expanded="false"] [data-testid="stSidebarCollapseButton"]{
+ display:none !important}
+[data-testid="stExpandSidebarButton"],[data-testid="collapsedControl"],
+[data-testid="stSidebarCollapsedControl"]{
+ display:flex !important;visibility:visible !important;opacity:1 !important;
+ position:fixed !important;top:8px !important;left:8px !important;
+ width:44px !important;height:44px !important;min-width:44px !important;
+ min-height:44px !important;z-index:100007 !important;
+ pointer-events:auto !important;cursor:pointer !important}
+[data-testid="stExpandSidebarButton"] svg,[data-testid="collapsedControl"] svg,
+[data-testid="stSidebarCollapsedControl"] svg{
+ display:block !important;visibility:visible !important;opacity:1 !important;
+ width:20px !important;height:20px !important;color:#FFFFFF !important;fill:#FFFFFF !important}
+@media (max-width:768px){
+ [data-testid="stSidebar"][aria-expanded="true"] [data-testid="stSidebarCollapseButton"]{
+  left:calc(min(86vw,320px) - 52px) !important}
+}
 </style>
 """
 
