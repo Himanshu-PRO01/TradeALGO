@@ -67,6 +67,61 @@ def print_status(config_path: str, symbol: str) -> None:
     print("=" * 76 + "\n")
 
 
+
+def run_nifty_daily_paper() -> None:
+    """NIFTY Rs10k defined-risk strategy ka aaj ka paper run record karo.
+
+    Daily audit workflow ke saath chalta hai: real (delayed) NIFTY prices,
+    fake money, Rs 300 daily loss cap strategy ke andar hai. Result
+    audit_logs/nifty_paper_record.csv me ek row per trading day jata hai,
+    jo Paper Trading page ke 90-Day Paper Record section me dikhta hai.
+    Koi broker/Groww order nahi -- paper only. Fail ho toh audit rukta nahi.
+    """
+    import csv
+    from pathlib import Path
+
+    try:
+        from algobot.live_data import fetch_ohlc
+        from algobot.nifty_spread import load_spread_config, paper_run
+
+        cfg = load_spread_config("configs/nifty_10k_defined_risk.yaml")
+        df = fetch_ohlc("^NSEI", "5m", "5d")
+        if df is None or df.empty:
+            print("[NIFTY PAPER] No data, skipping today.")
+            return
+        last_day = df.index.normalize().max()
+        day_df = df[df.index.normalize() == last_day]
+        result = paper_run(day_df, cfg)
+        summary = result["summary"]
+        date_str = str(last_day.date())
+        net = float(summary.get("net_pnl", 0.0))
+
+        out = Path("audit_logs") / "nifty_paper_record.csv"
+        out.parent.mkdir(parents=True, exist_ok=True)
+        rows = []
+        if out.exists():
+            with out.open(newline="", encoding="utf-8") as fh:
+                rows = [r for r in csv.DictReader(fh) if r.get("date") != date_str]
+        cumulative = sum(float(r.get("net_pnl") or 0) for r in rows) + net
+        rows.append({
+            "date": date_str,
+            "strategy": "nifty_10k_defined_risk",
+            "trades": summary.get("trades", 0),
+            "net_pnl": round(net, 2),
+            "cumulative_net_pnl": round(cumulative, 2),
+            "daily_loss_cap": cfg.max_daily_loss_rupees,
+            "source": "Yahoo ^NSEI 5m delayed, BS-model option prices, paper only",
+        })
+        rows.sort(key=lambda r: r["date"])
+        with out.open("w", newline="", encoding="utf-8") as fh:
+            writer = csv.DictWriter(fh, fieldnames=list(rows[0].keys()))
+            writer.writeheader()
+            writer.writerows(rows)
+        print(f"[NIFTY PAPER] {date_str}: trades={summary.get('trades', 0)} "
+              f"net=Rs {net:.0f} cumulative=Rs {cumulative:.0f} (cap Rs {cfg.max_daily_loss_rupees:.0f}/day)")
+    except Exception as exc:  # audit cycle kabhi is wajah se fail na ho
+        print(f"[NIFTY PAPER] skipped: {exc}")
+
 def main() -> None:
     parser = argparse.ArgumentParser(
         description="TradeALGO 90-Day SEBI-Compliant Paper Trading Logger & 24/7 Daemon"
@@ -164,6 +219,7 @@ def main() -> None:
         if session.now_ist.time() >= dt.time(15, 30) and not session.is_weekend:
             daemon.check_and_finalize_daily_close(session.now_ist)
         daemon.export_trade_audit_csv()
+        run_nifty_daily_paper()
         return
 
     # Default or --daemon: continuous 24/7 loop

@@ -243,6 +243,23 @@ else:
         "(Mon-Fri 15:45 IST) chalne par pehli row yahan dikhegi."
     )
 
+
+_nifty_rows = _read_csv_rows(os.path.join(_root, "audit_logs", "nifty_paper_record.csv"))
+st.markdown("**NIFTY Rs 10k strategy -- daily paper record** (Rs 300/day loss cap, fake money)")
+if _nifty_rows:
+    ui.show_table([
+        {
+            "Date": r.get("date", ""),
+            "Trades": r.get("trades", ""),
+            "Net P&L (Rs)": r.get("net_pnl", ""),
+            "Cumulative (Rs)": r.get("cumulative_net_pnl", ""),
+        }
+        for r in reversed(_nifty_rows)
+    ])
+    st.caption("Source: real delayed NIFTY prices, model option prices. Paper only -- profit guarantee nahi.")
+else:
+    st.caption("NIFTY strategy ka pehla daily paper record agle trading din ke audit run ke baad yahan dikhega.")
+
 st.info(
     "This page never places, modifies, or cancels a broker order -- it only replays your strategy's "
     "own rules against real prices and writes the result down. Real execution stays where it is: "
