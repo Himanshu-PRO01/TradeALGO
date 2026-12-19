@@ -957,3 +957,27 @@ def test_css_never_renders_as_raw_text():
     tick = (root / "pages" / "25_Tick_Engine.py").read_text(encoding="utf-8")
     assert "zero=False, domain=[_lo - _pad, _hi + _pad]" in tick
     assert "st.line_chart" not in tick
+
+
+def test_select_and_table_clip_final():
+    """20 Dec live recheck after PR #45: Feedback select still showed
+    "Trading Desk (hon..." and Agent table last column values clipped.
+    Selects need real width on the page plus wrap on every DOM
+    variant; the profiles table needs explicit column widths."""
+    from pathlib import Path
+
+    root = Path(__file__).resolve().parents[1]
+    for rel in ("algobot/ui.py", "Trading_Desk.py"):
+        text = (root / rel).read_text(encoding="utf-8")
+        assert "Select/table clip final" in text
+        assert '[role="combobox"] div' in text
+        assert "overflow-wrap:break-word" in text
+    fb = (root / "pages" / "08_Feedback.py").read_text(encoding="utf-8")
+    assert "st.columns(3)" not in fb
+    assert 'area = st.selectbox("Which page?"' in fb
+    assert "st.columns([1.7, 1])" in fb
+    agent = (root / "pages" / "26_Agent_Simulation_Lab.py").read_text(
+        encoding="utf-8")
+    assert "column_config={" in agent
+    assert '"target multiplier": st.column_config.NumberColumn(' in agent
+    assert 'format="%.2f"' in agent
