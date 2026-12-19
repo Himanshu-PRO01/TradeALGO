@@ -754,3 +754,24 @@ def test_backtest_step1_three_horizontal_tabs():
     assert "linear-gradient(120deg,#2563EB,#14B8A6)" in css
     assert "@media (max-width:640px)" in css
     assert "flex:1 1 100% !important" in css
+
+
+def test_radio_cards_dom_proof_and_toggle_on_top():
+    """20 Dec live after PR #39: strategy radio options still a plain
+    list (newer Streamlit DOM has no data-baseweb="radio" label, so the
+    card rule matched nothing) and the sidebar toggle was covered /
+    unclickable (Streamlit sidebar/header stack above its z-index).
+    Card CSS now matches the option label every way it can appear, and
+    the toggle is pinned above every layer with inline styles too."""
+    from algobot import ui
+    desk = pathlib.Path("Trading_Desk.py").read_text(encoding="utf-8")
+    src = pathlib.Path("algobot/ui.py").read_text(encoding="utf-8")
+    for css in (ui.GLASS_CSS, desk):
+        assert "Radio cards DOM-proof final" in css
+        assert '[data-testid="stRadio"] div[role="radiogroup"]>label' in css
+        assert '[data-testid="stRadioOption"]' in css
+        assert 'label:has(input[type="radio"]:checked)' in css
+        assert "Sidebar toggle on top final" in css
+        assert "z-index:2147483000 !important;pointer-events:auto" in css
+    assert "btn.style.cssText" in src
+    assert "z-index:2147483000;pointer-events:auto" in src
