@@ -1,6 +1,21 @@
-"""TradeALGO profile: identity, preferences, progress and research stats."""
+"""TradeALGO profile: identity, paper profit, strategies and research stats.
+
+Numbers come only from real records: the owner sees the 90-day audit ledger
+(audit_logs/*.csv) plus the NIFTY daily paper record; a guest sees only their
+own session paper log and saved strategies. Nothing here is invented, and
+the owner's record is never shown to a guest (PR #18 security rule).
+"""
+import csv
+import glob
+import html
+import os
+
 import streamlit as st
+
 from algobot import ui
+from algobot.appstate import is_owner_session, paper_scope, strategies_scope
+
+_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 ui.setup("Profile", "👤")
 ui.header(
@@ -60,42 +75,181 @@ st.markdown(
 )
 
 initials = "".join(part[0] for part in st.session_state.profile_name.split()[:2]).upper() or "T"
+owner = is_owner_session()
 
 st.markdown(
     f"""
 <div class="profile-hero">
-  <div class="profile-avatar">{initials}</div>
-  <div class="profile-name">{st.session_state.profile_name}</div>
-  <div class="profile-handle">{st.session_state.profile_username}</div>
-  <div class="profile-bio">{st.session_state.profile_bio}</div>
-  <span class="profile-chip">📈 {st.session_state.profile_market}</span>
-  <span class="profile-chip">⚙️ {st.session_state.profile_style}</span>
-  <span class="profile-chip">🎯 {st.session_state.profile_experience}</span>
+  <div class="profile-avatar">{html.escape(initials)}</div>
+  <div class="profile-name">{html.escape(str(st.session_state.profile_name))}</div>
+  <div class="profile-handle">{html.escape(str(st.session_state.profile_username))}</div>
+  <div class="profile-bio">{html.escape(str(st.session_state.profile_bio))}</div>
+  <span class="profile-chip">📈 {html.escape(str(st.session_state.profile_market))}</span>
+  <span class="profile-chip">⚙️ {html.escape(str(st.session_state.profile_style))}</span>
+  <span class="profile-chip">🎯 {html.escape(str(st.session_state.profile_experience))}</span>
+  <span class="profile-chip">{"🔑 Owner account" if owner else "👤 Guest · Paper account"}</span>
 </div>
 """,
     unsafe_allow_html=True,
 )
 
-st.markdown('<div class="profile-section">📊 Your TradeALGO activity</div>', unsafe_allow_html=True)
 
-result = st.session_state.get("result")
-trades = int(result.metrics.get("trades", 0)) if result is not None else 0
-pnl = float(result.metrics.get("net_pnl", 0)) if result is not None else 0
-variants = int(st.session_state.get("variants_tried", 0) or 0)
-strategy_saved = bool(st.session_state.get("strategy_rules"))
+def _read_csv_rows(path):
+    try:
+        with open(path, newline="", encoding="utf-8") as fh:
+            return list(csv.DictReader(fh))
+    except OSError:
+        return []
 
-a, b, c, d = st.columns(4)
-for col, label, value in [
-    (a, "Backtest trades", f"{trades:,}"),
-    (b, "Latest P&L", ui.inr(pnl, sign=True) if pnl else "₹0"),
-    (c, "Variants tested", f"{variants:,}"),
-    (d, "Strategy status", "Ready" if strategy_saved else "Not set"),
-]:
-    with col:
-        st.markdown(
-            f'<div class="profile-stat"><div class="label">{label}</div><div class="value">{value}</div></div>',
-            unsafe_allow_html=True,
+
+def _num(row, key):
+    try:
+        return float(row.get(key) or 0)
+    except (TypeError, ValueError):
+        return 0.0
+
+
+def _stat_cards(cards):
+    cols = st.columns(len(cards))
+    for col, label, value in zip(cols, [c[0] for c in cards], [c[1] for c in cards]):
+        with col:
+            st.markdown(
+                f'<div class="profile-stat"><div class="label">{label}</div>'
+                f'<div class="value">{value}</div></div>',
+                unsafe_allow_html=True,
+            )
+
+
+def _saved_strategy_names():
+    try:
+        with strategies_scope() as library:
+            return [str(item.get("name") or "Untitled strategy") for item in library.list()]
+    except Exception:
+        return []
+
+
+def _config_strategy_names():
+    names = []
+    try:
+        import yaml
+    except Exception:
+        return names
+    for path in sorted(glob.glob(os.path.join(_ROOT, "configs", "*.yaml"))):
+        try:
+            with open(path, encoding="utf-8") as fh:
+                cfg = yaml.safe_load(fh)
+            if isinstance(cfg, dict) and cfg.get("name"):
+                names.append(str(cfg["name"]))
+        except Exception:
+            continue
+    return names
+
+
+st.markdown('<div class="profile-section">💰 Paper profit &amp; record</div>', unsafe_allow_html=True)
+st.caption("Fake money only — paper trading record, koi real order nahi, profit guarantee nahi.")
+
+if owner:
+    ledger = _read_csv_rows(os.path.join(_ROOT, "audit_logs", "90_day_audit_ledger.csv"))
+    audit_trades = _read_csv_rows(os.path.join(_ROOT, "audit_logs", "paper_trades_audit.csv"))
+    nifty_rows = _read_csv_rows(os.path.join(_ROOT, "audit_logs", "nifty_paper_record.csv"))
+    audit_net = sum(_num(r, "net_pnl") for r in audit_trades)
+    nifty_net = sum(_num(r, "net_pnl") for r in nifty_rows)
+    nifty_trades = sum(int(_num(r, "trades")) for r in nifty_rows)
+    total_trades = len(audit_trades) + nifty_trades
+    wins = sum(1 for r in audit_trades if _num(r, "net_pnl") > 0)
+    if ledger or audit_trades or nifty_rows:
+        _stat_cards([
+            ("Total paper profit / loss", ui.inr(audit_net + nifty_net, sign=True)),
+            ("Win rate", f"{wins / len(audit_trades) * 100:.0f}%" if audit_trades else "—"),
+            ("Total paper trades", f"{total_trades:,}"),
+            ("Days recorded", f"{len(ledger)} / 90"),
+        ])
+        if ledger:
+            best = max(ledger, key=lambda r: _num(r, "daily_net_pnl"))
+            worst = min(ledger, key=lambda r: _num(r, "daily_net_pnl"))
+            _stat_cards([
+                ("Best day", f"{ui.inr(_num(best, 'daily_net_pnl'), sign=True)} · {best.get('date', '')}"),
+                ("Worst day", f"{ui.inr(_num(worst, 'daily_net_pnl'), sign=True)} · {worst.get('date', '')}"),
+                ("90-day record P&L", ui.inr(audit_net, sign=True)),
+                ("NIFTY strategy P&L", ui.inr(nifty_net, sign=True) if nifty_rows else "Abhi shuru nahi"),
+            ])
+            st.caption(
+                f"Record {ledger[0].get('date', '')} se {ledger[-1].get('date', '')} tak "
+                f"(Day {len(ledger)} of 90). Source: audit_logs daily paper record."
+            )
+        if st.button("📒 Poora 90-day record dekho", key="profile_open_record"):
+            ui.safe_switch_page("pages/15_Paper_Trading.py")
+    else:
+        st.info("Abhi koi paper record nahi mila. Daily audit run ke baad pehla record yahan dikhega.")
+else:
+    try:
+        with paper_scope() as log:
+            session_trades = log.all_trades()
+    except Exception:
+        session_trades = None
+    if session_trades is not None and not session_trades.empty:
+        net = float(session_trades["net_pnl"].sum())
+        wins = int((session_trades["net_pnl"] > 0).sum())
+        days = session_trades["exit_time"].astype(str).str[:10].nunique()
+        _stat_cards([
+            ("Your paper profit / loss", ui.inr(net, sign=True)),
+            ("Win rate", f"{wins / len(session_trades) * 100:.0f}%"),
+            ("Paper trades", f"{len(session_trades):,}"),
+            ("Days traded (session)", f"{days}"),
+        ])
+        _stat_cards([
+            ("Best trade", ui.inr(float(session_trades["net_pnl"].max()), sign=True)),
+            ("Worst trade", ui.inr(float(session_trades["net_pnl"].min()), sign=True)),
+        ])
+        st.caption("Ye sirf tumhare is session ka paper record hai — dusre kisi ka data nahi dikhta.")
+    else:
+        st.info(
+            "Abhi tumhara koi paper trade record nahi hai. Paper Trading page par pehla "
+            "paper run karo — profit/loss, win rate aur trades yahan dikhenge."
         )
+        if st.button("📝 Paper Trading kholo", key="profile_open_paper"):
+            ui.safe_switch_page("pages/15_Paper_Trading.py")
+
+st.markdown('<div class="profile-section">🗂️ Your strategies</div>', unsafe_allow_html=True)
+saved_names = _saved_strategy_names()
+if owner:
+    config_names = _config_strategy_names()
+    all_names = config_names + [n for n in saved_names if n not in config_names]
+    _stat_cards([
+        ("Total strategies", f"{len(all_names)}"),
+        ("Built-in / repo strategies", f"{len(config_names)}"),
+        ("Saved by you", f"{len(saved_names)}"),
+    ])
+    if all_names:
+        ui.show_table([{"#": i + 1, "Strategy": name} for i, name in enumerate(all_names)])
+    else:
+        st.caption("Abhi koi strategy nahi mili.")
+else:
+    sample_count = len(_config_strategy_names())
+    _stat_cards([
+        ("Your saved strategies", f"{len(saved_names)}"),
+        ("Built-in sample strategies", f"{sample_count}"),
+    ])
+    if saved_names:
+        ui.show_table([{"#": i + 1, "Strategy": name} for i, name in enumerate(saved_names)])
+    else:
+        st.caption(
+            "Tumne abhi koi strategy save nahi ki. Strategy Builder me banao ya Backtest ke "
+            "baad save karo — woh yahan list hogi. Built-in samples seekhne ke liye hain."
+        )
+    if st.button("🧠 Strategy Builder kholo", key="profile_open_builder"):
+        ui.safe_switch_page("pages/10_Strategy_Builder.py")
+
+st.markdown('<div class="profile-section">📊 Session activity</div>', unsafe_allow_html=True)
+result = st.session_state.get("result")
+bt_trades = int(result.metrics.get("trades", 0)) if result is not None else 0
+bt_pnl = float(result.metrics.get("net_pnl", 0)) if result is not None else 0
+variants = int(st.session_state.get("variants_tried", 0) or 0)
+_stat_cards([
+    ("Backtest trades (session)", f"{bt_trades:,}"),
+    ("Latest backtest P&L", ui.inr(bt_pnl, sign=True) if bt_pnl else "₹0"),
+    ("Variants tested", f"{variants:,}"),
+])
 
 st.markdown('<div class="profile-section">✏️ Profile settings</div>', unsafe_allow_html=True)
 
