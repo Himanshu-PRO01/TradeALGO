@@ -411,3 +411,16 @@ def test_sidebar_links_never_break_letter_by_letter():
     assert "overflow-wrap:normal" in css
     assert "flex-wrap:nowrap" in css  # icon+label one row
     assert "padding:12px 14px" in css  # compact cards, no cavernous space
+
+
+def test_glass_ui_layer_applied():
+    """Glassmorphism: gradient mesh, translucent blur panes, light border."""
+    from algobot import ui
+    css = ui.GLASS_CSS
+    assert "backdrop-filter:blur(14px)" in css
+    assert "rgba(124,58,237" in css  # purple mesh
+    assert "rgba(20,184,166" in css  # teal mesh
+    assert "border:1px solid var(--glass-line)" in css
+    assert "@media (max-width:700px)" in css  # lighter blur on phone
+    src = pathlib.Path(ui.__file__).read_text(encoding="utf-8")
+    assert "st.markdown(GLASS_CSS" in src
