@@ -62,3 +62,14 @@ def test_expiry_tuesday_is_skipped():
     trades = result["trades"]
     if not trades.empty:
         assert (trades["entry_time"].dt.weekday != 1).all()
+
+
+def test_paper_run_journals_fake_money_trades():
+    from algobot.nifty_spread import paper_run
+    df = generate_sample_data(days=40, start_price=24500, vol_per_bar=0.0012, seed=11)
+    result = paper_run(df, SpreadConfig())
+    assert result["journal_added"] == result["summary"]["trades"]
+    if result["journal_added"]:
+        assert result["journal_summary"]["net"] == pytest.approx(
+            result["summary"]["net_pnl"], abs=0.01)
+        assert result["daily_pnl"]["net_pnl"].min() >= -330

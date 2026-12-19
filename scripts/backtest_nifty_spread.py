@@ -1,9 +1,13 @@
-"""Run the NIFTY Rs 10k defined-risk spread backtest and print the numbers.
+"""Run the NIFTY Rs 10k defined-risk spread on REAL NIFTY data, fake money.
 
-Usage: python scripts/backtest_nifty_spread.py [csv_path]
-Default data is qa/realistic_nifty_5min.csv -- realistic but FAKE data, so
-the result only checks the rules and risk discipline, not profitability.
-Paper/backtest only; live execution is locked in this repo.
+Usage:
+  python scripts/backtest_nifty_spread.py            # real Yahoo ^NSEI 5m, 60d
+  python scripts/backtest_nifty_spread.py your.csv   # your own real 5-min CSV
+
+Data source: Yahoo Finance ^NSEI via algobot.live_data (free, 15-20 min
+delayed, index volume is zero). Option prices are Black-Scholes estimates
+at the configured IV -- Yahoo has no NSE options history. Paper/backtest
+only; live execution is locked, no broker/Groww order is placed.
 """
 import sys
 from pathlib import Path
@@ -11,19 +15,29 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from algobot.data import load_csv
-from algobot.nifty_spread import backtest_nifty_spread, load_spread_config
+from algobot.nifty_spread import load_spread_config, paper_run
 
 
 def main() -> int:
-    csv_path = sys.argv[1] if len(sys.argv) > 1 else "qa/realistic_nifty_5min.csv"
     cfg = load_spread_config("configs/nifty_10k_defined_risk.yaml")
-    result = backtest_nifty_spread(load_csv(csv_path), cfg)
-    print(f"Data: {csv_path} (label it honestly: bundled qa data is fake)")
+    if len(sys.argv) > 1:
+        df = load_csv(sys.argv[1])
+        source = sys.argv[1]
+    else:
+        from algobot.live_data import fetch_ohlc
+        df = fetch_ohlc("^NSEI", "5m", "60d")
+        source = "Yahoo Finance ^NSEI 5m (delayed, real index prices)"
+    print(f"Data: {source}")
+    print(f"Period: {df.index.min()} to {df.index.max()} "
+          f"({len(df)} bars, {df.index.normalize().nunique()} days)")
+    result = paper_run(df, cfg)
     for key, value in result["summary"].items():
         print(f"{key}: {value}")
-    if not result["trades"].empty:
-        print(result["trades"].to_string(index=False))
-    print("Paper/backtest only. No profit guarantee. Do not trade live on this.")
+    print(f"Journal: {result['journal_added']} simulated trades logged, "
+          f"summary {result['journal_summary']}")
+    if not result["daily_pnl"].empty:
+        print(result["daily_pnl"].to_string(index=False))
+    print("Fake money only. No profit guarantee. Do not trade live on this.")
     return 0
 
 

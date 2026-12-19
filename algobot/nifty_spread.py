@@ -98,7 +98,11 @@ def load_spread_config(path: str) -> SpreadConfig:
     """Load configs/nifty_10k_defined_risk.yaml (its own small schema)."""
     with open(path, "r", encoding="utf-8") as fh:
         raw = yaml.safe_load(fh) or {}
-    section = raw.get("nifty_spread", raw)
+    section = (
+        raw.get("strategy", {}).get("params", {}).get("nifty_spread")
+        or raw.get("nifty_spread")
+        or raw
+    )
     known = set(SpreadConfig.__dataclass_fields__)
     unknown = set(section) - known
     if unknown:
@@ -154,10 +158,12 @@ def backtest_nifty_spread(df: pd.DataFrame, cfg: SpreadConfig | None = None) -> 
     work["ema50"] = ema(work["close"], 50)
     typical = (work["high"] + work["low"] + work["close"]) / 3.0
     day_key = work.index.normalize()
-    work["vwap"] = (
-        (typical * work["volume"]).groupby(day_key).cumsum()
-        / work["volume"].groupby(day_key).cumsum().replace(0.0, float("nan"))
-    )
+    cum_volume = work["volume"].groupby(day_key).cumsum()
+    work["vwap"] = (typical * work["volume"]).groupby(day_key).cumsum() / cum_volume.replace(0.0, float("nan"))
+    # Index feeds (e.g. Yahoo ^NSEI) report zero volume: fall back to the
+    # cumulative mean of typical price so the VWAP filter still works.
+    fallback = typical.groupby(day_key).expanding().mean().reset_index(level=0, drop=True)
+    work["vwap"] = work["vwap"].fillna(fallback)
 
     entry_start = dt.time.fromisoformat(cfg.entry_start)
     entry_end = dt.time.fromisoformat(cfg.entry_end)
@@ -352,4 +358,42 @@ def summarise(frame: pd.DataFrame, cfg: SpreadConfig, day_net: dict) -> dict:
         "max_drawdown": round(drawdown, 2),
         "worst_day": round(min(day_net.values()), 2) if day_net else None,
         "best_day": round(max(day_net.values()), 2) if day_net else None,
+    }
+
+
+def paper_run(df: pd.DataFrame, cfg: SpreadConfig | None = None,
+              log_path: str = ":memory:") -> dict:
+    """Fake-money run: simulate on (delayed/sample) prices, journal the trades.
+
+    This is the paper-trading path -- no broker, no Groww, no real order.
+    Groww has no paper/fake-money mode and its API is for real orders only,
+    so simulated trading lives here in TradeALGO's PaperLog journal with the
+    same Rs 300 daily loss cap. Returns summary + daily P&L frame.
+    """
+    from .paper_trading import PaperLog
+
+    result = backtest_nifty_spread(df, cfg)
+    log = PaperLog(log_path)
+    run_key = "nifty_10k_defined_risk_paper"
+    rows = []
+    for trade in result["trades"].to_dict("records"):
+        rows.append({
+            "entry_time": str(trade["entry_time"]),
+            "exit_time": str(trade["exit_time"]),
+            "side": "LONG" if trade["kind"] == "CE" else "SHORT",
+            "qty": (cfg or SpreadConfig()).lot_size,
+            "entry_price": trade["debit_points"],
+            "exit_price": trade["exit_value_points"],
+            "gross_pnl": trade["gross_pnl"],
+            "costs": trade["charges"],
+            "net_pnl": trade["net_pnl"],
+            "exit_reason": trade["exit_reason"],
+            "logged_at": str(trade["exit_time"]),
+        })
+    added = log.add_trades(run_key, "NIFTY", rows) if rows else 0
+    return {
+        "summary": result["summary"],
+        "journal_added": added,
+        "journal_summary": log.summary(run_key),
+        "daily_pnl": log.daily_pnl(run_key),
     }
