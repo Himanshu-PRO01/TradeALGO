@@ -278,7 +278,7 @@ def test_every_page_uses_shared_setup_and_header():
 def test_sidebar_toggle_is_never_hidden():
     """stHeader holds the collapsed-sidebar toggle; hiding it strands phones."""
     desk = open(os.path.join(ROOT, "Trading_Desk.py"), encoding="utf-8").read()
-    assert "_desk_menu" in desk  # Trading Desk renders its own ☰ Menu (self-contained)
+    assert "☰ Menu" not in desk  # menu button removed; sidebar is the only nav
     assert '[data-testid="stSidebarCollapsedControl"]' in ui.CSS
     assert "orientation:landscape" in ui.CSS
     for src in (ui.CSS, desk):
@@ -326,26 +326,18 @@ def test_every_ui_call_exists_in_ui_module():
     assert not missing, f"ui.* attributes missing from algobot/ui.py: {missing}"
 
 
-def test_desk_menu_and_label_do_not_depend_on_cached_modules():
+def test_desk_label_does_not_depend_on_cached_modules():
     """19 Dec 2026: Streamlit Cloud ran the new desk script against cached
-    algobot.ui / algobot.live_data — ui.menu_button did not exist there, so
-    the menu silently vanished and Saturday data read LIVE. The desk must
-    render its menu and gate its LIVE label inline."""
+    algobot.live_data and Saturday data read LIVE. The desk must gate its
+    LIVE label inline. (The ☰ Menu was removed later that day; navigation
+    is the sidebar only.)"""
     import ast
 
     import pandas as pd
 
     desk = open(os.path.join(ROOT, "Trading_Desk.py"), encoding="utf-8").read()
-    assert "def _desk_menu" in desk and "☰ Menu" in desk
-    assert "desk_menu_button" in desk and "44px" in desk
-    # Same drawer destinations as ui._top_menu_links(), copied inline.
-    for path in ("dashboard.py", "pages/05_Backtest.py", "pages/22_Live_Markets.py",
-                 "pages/21_Profile.py", "pages/11_Live_Trading.py"):
-        assert path in desk, path
-    # No dependence on possibly-cached module members for menu/label/trim.
+    assert "☰ Menu" not in desk and "_desk_menu" not in desk
     assert "ui.menu_button" not in desk
-    assert 'getattr(ui, "menu_button"' not in desk
-    assert "trim_post_close_bars" not in desk.split("def _desk_menu")[0]
     assert "def _label_is_really_live" in desk
     assert "def _trim_post_close_bars" in desk
     assert "LAST SESSION · market closed" in desk
@@ -388,16 +380,16 @@ def test_canva_design_layer_applied():
     assert "padding:.75rem 1rem 7.5rem" in css  # bottom safe area
     src = pathlib.Path(ui.__file__).read_text(encoding="utf-8")
     assert "st.markdown(CANVA_CSS" in src
-    assert "_ta_last_page" in src  # menu auto-close on navigation
+    assert "☰ Menu" not in src.split("def header(")[1].split("def ticker")[0]
 
 def test_compact_one_row_header():
-    """Header: brand left, menu right, nav links only in drawer."""
+    """Header: brand left, theme right, no menu button (sidebar nav)."""
     from algobot import ui
     src = pathlib.Path(ui.__file__).read_text(encoding="utf-8")
     header_src = src.split("def header(")[1].split("def ticker")[0]
     assert 'label="⌂ Home"' not in header_src
     assert 'label="👤 Profile"' not in header_src
-    assert "☰ Menu" in header_src
+    assert "☰ Menu" not in header_src
     assert "min-height:56px" in ui.CANVA_CSS
     assert "flex-wrap:nowrap" in ui.CANVA_CSS
 
@@ -441,9 +433,6 @@ def test_card_polish_and_contrast():
     assert "color:#475569" in css
     # Dark sidebar keeps light text.
     assert '[data-testid="stSidebar"] p' in css and "#D7E1EF" in css
-    # Menu buttons solid blue with white text, never pale secondary.
-    assert ".st-key-top_menu button" in css
-    assert ".st-key-desk_menu_button button" in css
     assert "background:#2563EB" in css and "color:#FFFFFF" in css
 
 
@@ -454,7 +443,6 @@ def test_desk_hero_contrast():
     assert ".ta-hero .ta-hud-card{background:rgba(7,11,24,.55)" in src
     assert ".ta-hero .ta-hud-row b{color:#FFFFFF" in src
     assert ".ta-hero .ta-btn.secondary{background:rgba(255,255,255,.10)" in src
-    assert ".st-key-desk_menu_button button p { color: #FFFFFF" in src
 
 
 def test_glass_covers_every_card_and_contrast():
@@ -463,16 +451,17 @@ def test_glass_covers_every_card_and_contrast():
     css = ui.GLASS_CSS
     # Every white-card selector from the layer below is also glass.
     for sel in (".ab-card", "stVerticalBlockBorderWrapper", ".ab-check",
-                ".ab-strip", ".st-key-desk_menu_drawer", "stMetric",
-                "stExpander", "stForm"):
+                ".ab-strip", ".profile-hero", ".profile-section",
+                ".ta-vision-result-card", "stMetric", "stExpander", "stForm"):
         assert sel in css, sel
     assert ".ab-card *,.ab-check" not in css  # sanity: real selector list below
     assert ".ab-card *," in css and ".ab-check *,.ab-strip *" in css
-    # Drawer heading white, close button gradient/white, guest pill static.
-    assert ".ta-drawer-title{color:#FFFFFF" in css
-    assert ".st-key-desk_menu_close button" in css
-    assert ".st-key-top_menu_close button" in css
-    assert "position:static !important" in css  # guest pill never overlaps
+    # Reference style: dark navy translucent, never white cards.
+    assert "rgba(23,32,51,.72)" in css and "rgba(11,18,38,.62)" in css
+    assert ".ta-back-to-top{display:none" in css  # floating button removed
+    src_ui = pathlib.Path(ui.__file__).read_text(encoding="utf-8")
+    assert 'class="ta-back-to-top" href' not in src_ui  # never rendered
+    assert "def menu_button" in src_ui  # no-op API kept for cached modules
     # Expander summary/details transparent glass, light chevron.
     assert "stExpanderDetails" in css
     assert '[data-testid="stExpander"] summary svg' in css

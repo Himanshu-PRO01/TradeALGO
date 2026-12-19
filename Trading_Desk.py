@@ -10,107 +10,10 @@ ui.setup("Trading Desk", "📈")
 
 
 # ---------------------------------------------------------------------------
-# Self-contained ☰ Menu + navigation drawer + label honesty helpers.
-#
-# Why inline, not algobot.ui / algobot.live_data? During rapid redeploys
-# Streamlit Cloud can run this NEW page script against the previous
-# process's CACHED algobot.ui / algobot.live_data modules (19 Dec 2026:
-# cached ui had no menu_button, so the getattr guard silently skipped the
-# button entirely, and cached live_data labelled Saturday data LIVE).
-# Everything the desk needs to stay navigable and honest therefore lives
-# in this file and depends only on streamlit/pandas. Do not "tidy" these
-# back into ui.py / live_data.py imports.
+# Label honesty helpers. Navigation is the sidebar only (menu button
+# removed 19 Dec); the LIVE-label gate stays inline so a cached
+# algobot.live_data module can never label Saturday data LIVE.
 # ---------------------------------------------------------------------------
-_DESK_MENU_CSS = """
-<style>
-.st-key-desk_menu_button, .st-key-desk_menu_drawer {
-  display: block !important; visibility: visible !important; opacity: 1 !important;
-  position: relative !important; z-index: 1000 !important; pointer-events: auto !important;
-}
-.st-key-desk_menu_button button {
-  display: inline-flex !important; visibility: visible !important; opacity: 1 !important;
-  min-height: 44px !important; min-width: 44px !important;
-  position: relative !important; z-index: 1001 !important; pointer-events: auto !important;
-  background: #2563EB !important; color: #FFFFFF !important;
-  border: 2px solid #1D4ED8 !important; font-weight: 800 !important; font-size: 15px !important;
-  box-shadow: 0 2px 8px rgba(37,99,235,.35) !important;
-}
-.st-key-desk_menu_button button p { color: #FFFFFF !important; }
-.st-key-desk_menu_button button:hover { background: #1D4ED8 !important; color: #FFFFFF !important; }
-.st-key-desk_menu_drawer [data-testid="stPageLink"] a,
-.st-key-desk_menu_drawer button { min-height: 44px !important; pointer-events: auto !important; }
-</style>
-"""
-
-
-def _desk_menu() -> None:
-    """☰ Menu button + drawer rendered by the desk itself.
-
-    Page list/labels mirror algobot.ui._top_menu_links() (the drawer every
-    header() page gets) so navigation is identical everywhere — but copied
-    here so a stale cached ui module can never hide it again.
-    """
-    st.markdown(_DESK_MENU_CSS, unsafe_allow_html=True)
-    if st.button("☰ Menu", key="desk_menu_button", type="secondary"):
-        st.session_state["desk_menu_open"] = not st.session_state.get("desk_menu_open", False)
-        st.rerun()
-    if not st.session_state.get("desk_menu_open", False):
-        return
-    links = [
-        ('🗺️', 'How TradeALGO Works', 'pages/17_How_TradeALGO_Works.py'),
-        ('🧭', 'How to Build a Strategy', 'pages/18_How_to_Build_a_Strategy.py'),
-        ('🏠', 'Trading Desk', 'dashboard.py'),
-        ('🧮', 'Position Size', 'pages/01_Position_size.py'),
-        ('📒', 'Journal & Report', 'pages/02_Journal_and_report.py'),
-        ('🎯', 'Practice Room', 'pages/03_Practice_room.py'),
-        ('⏳', 'Option Breakeven & Ruin', 'pages/04_Option_breakeven_and_ruin.py'),
-        ('📊', 'Backtest', 'pages/05_Backtest.py'),
-        ('🎛️', 'Dynamic Options', 'pages/24_Dynamic_Options.py'),
-        ('⚡', 'Tick Engine', 'pages/25_Tick_Engine.py'),
-        ('🛡️', 'Reality Check', 'pages/06_Reality_check.py'),
-        ('🧪', 'Test Lab', 'pages/07_Test_lab.py'),
-        ('🔎', 'Market Research Agent', 'pages/09_Market_research_agent.py'),
-        ('🧬', 'Agent Simulation Lab', 'pages/26_Agent_Simulation_Lab.py'),
-        ('🐝', 'Swarm Simulation Lab', 'pages/27_Swarm_Simulation_Lab.py'),
-        ('🧠', 'Strategy Builder', 'pages/10_Strategy_Builder.py'),
-        ('🤖', 'AI Strategy Agent', 'pages/20_AI_Strategy_Agent.py'),
-        ('⚙️', 'Auto Tester', 'pages/12_Auto_Tester.py'),
-        ('🔬', 'Strategy Scanner', 'pages/14_Strategy_Scanner.py'),
-        ('📝', 'Paper Trading', 'pages/15_Paper_Trading.py'),
-        ('🎬', 'Sandbox Rehearsal', 'pages/16_Sandbox_Rehearsal.py'),
-        ('🏦', 'Upstox Sandbox', 'pages/13_Upstox_Sandbox.py'),
-        ('📲', 'Signal Alerts', 'pages/19_Signal_Alerts.py'),
-        ('📈', 'Live Markets', 'pages/22_Live_Markets.py'),
-        ('🔌', 'OpenAlgo Execution', 'pages/23_OpenAlgo_Execution.py'),
-        ('👤', 'My Profile', 'pages/21_Profile.py'),
-        ('💬', 'Feedback', 'pages/08_Feedback.py'),
-        ('🔒', 'Live Trading (locked)', 'pages/11_Live_Trading.py')
-    ]
-    with st.container(key="desk_menu_drawer"):
-        st.markdown('<div class="ta-drawer-title">TRADEALGO MENU</div>', unsafe_allow_html=True)
-        st.markdown(
-            '<div class="ta-drawer-subtitle">Navigate anywhere without opening the sidebar.</div>',
-            unsafe_allow_html=True,
-        )
-        st.markdown('<div class="ta-guest-label">👤 Guest · Paper account</div>',
-                    unsafe_allow_html=True)
-        if st.button("✕  Close menu", key="desk_menu_close", width="stretch"):
-            st.session_state["desk_menu_open"] = False
-            st.rerun()
-        st.divider()
-        for icon_, label, path in links:
-            try:
-                st.page_link(path, label=f"{icon_}  {label}", use_container_width=True)
-            except Exception as exc:  # AppTest: page outside nav registry
-                if exc.__class__.__name__ == "StreamlitPageNotFoundError":
-                    from html import escape as _escape
-                    href = path.replace(" ", "%20")
-                    st.markdown(f'<a href="/{href}" target="_self">{_escape(icon_)}  {_escape(label)}</a>',
-                                unsafe_allow_html=True)
-                else:
-                    raise
-
-
 def _label_is_really_live(as_of, now=None) -> bool:
     """True only Mon-Fri 09:15-15:30 IST with a tick at most 5 min old.
 
@@ -165,8 +68,6 @@ def _trim_post_close_bars(bars):
         idx = idx.tz_convert("Asia/Kolkata").tz_localize(None)
     return bars.loc[(idx.hour * 60 + idx.minute) < (15 * 60 + 30)]
 
-
-_desk_menu()
 
 # ---------------------------------------------------------------------------
 # Institutional dark dashboard styling. Scoped to the Trading Desk page.
@@ -239,23 +140,6 @@ header[data-testid="stHeader"] {
   background: transparent !important;
 }
 
-/* Self-contained desk menu: never hidden by chrome/sidebar rules above. */
-.st-key-desk_menu_button, .st-key-desk_menu_drawer {
-  display: block !important; visibility: visible !important; opacity: 1 !important;
-  position: relative !important; z-index: 1000 !important; pointer-events: auto !important;
-}
-.st-key-desk_menu_button button {
-  display: inline-flex !important; visibility: visible !important; opacity: 1 !important;
-  min-height: 44px !important; min-width: 44px !important;
-  position: relative !important; z-index: 1001 !important; pointer-events: auto !important;
-  background: #2563EB !important; color: #FFFFFF !important;
-  border: 2px solid #1D4ED8 !important; font-weight: 800 !important; font-size: 15px !important;
-  box-shadow: 0 2px 8px rgba(37,99,235,.35) !important;
-}
-.st-key-desk_menu_button button p { color: #FFFFFF !important; }
-.st-key-desk_menu_button button:hover { background: #1D4ED8 !important; color: #FFFFFF !important; }
-.st-key-desk_menu_drawer [data-testid="stPageLink"] a,
-.st-key-desk_menu_drawer button { min-height: 44px !important; pointer-events: auto !important; }
 
 /* Top utility bar */
 .ta-topbar {
@@ -1121,7 +1005,7 @@ st.markdown("""
   linear-gradient(160deg,#070B18 0%,#0B1226 55%,#07131C 100%) !important;
  background-attachment:fixed !important}
 .ta-panel,.ta-card,.ta-kpi,.ta-hero,.ta-topbar,.ta-risk-item,.ta-safety-strip,.ta-pipeline{
- background:linear-gradient(150deg,rgba(255,255,255,.10),rgba(255,255,255,.06)) !important;
+ background:linear-gradient(150deg,rgba(23,32,51,.72),rgba(11,18,38,.62)) !important;
  -webkit-backdrop-filter:blur(14px) saturate(150%);backdrop-filter:blur(14px) saturate(150%);
  border:1px solid rgba(255,255,255,.16) !important;border-radius:18px !important;
  box-shadow:0 12px 34px rgba(0,0,0,.38),inset 0 1px 0 rgba(255,255,255,.14) !important}
@@ -1623,7 +1507,7 @@ st.markdown("""
 .ta-hero::after{display:none !important;content:none !important}
 .ta-hero,.ta-card,.ta-panel,.ta-kpi,[class*="ta-kpi"],.ta-topbar,
 .ta-risk-item,.ta-safety-strip,.ta-pipeline{
- background:linear-gradient(150deg,rgba(255,255,255,.10),rgba(255,255,255,.06)) !important;
+ background:linear-gradient(150deg,rgba(23,32,51,.72),rgba(11,18,38,.62)) !important;
  -webkit-backdrop-filter:blur(14px) saturate(150%);backdrop-filter:blur(14px) saturate(150%);
  color:#F2F6FF !important;border-radius:18px !important;
  border:1px solid rgba(255,255,255,.16) !important;
@@ -1649,7 +1533,7 @@ st.markdown("""
  border:1px solid rgba(255,255,255,.35) !important;
  -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
 .ta-hero .ta-btn.secondary:hover{background:rgba(255,255,255,.18) !important;color:#FFFFFF !important}
-.block-container{padding-bottom:7.5rem !important}
+.block-container{padding-bottom:2.5rem !important}
 @media (max-width:700px){
  .ta-hero,.ta-card,.ta-panel,.ta-kpi,[class*="ta-kpi"]{
   -webkit-backdrop-filter:blur(10px) saturate(140%);backdrop-filter:blur(10px) saturate(140%)}
