@@ -796,3 +796,34 @@ def test_premium_logo_and_cards():
         assert "border-radius:18px !important" in css
         assert "rgba(147,197,253,.28)" in css
         assert "blur(16px) saturate(160%)" in css
+
+
+def test_tabs_selected_cards_and_toggle_final():
+    """20 Dec live PR #40: Step 1 tabs wrapped 2+1, selected tab/card
+    highlight unclear (only the radio dot), HMA card wider than the
+    rest, and the sidebar toggle click did not close the sidebar
+    while covering the native button. Tabs now size their wrapper
+    divs 1 1 0 in a nowrap full-width row, the selected rule matches
+    the stRadioOption wrapper card itself, cards stretch equal width,
+    and the toggle always flips html.ta-sidebar-closed itself from
+    outside the sidebar instead of delegating to native chrome."""
+    from algobot import ui
+    desk = pathlib.Path("Trading_Desk.py").read_text(encoding="utf-8")
+    src = pathlib.Path("algobot/ui.py").read_text(encoding="utf-8")
+    for css in (ui.GLASS_CSS, desk):
+        assert "Tabs + selected cards + toggle final" in css
+        assert ".st-key-strategy_mode_tabs{width:100% !important" in css
+        assert "flex-wrap:nowrap !important" in css
+        assert 'div[role="group"]>*{' in css
+        assert "flex:1 1 0 !important;min-width:0 !important" in css
+        assert 'button[data-testid$="segmented_controlActive"]' in css
+        assert '[data-testid="stRadioOption"]:has(input[type="radio"]:checked)' in css
+        assert "align-items:stretch !important" in css
+        assert "align-self:stretch !important" in css
+        assert "#ta-sidebar-toggle{left:268px !important;top:8px !important}" in css
+        assert "html.ta-sidebar-closed #ta-sidebar-toggle{left:8px !important;top:56px !important}" in css
+    # Toggle JS: no native delegation, stale button replaced, own class.
+    assert "native.click()" not in src
+    assert "stale.remove()" in src
+    assert 'classList.toggle("ta-sidebar-closed")' in src
+    assert '"268px"' in src
