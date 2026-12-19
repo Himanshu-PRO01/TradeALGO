@@ -1534,6 +1534,16 @@ st.markdown("""
  -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
 .ta-hero .ta-btn.secondary:hover{background:rgba(255,255,255,.18) !important;color:#FFFFFF !important}
 .block-container{padding-bottom:2.5rem !important}
+/* Desk renders last: repeat the final-fix hides/labels so desk CSS can
+   never resurrect a stale menu/back-to-top or darken expander labels. */
+.st-key-top_menu,.st-key-desk_menu_button,.st-key-desk_top_menu,
+.st-key-top_menu_drawer,.st-key-desk_menu_drawer,.st-key-mobile_menu_drawer,
+[data-testid="stElementContainer"]:has(.ta-back-to-top),a.ta-back-to-top,.ta-back-to-top{
+ display:none !important;visibility:hidden !important;pointer-events:none !important}
+[data-testid="stExpander"] details>summary,[data-testid="stExpander"] summary *,
+[data-testid="stExpander"] summary [data-testid="stMarkdownContainer"] p{
+ color:#F2F6FF !important;fill:#F2F6FF !important;font-weight:700 !important;
+ background:transparent !important}
 @media (max-width:700px){
  .ta-hero,.ta-card,.ta-panel,.ta-kpi,[class*="ta-kpi"]{
   -webkit-backdrop-filter:blur(10px) saturate(140%);backdrop-filter:blur(10px) saturate(140%)}
