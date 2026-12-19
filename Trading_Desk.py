@@ -992,6 +992,77 @@ header[data-testid="stHeader"] {
 .ta-status-note{white-space:normal !important;line-height:1.45 !important;}
 button p{white-space:normal !important;overflow:visible !important;text-overflow:clip !important;}
 @media (max-width:768px){.block-container,[data-testid="stMainBlockContainer"]{padding:.75rem .8rem 4.5rem !important;}}
+/* Radio cards DOM-proof final (20 Dec live: strategy options still a
+   plain list after PR #39 -- newer Streamlit DOM no longer puts
+   data-baseweb="radio" on the option label, so the card rule matched
+   nothing). Match the option label every way it can appear: BaseWeb
+   label, stRadioOption testid, or any label wrapping a radio input. */
+[data-testid="stMain"] [data-testid="stRadio"] div[role="radiogroup"]{
+ display:flex !important;flex-direction:column !important;gap:12px !important}
+[data-testid="stMain"] [data-testid="stRadio"] div[role="radiogroup"]>label,
+[data-testid="stMain"] [data-testid="stRadio"] [data-testid="stRadioOption"],
+[data-testid="stMain"] [data-testid="stCheckbox"]>label,
+[data-testid="stMain"] [data-testid="stCheckbox"] [data-testid="stCheckboxOption"]{
+ display:flex !important;align-items:flex-start !important;gap:12px !important;
+ width:100% !important;box-sizing:border-box !important;margin:0 !important;
+ padding:14px 16px !important;cursor:pointer !important;
+ background:linear-gradient(150deg,rgba(23,32,51,.72),rgba(11,18,38,.62)) !important;
+ -webkit-backdrop-filter:blur(14px) saturate(150%);backdrop-filter:blur(14px) saturate(150%);
+ border:1px solid rgba(255,255,255,.16) !important;border-radius:16px !important;
+ box-shadow:0 8px 24px rgba(0,0,0,.30),inset 0 1px 0 rgba(255,255,255,.12) !important;
+ transition:border-color .15s ease,background .15s ease,transform .15s ease,box-shadow .15s ease !important}
+[data-testid="stMain"] [data-testid="stRadio"] div[role="radiogroup"]>label:hover,
+[data-testid="stMain"] [data-testid="stCheckbox"]>label:hover{
+ border-color:rgba(96,165,250,.65) !important;transform:translateY(-1px) !important;
+ background:linear-gradient(150deg,rgba(30,45,74,.80),rgba(15,26,52,.70)) !important}
+[data-testid="stMain"] [data-testid="stRadio"] div[role="radiogroup"]>label:has(input[type="radio"]:checked),
+[data-testid="stMain"] [data-testid="stCheckbox"]>label:has(input[type="checkbox"]:checked){
+ border-color:#3B82F6 !important;
+ background:linear-gradient(150deg,rgba(37,99,235,.34),rgba(20,184,166,.16)) !important;
+ box-shadow:0 0 0 1px #3B82F6,0 10px 28px rgba(37,99,235,.35),inset 0 1px 0 rgba(255,255,255,.18) !important}
+[data-testid="stMain"] [data-testid="stRadio"] div[role="radiogroup"]>label p,
+[data-testid="stMain"] [data-testid="stCheckbox"]>label p{
+ font-size:16px !important;font-weight:700 !important;line-height:1.35 !important;
+ color:#FFFFFF !important;margin:0 !important}
+[data-testid="stMain"] [data-testid="stRadio"] [data-testid="stRadioCaption"],
+[data-testid="stMain"] [data-testid="stRadio"] [data-testid="stRadioCaption"] p,
+[data-testid="stMain"] [data-testid="stCheckbox"] [data-testid="stCheckboxCaption"],
+[data-testid="stMain"] [data-testid="stCheckbox"] [data-testid="stCheckboxCaption"] p{
+ font-size:14px !important;font-weight:400 !important;line-height:1.5 !important;
+ color:#C3CFE3 !important;margin:4px 0 0 !important}
+/* Sidebar toggle on top final (20 Dec live: toggle covered, click
+   nahi hota -- Streamlit sidebar/header stack above z-index 100008).
+   Pin it above every Streamlit layer and force pointer events. */
+#ta-sidebar-toggle{
+ z-index:2147483000 !important;pointer-events:auto !important;
+ visibility:visible !important;opacity:1 !important}
+/* Premium logo + cards final (20 Dec: Himanshu asked for a better logo
+   and better cards). Logo gets a soft glow; cards get a gradient edge
+   light, deeper glass, consistent radius/padding and tighter type. */
+.ta-logo-svg{
+ filter:drop-shadow(0 6px 16px rgba(37,99,235,.45)) drop-shadow(0 2px 6px rgba(20,184,166,.35)) !important}
+[data-testid="stMain"] [data-testid="stMetric"],
+[data-testid="stMain"] .ab-card,
+[data-testid="stMain"] [data-testid="stVerticalBlockBorderWrapper"],
+[data-testid="stMain"] [data-testid="stExpander"],
+[data-testid="stMain"] [data-testid="stForm"]{
+ border-radius:18px !important;
+ border:1px solid rgba(147,197,253,.28) !important;
+ background:
+  radial-gradient(520px 200px at 50% -60px,rgba(59,130,246,.20),transparent 70%),
+  linear-gradient(155deg,rgba(29,43,79,.78),rgba(11,18,38,.66)) !important;
+ -webkit-backdrop-filter:blur(16px) saturate(160%);backdrop-filter:blur(16px) saturate(160%);
+ box-shadow:0 18px 42px rgba(0,0,0,.42),0 0 0 1px rgba(255,255,255,.05),
+  inset 0 1px 0 rgba(255,255,255,.20),inset 0 -1px 0 rgba(20,184,166,.14) !important}
+[data-testid="stMain"] [data-testid="stMetric"]{padding:16px 18px !important}
+[data-testid="stMain"] [data-testid="stMetricValue"]{
+ font-size:1.7rem !important;font-weight:800 !important;color:#FFFFFF !important;
+ text-shadow:0 2px 14px rgba(59,130,246,.35) !important}
+[data-testid="stMain"] h1,[data-testid="stMain"] h2,[data-testid="stMain"] h3{
+ letter-spacing:-.015em !important;color:#FFFFFF !important}
+[data-testid="stMain"] h3{font-size:1.25rem !important;font-weight:800 !important;
+ margin-top:1.4rem !important;margin-bottom:.7rem !important}
+[data-testid="stMain"] p{line-height:1.6 !important}
 </style>
 """, unsafe_allow_html=True)
 

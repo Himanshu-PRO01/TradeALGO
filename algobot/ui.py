@@ -36,11 +36,33 @@ def is_dark_mode() -> bool:
 # alt text "TradeALGO / Trading Desk" clipped in the header card).
 _LOGO_SVG = (
     '<svg class="ta-logo-svg" viewBox="0 0 48 48" role="img" aria-label="TradeALGO logo">'
-    '<rect x="2" y="2" width="44" height="44" rx="12" fill="#172033" '
-    'stroke="rgba(255,255,255,.28)" stroke-width="1.5"/>'
-    '<polyline points="10,32 19,24 26,28 37,15" fill="none" stroke="#20D9A0" '
-    'stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>'
-    '<circle cx="37" cy="15" r="3.5" fill="#2F7DF6"/></svg>'
+    '<defs>'
+    '<linearGradient id="taLogoBg" x1="0" y1="0" x2="1" y2="1">'
+    '<stop offset="0" stop-color="#1D2B4F"/><stop offset=".55" stop-color="#172033"/>'
+    '<stop offset="1" stop-color="#0B3B4D"/></linearGradient>'
+    '<linearGradient id="taLogoLine" x1="0" y1="1" x2="1" y2="0">'
+    '<stop offset="0" stop-color="#14B8A6"/><stop offset=".55" stop-color="#20D9A0"/>'
+    '<stop offset="1" stop-color="#60A5FA"/></linearGradient>'
+    '</defs>'
+    '<rect x="1.5" y="1.5" width="45" height="45" rx="13" fill="url(#taLogoBg)" '
+    'stroke="rgba(147,197,253,.55)" stroke-width="1.5"/>'
+    '<rect x="5" y="5" width="38" height="38" rx="10" fill="none" '
+    'stroke="rgba(255,255,255,.10)" stroke-width="1"/>'
+    # faint candlesticks behind the arrow
+    '<g stroke-linecap="round">'
+    '<line x1="13" y1="24" x2="13" y2="37" stroke="rgba(20,184,166,.55)" stroke-width="2"/>'
+    '<rect x="10.5" y="28" width="5" height="7" rx="1.5" fill="rgba(20,184,166,.75)"/>'
+    '<line x1="23" y1="19" x2="23" y2="33" stroke="rgba(32,217,160,.55)" stroke-width="2"/>'
+    '<rect x="20.5" y="23" width="5" height="8" rx="1.5" fill="rgba(32,217,160,.80)"/>'
+    '<line x1="33" y1="13" x2="33" y2="27" stroke="rgba(96,165,250,.60)" stroke-width="2"/>'
+    '<rect x="30.5" y="17" width="5" height="8" rx="1.5" fill="rgba(96,165,250,.85)"/>'
+    '</g>'
+    '<polyline points="9,34 18,26 25,29.5 37,15" fill="none" stroke="url(#taLogoLine)" '
+    'stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>'
+    '<path d="M31.5 14.5 L37.8 13.8 L37.2 20.2" fill="none" stroke="#60A5FA" '
+    'stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>'
+    '<circle cx="37" cy="15" r="2.6" fill="#FFFFFF"/>'
+    '</svg>'
 )
 
 
@@ -134,10 +156,24 @@ def _sidebar_toggle_component():
                 btn.id = "ta-sidebar-toggle";
                 btn.type = "button";
                 btn.setAttribute("aria-label", "Toggle sidebar");
+                // Inline styles too (20 Dec live: toggle covered, click
+                // nahi hota): even if a cached CSS layer wins in the
+                // stylesheet, the button itself stays fixed, visible
+                // and clickable above the sidebar/header stack.
+                btn.style.cssText =
+                    "position:fixed;top:8px;left:208px;width:40px;height:40px;" +
+                    "z-index:2147483000;pointer-events:auto;visibility:visible;opacity:1;" +
+                    "display:flex;align-items:center;justify-content:center;" +
+                    "background:rgba(37,99,235,.75);color:#FFFFFF;" +
+                    "border:1px solid rgba(255,255,255,.45);border-radius:11px;" +
+                    "box-shadow:0 8px 22px rgba(0,0,0,.45);cursor:pointer;" +
+                    "font-size:20px;font-weight:800;line-height:1;";
                 const paint = () => {
                     const closed = doc.documentElement.classList.contains("ta-sidebar-closed");
                     btn.textContent = closed ? "\u203a" : "\u2039";
                     btn.setAttribute("aria-expanded", closed ? "false" : "true");
+                    btn.style.left = closed ? "8px"
+                        : (window.innerWidth <= 768 ? "calc(min(86vw,320px) - 52px)" : "208px");
                 };
                 btn.addEventListener("click", () => {
                     const native =
@@ -150,7 +186,8 @@ def _sidebar_toggle_component():
                 });
                 doc.body.appendChild(btn);
                 paint();
-                return () => { btn.remove(); };
+                window.addEventListener("resize", paint);
+                return () => { window.removeEventListener("resize", paint); btn.remove(); };
             }
             """,
         )
@@ -2824,6 +2861,109 @@ html.ta-sidebar-closed #ta-sidebar-toggle{left:8px !important}
  [data-testid="stSidebar"] [data-testid="stPageLink"] a,
  #ta-sidebar-toggle{transition:none !important}
 }
+/* Backtest Step 1 tabs final (20 Dec screenshot: the three strategy
+   sources as a vertical radio list confused people). The segmented
+   control renders as three big horizontal tabs on one row, selected
+   tab gradient like the pill tabs; on phone they stack full-width. */
+.st-key-strategy_mode_tabs [data-testid="stSegmentedControl"],
+.st-key-strategy_mode_tabs [data-testid="stButtonGroup"]{
+ display:flex !important;flex-wrap:wrap !important;gap:10px !important;width:100% !important}
+.st-key-strategy_mode_tabs [data-testid="stSegmentedControl"]>div,
+.st-key-strategy_mode_tabs [data-testid="stButtonGroup"]>div{
+ display:flex !important;flex-wrap:wrap !important;gap:10px !important;width:100% !important;
+ background:transparent !important;border:none !important;box-shadow:none !important}
+.st-key-strategy_mode_tabs button{
+ flex:1 1 180px !important;min-height:52px !important;padding:12px 16px !important;
+ border-radius:14px !important;border:1px solid rgba(255,255,255,.18) !important;
+ background:linear-gradient(150deg,rgba(23,32,51,.72),rgba(11,18,38,.62)) !important;
+ color:#C3CFE3 !important;font-size:16px !important;font-weight:700 !important;
+ -webkit-backdrop-filter:blur(14px) saturate(150%);backdrop-filter:blur(14px) saturate(150%);
+ box-shadow:0 10px 26px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.14) !important;
+ transition:all .15s ease !important}
+.st-key-strategy_mode_tabs button:hover{
+ color:#FFFFFF !important;border-color:rgba(96,165,250,.55) !important;transform:translateY(-1px) !important}
+.st-key-strategy_mode_tabs button[aria-pressed="true"],
+.st-key-strategy_mode_tabs button[data-testid="stBaseButton-segmented_controlActive"]{
+ color:#FFFFFF !important;border-color:#3B82F6 !important;
+ background:linear-gradient(120deg,#2563EB,#14B8A6) !important;
+ box-shadow:0 8px 22px rgba(37,99,235,.45),0 0 0 1px #3B82F6 !important}
+@media (max-width:640px){
+ .st-key-strategy_mode_tabs button{flex:1 1 100% !important;min-height:48px !important}
+}
+@media (prefers-reduced-motion:reduce){
+ .st-key-strategy_mode_tabs button{transition:none !important}
+}
+/* Radio cards DOM-proof final (20 Dec live: strategy options still a
+   plain list after PR #39 -- newer Streamlit DOM no longer puts
+   data-baseweb="radio" on the option label, so the card rule matched
+   nothing). Match the option label every way it can appear: BaseWeb
+   label, stRadioOption testid, or any label wrapping a radio input. */
+[data-testid="stMain"] [data-testid="stRadio"] div[role="radiogroup"]{
+ display:flex !important;flex-direction:column !important;gap:12px !important}
+[data-testid="stMain"] [data-testid="stRadio"] div[role="radiogroup"]>label,
+[data-testid="stMain"] [data-testid="stRadio"] [data-testid="stRadioOption"],
+[data-testid="stMain"] [data-testid="stCheckbox"]>label,
+[data-testid="stMain"] [data-testid="stCheckbox"] [data-testid="stCheckboxOption"]{
+ display:flex !important;align-items:flex-start !important;gap:12px !important;
+ width:100% !important;box-sizing:border-box !important;margin:0 !important;
+ padding:14px 16px !important;cursor:pointer !important;
+ background:linear-gradient(150deg,rgba(23,32,51,.72),rgba(11,18,38,.62)) !important;
+ -webkit-backdrop-filter:blur(14px) saturate(150%);backdrop-filter:blur(14px) saturate(150%);
+ border:1px solid rgba(255,255,255,.16) !important;border-radius:16px !important;
+ box-shadow:0 8px 24px rgba(0,0,0,.30),inset 0 1px 0 rgba(255,255,255,.12) !important;
+ transition:border-color .15s ease,background .15s ease,transform .15s ease,box-shadow .15s ease !important}
+[data-testid="stMain"] [data-testid="stRadio"] div[role="radiogroup"]>label:hover,
+[data-testid="stMain"] [data-testid="stCheckbox"]>label:hover{
+ border-color:rgba(96,165,250,.65) !important;transform:translateY(-1px) !important;
+ background:linear-gradient(150deg,rgba(30,45,74,.80),rgba(15,26,52,.70)) !important}
+[data-testid="stMain"] [data-testid="stRadio"] div[role="radiogroup"]>label:has(input[type="radio"]:checked),
+[data-testid="stMain"] [data-testid="stCheckbox"]>label:has(input[type="checkbox"]:checked){
+ border-color:#3B82F6 !important;
+ background:linear-gradient(150deg,rgba(37,99,235,.34),rgba(20,184,166,.16)) !important;
+ box-shadow:0 0 0 1px #3B82F6,0 10px 28px rgba(37,99,235,.35),inset 0 1px 0 rgba(255,255,255,.18) !important}
+[data-testid="stMain"] [data-testid="stRadio"] div[role="radiogroup"]>label p,
+[data-testid="stMain"] [data-testid="stCheckbox"]>label p{
+ font-size:16px !important;font-weight:700 !important;line-height:1.35 !important;
+ color:#FFFFFF !important;margin:0 !important}
+[data-testid="stMain"] [data-testid="stRadio"] [data-testid="stRadioCaption"],
+[data-testid="stMain"] [data-testid="stRadio"] [data-testid="stRadioCaption"] p,
+[data-testid="stMain"] [data-testid="stCheckbox"] [data-testid="stCheckboxCaption"],
+[data-testid="stMain"] [data-testid="stCheckbox"] [data-testid="stCheckboxCaption"] p{
+ font-size:14px !important;font-weight:400 !important;line-height:1.5 !important;
+ color:#C3CFE3 !important;margin:4px 0 0 !important}
+/* Sidebar toggle on top final (20 Dec live: toggle covered, click
+   nahi hota -- Streamlit sidebar/header stack above z-index 100008).
+   Pin it above every Streamlit layer and force pointer events. */
+#ta-sidebar-toggle{
+ z-index:2147483000 !important;pointer-events:auto !important;
+ visibility:visible !important;opacity:1 !important}
+/* Premium logo + cards final (20 Dec: Himanshu asked for a better logo
+   and better cards). Logo gets a soft glow; cards get a gradient edge
+   light, deeper glass, consistent radius/padding and tighter type. */
+.ta-logo-svg{
+ filter:drop-shadow(0 6px 16px rgba(37,99,235,.45)) drop-shadow(0 2px 6px rgba(20,184,166,.35)) !important}
+[data-testid="stMain"] [data-testid="stMetric"],
+[data-testid="stMain"] .ab-card,
+[data-testid="stMain"] [data-testid="stVerticalBlockBorderWrapper"],
+[data-testid="stMain"] [data-testid="stExpander"],
+[data-testid="stMain"] [data-testid="stForm"]{
+ border-radius:18px !important;
+ border:1px solid rgba(147,197,253,.28) !important;
+ background:
+  radial-gradient(520px 200px at 50% -60px,rgba(59,130,246,.20),transparent 70%),
+  linear-gradient(155deg,rgba(29,43,79,.78),rgba(11,18,38,.66)) !important;
+ -webkit-backdrop-filter:blur(16px) saturate(160%);backdrop-filter:blur(16px) saturate(160%);
+ box-shadow:0 18px 42px rgba(0,0,0,.42),0 0 0 1px rgba(255,255,255,.05),
+  inset 0 1px 0 rgba(255,255,255,.20),inset 0 -1px 0 rgba(20,184,166,.14) !important}
+[data-testid="stMain"] [data-testid="stMetric"]{padding:16px 18px !important}
+[data-testid="stMain"] [data-testid="stMetricValue"]{
+ font-size:1.7rem !important;font-weight:800 !important;color:#FFFFFF !important;
+ text-shadow:0 2px 14px rgba(59,130,246,.35) !important}
+[data-testid="stMain"] h1,[data-testid="stMain"] h2,[data-testid="stMain"] h3{
+ letter-spacing:-.015em !important;color:#FFFFFF !important}
+[data-testid="stMain"] h3{font-size:1.25rem !important;font-weight:800 !important;
+ margin-top:1.4rem !important;margin-bottom:.7rem !important}
+[data-testid="stMain"] p{line-height:1.6 !important}
 </style>
 """
 

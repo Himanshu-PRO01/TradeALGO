@@ -729,3 +729,70 @@ def test_custom_sidebar_toggle_and_component_patterns():
         assert "border-radius:999px !important;padding:8px 16px" in css
         assert 'a[aria-current="page"]' in css
         assert "linear-gradient(120deg,rgba(37,99,235,.55),rgba(20,184,166,.35))" in css
+
+
+def test_backtest_step1_three_horizontal_tabs():
+    """20 Dec screenshot: Step 1 strategy sources (Tested & Ready-Made /
+    AI Photo-to-Strategy / Load YAML) as a vertical radio list confused
+    people. They are now three horizontal tabs (segmented control, since
+    st.tabs cannot report the selected tab and Step 1 content depends on
+    it), short labels on one row, selected tab gradient, phone stacks."""
+    from algobot import ui
+    page = pathlib.Path("pages/05_Backtest.py").read_text(encoding="utf-8")
+    assert "st.segmented_control(" in page
+    assert 'key="strategy_mode_tabs"' in page
+    assert "MODE_TAB_LABELS" in page
+    for label in ("🎯 Tested & Ready-Made", "📸 AI Photo-to-Strategy", "📁 Load YAML"):
+        assert label in page
+    # canonical session-state values unchanged for the rest of the page
+    assert 'st.session_state["strategy_mode"]' in page
+    css = ui.GLASS_CSS
+    assert "Backtest Step 1 tabs final" in css
+    assert ".st-key-strategy_mode_tabs" in css
+    assert "flex:1 1 180px !important;min-height:52px" in css
+    assert 'button[aria-pressed="true"]' in css
+    assert "linear-gradient(120deg,#2563EB,#14B8A6)" in css
+    assert "@media (max-width:640px)" in css
+    assert "flex:1 1 100% !important" in css
+
+
+def test_radio_cards_dom_proof_and_toggle_on_top():
+    """20 Dec live after PR #39: strategy radio options still a plain
+    list (newer Streamlit DOM has no data-baseweb="radio" label, so the
+    card rule matched nothing) and the sidebar toggle was covered /
+    unclickable (Streamlit sidebar/header stack above its z-index).
+    Card CSS now matches the option label every way it can appear, and
+    the toggle is pinned above every layer with inline styles too."""
+    from algobot import ui
+    desk = pathlib.Path("Trading_Desk.py").read_text(encoding="utf-8")
+    src = pathlib.Path("algobot/ui.py").read_text(encoding="utf-8")
+    for css in (ui.GLASS_CSS, desk):
+        assert "Radio cards DOM-proof final" in css
+        assert '[data-testid="stRadio"] div[role="radiogroup"]>label' in css
+        assert '[data-testid="stRadioOption"]' in css
+        assert 'label:has(input[type="radio"]:checked)' in css
+        assert "Sidebar toggle on top final" in css
+        assert "z-index:2147483000 !important;pointer-events:auto" in css
+    assert "btn.style.cssText" in src
+    assert "z-index:2147483000;pointer-events:auto" in src
+
+
+def test_premium_logo_and_cards():
+    """20 Dec: Himanshu asked for a better logo and better cards. New
+    premium inline SVG (gradient tile, candlesticks, chart arrow) in
+    header/sidebar (ui) and login/loading (appstate), logo glow, and
+    premium glass cards: gradient edge light, deeper blur, glow shadow,
+    consistent radius and tighter typography -- both CSS layers."""
+    from algobot import ui
+    desk = pathlib.Path("Trading_Desk.py").read_text(encoding="utf-8")
+    appstate = pathlib.Path("algobot/appstate.py").read_text(encoding="utf-8")
+    for svg_src in (ui._LOGO_SVG, appstate):
+        assert 'class="ta-logo-svg"' in svg_src
+        assert "taLogoBg" in svg_src and "taLogoLine" in svg_src
+        assert "candlesticks" in svg_src or "rgba(20,184,166,.75)" in svg_src
+    for css in (ui.GLASS_CSS, desk):
+        assert "Premium logo + cards final" in css
+        assert "drop-shadow(0 6px 16px rgba(37,99,235,.45))" in css
+        assert "border-radius:18px !important" in css
+        assert "rgba(147,197,253,.28)" in css
+        assert "blur(16px) saturate(160%)" in css
