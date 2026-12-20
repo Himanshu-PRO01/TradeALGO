@@ -146,6 +146,20 @@ def run_nifty_daily_paper() -> None:
                   f"({hf['stopped_reason']}, paper only)")
         except Exception as exc:
             print(f"[HF PAPER] skipped: {exc}")
+        # Rs 5,000 scale expiry-week paper (CAPITAL_5000_PLAN.md):
+        # daily cap Rs 100 (2%), debit cap Rs 69/share kyunki Monday
+        # ATM lot aam taur par Rs 5,000 se bada hai. Paper only,
+        # live gates band hain. Fail-soft like the rest.
+        try:
+            from algobot.capital_5k import record_5k_day
+
+            five = record_5k_day(df)
+            print(f"[5K PAPER] {five['date']}: trades={five['trades']} "
+                  f"net=Rs {five['net_pnl']:.0f} "
+                  f"cumulative=Rs {five['cumulative_net_pnl']:.0f} "
+                  f"(cap Rs {five['daily_loss_cap']:.0f}/day, paper only)")
+        except Exception as exc:
+            print(f"[5K PAPER] skipped: {exc}")
     except Exception as exc:  # audit cycle kabhi is wajah se fail na ho
         print(f"[NIFTY PAPER] skipped: {exc}")
     # Training data store: real bars + option-chain snapshot roz record
