@@ -105,3 +105,24 @@ NOT opened. Real Yahoo ^NSEI 5m, 60 days, BS-model premiums.
   grow. Re-run training when the data store has ~120+ trading days
   (and real option premiums via a broker token), not before --
   re-running the same 60 days only manufactures overfitting.
+
+## New signal families run (20 Dec 2026)
+
+Bounded run, same data/windows/gates, sealed holdout NOT opened.
+4 families never tried before: vwap_reversion (VWAP proxy, volume=0),
+or_fade (failed opening-range breakout), expiry_week (1-2 days before
+Tuesday expiry, never expiry day), iv_proxy (realized day-range regime).
+157 candidates evaluated (spread stop filter removed the rest of the
+240 grid), charges included.
+
+- **0 / 157 passed.** Only 9 net-positive.
+- expiry_week best: +Rs 915 but only 4 trades, 75% win -- luck-sized
+  sample, not evidence. Median expiry_week candidate -Rs 616.
+- or_fade best +Rs 481 on 3 trades. vwap_reversion and iv_proxy:
+  every candidate net-negative (medians -Rs 2,479 / -Rs 1,853);
+  best with >=10 trades was iv_proxy -Rs 597 / 16 trades.
+- No candidate reached 30 trades. Total trials now 1,277.
+
+Verdict unchanged: no proven edge. expiry_week is the only family
+worth watching on paper as data grows; do not trade it live.
+Re-run at 120+ trading days with real option premiums.
