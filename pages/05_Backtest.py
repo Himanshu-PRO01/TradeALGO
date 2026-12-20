@@ -620,7 +620,7 @@ with st.expander("Money, stop-loss and daily limits"):
     def_trades = 1 if kind == K_10K else 6
     max_trades = c1.number_input("Max trades per day · 0 = no limit", min_value=0, value=def_trades, step=1, key="max_trades",
                                  help="Caps how many times the rule is allowed to trade in a single day.")
-    max_position = c2.number_input("Max money in one trade (Rs) · 0 = no limit", min_value=0, value=50000, step=1000,
+    max_position = c2.number_input("Max money in one trade (Rs) · 0 = no limit", min_value=0, value=0, step=1000,
                                    key="max_position",
                                    help="The most the strategy can put into one trade at a time.")
     t_start = c3.text_input("Don't trade before (HH:MM)", "09:20", key="t_start",
@@ -827,10 +827,14 @@ if result is not None:
                    "like Nifty is worth lakhs per 10 units). Fix: open **Money, stop-loss and daily limits** above and "
                    "either lower **Quantity per trade** (try 1 or 2) or raise **Max money in one trade** "
                    "(or set it to 0 for no limit), then run again.")
-        if st.button("⚡ One-click fix: Set Quantity=1 & Max Position=0 (no limit)", key="btn_fix_pos_limit"):
+        def _fix_pos_limit():
+            # on_click runs before widgets instantiate on rerun, so writing
+            # widget keys here is legal (writing them in the page body after
+            # the number_inputs exist raises StreamlitWidgetAlreadyInstantiatedError).
             st.session_state["quantity"] = 1
             st.session_state["max_position"] = 0
-            st.rerun()
+        st.button("⚡ One-click fix: Set Quantity=1 & Max Position=0 (no limit)",
+                  key="btn_fix_pos_limit", on_click=_fix_pos_limit)
     elif m["trades"] == 0 and has_zero_volume and uses_volume:
         st.warning("⚠️ This strategy requires volume (e.g. MFI or VWAP), but free Yahoo Finance index feeds (^NSEI, ^NSEBANK) "
                    "do not report volume (volume is 0). To test this idea, switch Step 2 Market to a liquid stock like Reliance, TCS, or Infosys.")

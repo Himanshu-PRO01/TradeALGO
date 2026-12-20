@@ -161,7 +161,7 @@ with paper_scope() as log:
     if not history.empty:
         ui.show_table(history.sort_values("exit_time", ascending=False))
     else:
-        st.caption("No finished paper trades logged yet for this market, timeframe and strategy.")
+        st.caption("Is session ke log me abhi koi finished trade nahi hai (ye upar wala session log hai). ""Neeche 90-Day Paper Record alag hai -- wo daily audit ka record hai, isliye wahan trades dikh sakte hain.")
 
     from algobot.learning import load_memory
     mem_lessons = load_memory().get("lessons", [])
@@ -220,7 +220,10 @@ if _ledger:
     c4.metric("Total net P&L (Rs)", f"{_net:,.0f}")
     st.caption(
         f"Record {_ledger[0].get('date', '')} se {_last.get('date', '')} tak. "
-        "Daily workflow (Mon-Fri, market close ke baad) nayi row jodta hai."
+        "Daily workflow (Mon-Fri, market close ke baad) nayi row jodta hai. "
+        "Cumulative P&L ledger ka running total hai: jis din workflow chala hi nahi "
+        "(weekend/holiday/missed run) us din ki row nahi hai, aur agle run par "
+        "cumulative ek saath jump kar sakta hai -- ye display bug nahi, record ka gap hai."
     )
     ui.show_table([
         {
