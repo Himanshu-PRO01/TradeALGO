@@ -1,0 +1,72 @@
+# NIFTY expiry-week intraday option buying -- PAPER ONLY, Rs 10,000 scale.
+#
+# Origin: 20 Dec 2026 training run, candidate #142 in
+# audit_logs/training_experiments_2026-12-20.csv. Walk-forward test
+# windows: +Rs 915 net after charges, 4 trades, 75% win, worst day
+# -Rs 257, charges Rs 235. Four trades is luck-sized, NOT evidence of
+# an edge, and the median expiry_week candidate lost Rs 616. This file
+# exists so the family can collect forward paper evidence, nothing
+# more. There is no profit guarantee; do not trade this live.
+#
+# Rules (owner's discipline):
+#   * Only 1-2 days before Tuesday expiry; expiry day itself never.
+#   * First-hour move >= 0.05% with price on the trend side of VWAP,
+#     entry 09:45-11:30, square off 15:10, at most 1 trade/day.
+#   * Defined risk: long option only, so maximum loss is the debit
+#     paid; the Rs 200 gross stop (+ ~Rs 57 charges) caps a normal
+#     losing day near Rs 257, inside the Rs 300 hard daily cap.
+#   * Rs 450 gross target (~Rs 390 net); day locks at +Rs 250 net
+#     (the Rs 200-300 small-profit stop: lock it, do not chase).
+#   * Capital here is the Rs 10,000 PAPER scale. Real capital is
+#     Rs 1,000, which cannot buy an ATM NIFTY lot (Rs 5,054-8,947)
+#     or a 50-point debit spread (Rs 1,481+) -- see TRAINING_LOOP.md.
+#     Live options stay locked until capital >= Rs 10,000 AND paper
+#     evidence (30+ trades, positive expectancy after charges).
+name: nifty_expiry_week_paper
+capital: 10000
+
+data:
+  path: qa/realistic_nifty_5min.csv
+
+strategy:
+  name: rules
+  params:
+    nifty_spread:
+      capital: 10000
+      lot_size: 65
+      spread_width: 50
+      max_debit_points: 200
+      per_trade_stop_rupees: 200
+      per_trade_target_rupees: 450
+      daily_profit_lock_rupees: 250
+      max_daily_loss_rupees: 300
+      max_weekly_loss_rupees: 600
+      max_trades_per_day: 1
+      assumed_iv_pct: 14
+      bid_ask_haircut_points: 1.0
+      entry_start: "09:45"
+      entry_end: "11:30"
+      square_off: "15:10"
+      skip_expiry_day: true
+      orb_minutes: 15
+      signal_mode: "expiry_week"
+      naked: true
+      strong_day_min_move_pct: 0.05
+  quantity: 65
+  allow_short: false
+
+risk:
+  max_daily_loss: 300
+  max_trades_per_day: 1
+  trading_start: "09:45"
+  no_new_entries_after: "11:30"
+  square_off_time: "15:10"
+
+costs:
+  brokerage_flat: 20
+  stt_sell_pct: 0.1
+  exchange_txn_pct: 0.035
+  sebi_fee_pct: 0.0001
+  stamp_buy_pct: 0.003
+  gst_pct: 18
+  slippage_bps: 0

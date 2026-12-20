@@ -1,0 +1,59 @@
+# NIFTY expiry-week HIGH-FREQUENCY mode -- PAPER ONLY, Rs 10,000 scale.
+# Owner update 20 Dec 2026: up to 100 paper trades/day instead of 1.
+#
+# Sach: ~Rs 59 charges per naked trade x 100 = ~Rs 5,900 charges/day,
+# jo Rs 300 daily loss cap se ~20 guna hai. Isliye din asal me cap ya
+# profit-lock par pehle rukega; har trade se pehle bacha hua loss
+# budget check hota hai aur stop sikudta hai (daily_budget_guard).
+# 100 trades pure hona matlab lagbhag har trade jeetna -- koi
+# guarantee nahi, aur charges report me alag dikhenge. Real paisa
+# bilkul nahi; real capital Rs 1,000 se ATM lot aata bhi nahi.
+name: nifty_expiry_week_hf_paper
+capital: 10000
+
+data:
+  path: qa/realistic_nifty_5min.csv
+
+strategy:
+  name: rules
+  params:
+    nifty_spread:
+      capital: 10000
+      lot_size: 65
+      spread_width: 50
+      max_debit_points: 200
+      per_trade_stop_rupees: 65
+      per_trade_target_rupees: 130
+      daily_profit_lock_rupees: 250
+      max_daily_loss_rupees: 300
+      max_weekly_loss_rupees: 600
+      max_trades_per_day: 100
+      daily_budget_guard: true
+      assumed_iv_pct: 14
+      bid_ask_haircut_points: 1.0
+      entry_start: "09:45"
+      entry_end: "15:00"
+      square_off: "15:10"
+      skip_expiry_day: true
+      orb_minutes: 15
+      signal_mode: "expiry_week"
+      naked: true
+      strong_day_min_move_pct: 0.05
+  quantity: 65
+  allow_short: false
+
+risk:
+  max_daily_loss: 300
+  max_trades_per_day: 100
+  trading_start: "09:45"
+  no_new_entries_after: "15:00"
+  square_off_time: "15:10"
+
+costs:
+  brokerage_flat: 20
+  stt_sell_pct: 0.1
+  exchange_txn_pct: 0.035
+  sebi_fee_pct: 0.0001
+  stamp_buy_pct: 0.003
+  gst_pct: 18
+  slippage_bps: 0
