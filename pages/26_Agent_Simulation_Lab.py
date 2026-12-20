@@ -57,6 +57,17 @@ st.dataframe(
     ],
     width="stretch",
     hide_index=True,
+    # Explicit widths + short number format: auto sizing clipped the
+    # last column ("target multiplier" values showed as "0."/"1.").
+    column_config={
+        "profile": st.column_config.TextColumn("profile", width="medium"),
+        "risk tolerance": st.column_config.NumberColumn(
+            "risk tolerance", width="small", format="%.2f"),
+        "quantity multiplier": st.column_config.NumberColumn(
+            "quantity multiplier", width="small", format="%.2f"),
+        "target multiplier": st.column_config.NumberColumn(
+            "target multiplier", width="small", format="%.2f"),
+    },
 )
 
 if st.button("🧬 Run agent simulation", type="primary", width="stretch"):

@@ -20,8 +20,11 @@ with left:
     st.markdown("#### Add a suggestion")
     with st.form("fb_form", clear_on_submit=True):
         name = st.text_input("Your name (optional)", key="fb_name")
-        a, b, c = st.columns(3)
-        area = a.selectbox("Which page?", AREAS, key="fb_area")
+        # Selects get real width: three narrow columns inside the left
+        # half clipped long options ("Trading Desk (hon..."). Area is
+        # full width; kind (longest text) gets the wider share.
+        area = st.selectbox("Which page?", AREAS, key="fb_area")
+        b, c = st.columns([1.7, 1])
         kind = b.selectbox("What kind?", KINDS, key="fb_kind")
         priority = c.selectbox("How important?", PRIORITIES, key="fb_priority")
         message = st.text_area("What should change?", height=120, key="fb_message",
