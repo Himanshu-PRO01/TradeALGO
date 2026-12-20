@@ -361,7 +361,7 @@ if web_report:
     for finding in web_report.findings:
         st.write("• " + finding)
 
-st.markdown("## 3. Synthetic website journeys")
+st.markdown("## 6. Synthetic website journeys")
 st.caption(
     "The planner is allow-listed. The next QA layer can execute these plans with Streamlit "
     "AppTest and record UI exceptions, visible errors and repeated failures."
