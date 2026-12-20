@@ -12,9 +12,10 @@
 # measured with entry_start 09:45 while the first-hour signal reads
 # prices up to the 10:15 close -- future prices at decision time.
 # Entry now starts 10:15 (first hour complete) and the signal code
-# refuses earlier decisions regardless of config. The corrected
-# re-measurement is pinned in tests/test_lookahead_guard.py; the old
-# number is history, not evidence.
+# refuses earlier decisions regardless of config. Re-measured
+# honestly: -Rs 1,024, same 4 trades, 0% win (pinned in
+# tests/test_lookahead_guard.py). The old number is history, not
+# evidence; this family has no proven edge.
 #
 # Rules (owner's discipline):
 #   * Only 1-2 days before Tuesday expiry; expiry day itself never.

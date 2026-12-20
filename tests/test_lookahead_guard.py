@@ -20,6 +20,7 @@ Fix pinned here:
 import datetime as dt
 
 import pandas as pd
+import pytest
 
 from algobot.capital_5k import load_5k_config
 from algobot.data_store import load_bars
@@ -151,4 +152,12 @@ def test_candidate_142_remeasured_without_lookahead():
     must quote, with its tiny trade count attached.
     """
     agg = _remeasure("10:15")
-    assert agg["net_pnl"] == 915.04, f"REMEASURED {agg}"
+    # Sach kadwa hai: +Rs 915 pura look-ahead tha. Corrected entry
+    # par wahi 4 din, chaaro stop, net -Rs 1,024. Ye family ab
+    # paper par sirf isliye hai taaki forward record bhi yehi sach
+    # dikhaye ya use galat sabit kare -- edge ka koi saboot nahi.
+    assert agg["trades"] == 4
+    assert agg["net_pnl"] == pytest.approx(-1024.28, abs=0.5)
+    assert agg["win_rate_pct"] == 0.0
+    assert agg["worst_day"] == pytest.approx(-257.77, abs=0.5)
+    assert agg["total_charges"] == pytest.approx(224.27, abs=0.5)

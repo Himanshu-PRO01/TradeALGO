@@ -55,7 +55,8 @@ def test_backtest_claim_stays_honest():
     # its pre-correction (look-ahead) label must not fall off.
     assert BACKTEST_WALK_FORWARD["trades"] == 4
     assert "not evidence" in BACKTEST_WALK_FORWARD["verdict"]
-    assert BACKTEST_WALK_FORWARD["look_ahead_corrected"] is False
+    assert BACKTEST_WALK_FORWARD["look_ahead_corrected"] is True
+    assert BACKTEST_WALK_FORWARD["net_pnl"] < 0  # corrected sach
 
 
 def test_expiry_tuesday_never_trades():

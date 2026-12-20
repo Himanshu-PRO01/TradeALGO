@@ -14,10 +14,12 @@ Look-ahead correction (2026-12-20 evening): candidate #142 was
 measured with entry_start 09:45 while its first-hour signal reads
 prices up to the 10:15 close, so those 4 trades were decided partly
 on future prices. Entry now starts 10:15 and the signal code refuses
-to decide before the first hour completes (nifty_spread guard). The
-+Rs 915 figure is therefore NOT carried over as evidence; it is
-re-measured under the corrected rules in
-tests/test_lookahead_guard.py and quoted from there.
+to decide before the first hour completes (nifty_spread guard).
+Re-measured under the corrected rules (same candidate, same stored
+bars, same walk-forward windows): net -Rs 1,024 on the same 4
+trades, 0% win, worst day -Rs 258, charges Rs 224. The +Rs 915 was
+entirely the look-ahead. This family has NO proven edge; it stays
+paper-only so the forward record can confirm or kill it honestly.
 
 Owner discipline encoded in configs/nifty_expiry_week_paper.yaml:
 1 trade/day, never on Tuesday expiry day (only 1-2 days before),
@@ -46,21 +48,22 @@ CONFIG_PATH = "configs/nifty_expiry_week_paper.yaml"
 RECORD_CSV = Path("audit_logs") / "expiry_week_paper_record.csv"
 STRATEGY_NAME = "nifty_expiry_week_paper"
 
-# Walk-forward result that earned this family a paper watch. Kept in
-# code so the UI/docs can quote it without inventing numbers.
-# NOTE: measured BEFORE the look-ahead correction above (entry 09:45
-# reading the 10:15 close). Do not quote as current evidence; the
-# corrected re-measurement lives in tests/test_lookahead_guard.py.
+# Walk-forward result, look-ahead corrected (entry 10:15). Kept in
+# code so the UI/docs quote the honest number, not the old one.
+# Pre-correction figure was +Rs 915.04 / 4 trades / 75% win,
+# measured at entry 09:45 reading the 10:15 close -- history only,
+# never quote it as evidence. Pinned in tests/test_lookahead_guard.py.
 BACKTEST_WALK_FORWARD = {
-    "net_pnl": 915.04,
+    "net_pnl": -1024.28,
     "trades": 4,
-    "win_rate_pct": 75.0,
-    "worst_day": -257.23,
-    "best_day": 393.46,
-    "total_charges": 234.96,
+    "win_rate_pct": 0.0,
+    "worst_day": -257.77,
+    "best_day": 0.0,
+    "total_charges": 224.27,
     "test_days": 35,
-    "verdict": "luck-sized sample, not evidence; paper only",
-    "look_ahead_corrected": False,
+    "verdict": "negative after look-ahead correction; not evidence; paper only",
+    "look_ahead_corrected": True,
+    "pre_correction_net_pnl": 915.04,
 }
 
 
