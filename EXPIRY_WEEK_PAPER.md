@@ -1,0 +1,55 @@
+# Expiry-Week Paper Strategy (challenger, paper only)
+
+Himanshu's ask: NIFTY options intraday, small profit, loss bandha
+hua. This is that strategy built properly -- as a **paper
+challenger**, because the evidence does not justify live money.
+**No profit is guaranteed.** Most candidates tested lost money
+after charges; this one may too.
+
+## Rules
+
+| Rule | Value |
+|---|---|
+| When | 1-2 days before Tuesday expiry only; **expiry day never** |
+| Signal | First-hour move >= 0.05%, price on trend side of VWAP |
+| Entry | 09:45-11:30, at most **1 trade/day** |
+| Structure | Long ATM option (CE uptrend / PE downtrend), lot 65 |
+| Defined risk | Max loss = debit paid; Rs 200 gross stop |
+| Daily loss cap | **Rs 300 hard stop** (stop + charges ~Rs 257) |
+| Target / lock | Rs 450 gross target; day locks at **+Rs 250 net** |
+| Square off | 15:10, intraday only |
+| Capital | Rs 10,000 **paper scale** (see reality check) |
+
+Config: `configs/nifty_expiry_week_paper.yaml`
+Code: `algobot/expiry_week_paper.py`, hooked into the daily audit
+cycle in `run_90day_logger.py`; each trading day appends one row to
+`audit_logs/expiry_week_paper_record.csv` (idempotent per date).
+
+## Backtest, sach-sach
+
+Source: 20 Dec 2026 training run, candidate #142 in
+`audit_logs/training_experiments_2026-12-20.csv`. Real Yahoo ^NSEI
+5m bars, Black-Scholes-modelled option prices at 14% IV (no free
+premium history exists), charges included, anchored walk-forward
+(7 windows, 35 test days), sealed holdout NOT opened.
+
+| Net after charges | Trades | Win | Worst day | Best day | Charges |
+|---|---|---|---|---|---|
+| +Rs 915 | **4** | 75% | -Rs 257 | +Rs 393 | Rs 235 |
+
+Four trades is luck, not evidence. The median expiry_week
+candidate lost Rs 616, and across 1,277 total candidates **0
+passed** the gates (>= 30 trades, positive expectancy after
+charges, worst day inside Rs 300). That is exactly why this runs
+on paper: to collect forward trades until the sample means
+something, or to kill the idea honestly if it bleeds.
+
+## Rs 1,000 reality check
+
+Real capital is Rs 1,000. An ATM NIFTY lot costs Rs 5,054-8,947
+and a 50-point debit spread Rs 1,481+ (TRAINING_LOOP.md), so this
+strategy **cannot be traded live with Rs 1,000** -- only far-OTM
+lottery options fit, and those are not this strategy. Live options
+need capital >= Rs 10,000, 30+ paper trades with positive
+expectancy after charges, real option premiums (Upstox/Kotak), and
+Himanshu's explicit yes. Until then: paper + data recording.
