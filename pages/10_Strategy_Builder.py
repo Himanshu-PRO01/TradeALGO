@@ -1,8 +1,12 @@
-"""Strategy banana baccho jaisa simple: 3 step wizard, ek click test.
+"""Build a strategy in 3 simple steps, test it on real past prices.
 
-Upar easy wizard hai (ready template chuno, paisa/risk chuno, test karo).
-Purane advanced options neeche band expander me hain -- delete kuch nahi
-hua, sirf chhupa diya hai taaki pehle screen par confusion na ho.
+The easy wizard is on top: pick a ready-made idea, pick money and risk,
+press one button. The test runs on real historical Nifty data with all
+charges deducted -- if real data cannot be loaded, nothing runs and the
+page says so. There is no practice-data fallback in the wizard.
+
+The older advanced options are in the closed expander below. Nothing was
+deleted, only hidden, so the first screen stays simple.
 """
 import glob
 import json
@@ -23,6 +27,7 @@ from algobot.easy_strategy import (
     EASY_RISK,
     EASY_TEMPLATES,
     build_easy_config,
+    data_proof_lines,
     simple_result_lines,
 )
 from algobot.live_data import INTERVALS, MARKETS, LiveDataError, fetch_ohlc
@@ -30,13 +35,14 @@ from algobot.runner import run_from_dict
 
 ui.setup("Strategy Builder", "🧠")
 ui.header(
-    "Strategy Banao — 3 Step Me",
-    "Koi coding nahi, koi mushkil shabd nahi. Template chuno, test karo, result simple bhasha me dekho. "
-    "Ye page order nahi lagata, sirf purane price par test karta hai.",
+    "Build a Strategy — in 3 Steps",
+    "No coding, no hard words. Pick an idea, test it on real past Nifty prices, "
+    "and see the result in simple English, with all charges deducted. "
+    "This page never places an order.",
     mode="research:Strategy",
 )
 
-# Bade button, bade akshar -- phone par bhi aaram se tap ho.
+# Big buttons, big letters -- easy to tap on a phone too.
 st.markdown(
     """
     <style>
@@ -51,14 +57,21 @@ st.markdown(
     unsafe_allow_html=True,
 )
 
+
+def _clear_result() -> None:
+    """A changed choice must never sit next to an old result."""
+    for key in ("easy_result", "easy_proof", "easy_trades"):
+        st.session_state.pop(key, None)
+
+
 step = int(st.session_state.get("easy_step", 1))
 st.progress(step / 3, text=f"Step {step} / 3")
 
 # ------------------------------------------------------------------ step 1
 if step == 1:
-    st.markdown('<div class="easy-step">1️⃣ Kaunsa idea try karna hai?</div>', unsafe_allow_html=True)
-    st.markdown('<div class="easy-line">Ek card chuno. Galat chuna toh koi baat nahi, '
-                'wapas aakar badal sakte ho.</div>', unsafe_allow_html=True)
+    st.markdown('<div class="easy-step">1️⃣ Which idea do you want to try?</div>', unsafe_allow_html=True)
+    st.markdown('<div class="easy-line">Pick one card. Picked the wrong one? '
+                'No problem, you can come back and change it.</div>', unsafe_allow_html=True)
     keys = list(EASY_TEMPLATES)
     for row in (keys[:2], keys[2:]):
         cols = st.columns(len(row))
@@ -70,17 +83,18 @@ if step == 1:
                              key=f"easy_tpl_{key}", width="stretch",
                              type="primary" if picked else "secondary"):
                     st.session_state["easy_template"] = key
+                    _clear_result()
                     st.session_state["easy_step"] = 2
                     st.rerun()
 
 # ------------------------------------------------------------------ step 2
 elif step == 2:
     choice = EASY_TEMPLATES[st.session_state.get("easy_template", "trend")]
-    st.markdown('<div class="easy-step">2️⃣ Kitna paisa aur kitna risk?</div>', unsafe_allow_html=True)
-    st.markdown(f'<div class="easy-line">Tumhara idea: <b>{choice["title"]}</b></div>',
+    st.markdown('<div class="easy-step">2️⃣ How much money, how much risk?</div>', unsafe_allow_html=True)
+    st.markdown(f'<div class="easy-line">Your idea: <b>{choice["title"]}</b></div>',
                 unsafe_allow_html=True)
 
-    st.markdown("### 💰 Test ke liye kitna nakli paisa?")
+    st.markdown("### 💰 How much test money?")
     cols = st.columns(len(EASY_CAPITALS))
     for col, amount in zip(cols, EASY_CAPITALS):
         with col:
@@ -88,9 +102,10 @@ elif step == 2:
             if st.button(f"₹{amount:,}", key=f"easy_cap_{amount}", width="stretch",
                          type="primary" if picked else "secondary"):
                 st.session_state["easy_capital"] = amount
+                _clear_result()
                 st.rerun()
 
-    st.markdown("### 🎚️ Risk kitna lena hai?")
+    st.markdown("### 🎚️ How much risk?")
     cols = st.columns(len(EASY_RISK))
     for col, (key, risk) in zip(cols, EASY_RISK.items()):
         with col:
@@ -98,15 +113,16 @@ elif step == 2:
             if st.button(f"{risk['title']}\n{risk['line']}", key=f"easy_risk_{key}",
                          width="stretch", type="primary" if picked else "secondary"):
                 st.session_state["easy_risk"] = key
+                _clear_result()
                 st.rerun()
 
-    st.caption("Roz ka loss ek had se zyada nahi hoga, test apne aap ruk jayega. "
-               "Charges bhi hisaab me lagenge, bilkul asli trade ki tarah.")
+    st.caption("One day's loss has a hard limit, the test stops by itself. "
+               "Charges are deducted exactly like a real trade.")
     back, nxt = st.columns(2)
-    if back.button("⬅️ Peeche", key="easy_back_2", width="stretch"):
+    if back.button("⬅️ Back", key="easy_back_2", width="stretch"):
         st.session_state["easy_step"] = 1
         st.rerun()
-    if nxt.button("Aage badho ➡️", key="easy_next_2", width="stretch", type="primary"):
+    if nxt.button("Next ➡️", key="easy_next_2", width="stretch", type="primary"):
         st.session_state["easy_step"] = 3
         st.rerun()
 
@@ -116,49 +132,83 @@ else:
     risk_key = st.session_state.get("easy_risk", "normal")
     capital = int(st.session_state.get("easy_capital", 5000))
     choice = EASY_TEMPLATES[template_key]
-    st.markdown('<div class="easy-step">3️⃣ Test karo</div>', unsafe_allow_html=True)
+    st.markdown('<div class="easy-step">3️⃣ Test it</div>', unsafe_allow_html=True)
     st.markdown(
         f'<div class="easy-line">{choice["title"]} · {EASY_RISK[risk_key]["title"]} risk · '
-        f'₹{capital:,} nakli paisa · Nifty ke purane price par</div>',
+        f'₹{capital:,} test money</div>',
         unsafe_allow_html=True,
     )
-    if st.button("▶️ TEST KARO", key="easy_run", width="stretch", type="primary"):
-        with st.spinner("Purane price par test chal raha hai..."):
+    st.caption("Pressing the button downloads real Nifty 50 prices (5-minute candles, "
+               "last 1 month, delayed) and runs your idea on them, bar by bar, "
+               "with brokerage, STT, exchange fees, GST and slippage deducted. "
+               "Profit/loss is per 1 unit of the index, so you can judge the idea itself.")
+    if st.button("▶️ RUN THE TEST", key="easy_run", width="stretch", type="primary"):
+        _clear_result()
+        with st.spinner("Downloading real Nifty prices and running the test..."):
             try:
                 prices = fetch_ohlc(MARKETS["Nifty 50"], "5m", "1mo")
-                label = "Asli purana Nifty data (delayed, live nahi)"
-            except LiveDataError:
-                prices = generate_sample_data(days=60, seed=42)
-                label = "Practice data (nakli price) — asli data nahi mila, "
-                label += "is result par bharosa mat karo"
-            try:
-                result = run_from_dict(build_easy_config(template_key, risk_key, capital), prices)
-                st.session_state["easy_result"] = result.metrics
-                st.session_state["easy_result_label"] = label
-            except (ConfigError, ValueError) as exc:
-                st.error(f"Test nahi chal paya: {exc}")
+            except LiveDataError as exc:
+                prices = None
+                st.error(
+                    "Could not load real Nifty data, so no test was run. "
+                    "We do not show fake results. Please try again in a minute. "
+                    f"(Reason: {exc})"
+                )
+            if prices is not None and len(prices) < 50:
+                st.error(
+                    "Real Nifty data came back too short to test honestly, "
+                    "so no test was run. Please try again later."
+                )
+                prices = None
+            if prices is not None:
+                try:
+                    result = run_from_dict(
+                        build_easy_config(template_key, risk_key, capital), prices)
+                    st.session_state["easy_result"] = result.metrics
+                    st.session_state["easy_proof"] = data_proof_lines(
+                        bars=len(prices),
+                        start=str(prices.index[0])[:16],
+                        end=str(prices.index[-1])[:16],
+                        last_close=float(prices["close"].iloc[-1]),
+                    )
+                    trades = result.trades
+                    if trades is not None and len(trades):
+                        cols = [c for c in ("entry_time", "exit_time", "entry_price",
+                                            "exit_price", "gross_pnl", "costs", "net_pnl",
+                                            "exit_reason") if c in trades.columns]
+                        st.session_state["easy_trades"] = trades[cols].copy()
+                except (ConfigError, ValueError) as exc:
+                    st.error(f"The test could not run: {exc}")
 
     metrics = st.session_state.get("easy_result")
     if metrics:
-        st.markdown("### 📋 Result simple bhasha me")
-        st.caption(st.session_state.get("easy_result_label", ""))
+        st.markdown("### 📋 Your result, in simple words")
+        for line in st.session_state.get("easy_proof", []):
+            st.markdown(f'<div class="easy-line">{line}</div>', unsafe_allow_html=True)
+        st.divider()
         for line in simple_result_lines(metrics):
             st.markdown(f'<div class="easy-line">{line}</div>', unsafe_allow_html=True)
-        st.caption("Ye purane price ka test hai. Aage bhi aisa hi hoga, iski koi guarantee nahi.")
+        trades = st.session_state.get("easy_trades")
+        if trades is not None and len(trades):
+            with st.expander(f"🔎 See every trade ({len(trades)}) — entry, exit, charges"):
+                st.dataframe(trades, width="stretch", hide_index=True)
+        st.caption("This is a test on past prices. The future will not repeat it exactly, "
+                   "and profit is never guaranteed.")
 
     back, again = st.columns(2)
-    if back.button("⬅️ Peeche", key="easy_back_3", width="stretch"):
+    if back.button("⬅️ Back", key="easy_back_3", width="stretch"):
         st.session_state["easy_step"] = 2
         st.rerun()
-    if again.button("🔄 Dusra idea try karo", key="easy_restart", width="stretch"):
+    if again.button("🔄 Try another idea", key="easy_restart", width="stretch"):
         st.session_state["easy_step"] = 1
-        st.session_state.pop("easy_result", None)
+        _clear_result()
         st.rerun()
 
 st.divider()
 
-# ------------------------------------------------------- advanced (chhupa hua)
-with st.expander("🔧 Advanced options (purana wala hissa — chart, apne rules, saved strategies)",
+# ------------------------------------------------------- advanced (hidden)
+
+with st.expander("🔧 Advanced options (chart, your own rules, saved strategies)",
                  expanded=False):
     st.info("Build the rule first. The next step is to test it on historical data before considering any live use.")
 

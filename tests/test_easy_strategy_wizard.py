@@ -1,6 +1,8 @@
-"""Easy wizard guard: 3 step, ready templates, ek click test, simple result.
+"""Easy wizard guard: 3 steps, ready-made ideas, one-click real-data test.
 
-Advanced options delete nahi hue -- band expander me hain, ye bhi check hota hai.
+The wizard must never look like a fake simulator: if real data cannot be
+loaded, no test runs and no result is shown. Advanced options still exist
+in the closed expander -- nothing was deleted.
 """
 import os
 
@@ -13,8 +15,10 @@ from algobot.easy_strategy import (
     EASY_RISK,
     EASY_TEMPLATES,
     build_easy_config,
+    data_proof_lines,
     simple_result_lines,
 )
+from algobot.live_data import LiveDataError
 from algobot.runner import check_strategy
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -25,28 +29,38 @@ def test_every_easy_template_builds_a_valid_config():
     for template_key in EASY_TEMPLATES:
         for risk_key in EASY_RISK:
             cfg = validate_config(build_easy_config(template_key, risk_key, 5000))
-            check_strategy(cfg)  # rules asal engine me chalte hain
-            assert cfg["risk"]["max_daily_loss"] == 100  # 5000 ka 2%
+            check_strategy(cfg)  # rules run in the real engine
+            assert cfg["risk"]["max_daily_loss"] == 100  # 2% of 5000
             assert cfg["strategy"]["allow_short"] is False
 
 
-def test_simple_result_says_loss_plainly():
+def test_simple_result_says_loss_plainly_in_english():
     lines = simple_result_lines({
-        "trades": 10, "net_pnl": -1234.0, "total_costs": 300.0,
-        "win_rate_pct": 40.0, "max_drawdown": -2000.0,
+        "trades": 10, "net_pnl": -1234.0, "gross_pnl": -934.0,
+        "total_costs": 300.0, "win_rate_pct": 40.0, "max_drawdown": -2000.0,
     })
     text = " ".join(lines)
-    assert "Loss hua" in text and "10 trades" in text and "Charges" in text
-    assert "Asli paisa lagana galat hoga" in text
+    assert "Loss:" in text and "10 trades" in text and "Charges took" in text
+    assert "Before charges" in text
+    assert "Putting real money on it would be wrong" in text
 
 
 def test_simple_result_zero_trades_and_weak_proof():
-    assert "Koi trade nahi hua" in " ".join(simple_result_lines({"trades": 0}))
+    assert "No trades happened" in " ".join(simple_result_lines({"trades": 0}))
     lines = simple_result_lines({
-        "trades": 4, "net_pnl": 915.0, "total_costs": 235.0,
-        "win_rate_pct": 75.0, "max_drawdown": -257.0,
+        "trades": 4, "net_pnl": 915.0, "gross_pnl": 1150.0,
+        "total_costs": 235.0, "win_rate_pct": 75.0, "max_drawdown": -257.0,
     })
-    assert "saboot kamzor" in " ".join(lines)
+    assert "proof is weak" in " ".join(lines)
+
+
+def test_data_proof_shows_real_source_and_period():
+    text = " ".join(data_proof_lines(
+        bars=1875, start="2026-11-20 09:15", end="2026-12-18 15:25",
+        last_close=25809.05))
+    assert "real Nifty 50 prices" in text
+    assert "1,875 candles" in text
+    assert "2026-12-18" in text and "25,809.05" in text
 
 
 def _bars(days=5):
@@ -60,34 +74,55 @@ def _bars(days=5):
     return pd.concat(frames)
 
 
-def test_wizard_three_steps_one_click_test(monkeypatch):
-    monkeypatch.setattr(live_data, "fetch_ohlc", lambda ticker, interval, period: _bars())
-    at = AppTest.from_file(PAGE, default_timeout=60)
+def _go_to_step3(at):
     at.run()
     assert not at.exception
-    # Step 1: template cards bade button me
     at.button(key="easy_tpl_trend").click().run()
     assert not at.exception
-    # Step 2: paisa + risk, phir aage
     at.button(key="easy_cap_5000").click().run()
     at.button(key="easy_risk_safe").click().run()
     at.button(key="easy_next_2").click().run()
     assert not at.exception
-    # Step 3: ek click test, result simple bhasha me
+    return at
+
+
+def test_wizard_three_steps_one_click_test(monkeypatch):
+    monkeypatch.setattr(live_data, "fetch_ohlc", lambda ticker, interval, period: _bars())
+    at = _go_to_step3(AppTest.from_file(PAGE, default_timeout=60))
     at.button(key="easy_run").click().run()
     assert not at.exception
     text = " ".join(m.value for m in at.markdown)
-    assert "Result simple bhasha me" in text
-    assert ("Profit hua" in text or "Loss hua" in text
-            or "Koi trade nahi hua" in text or "Na profit" in text)
+    assert "Your result, in simple words" in text
+    # Data proof sits above the result: real source, candles, period.
+    assert "real Nifty 50 prices" in text and "Candles tested" in text
+    assert ("Profit:" in text or "Loss:" in text
+            or "No trades happened" in text or "No profit, no loss" in text)
+
+
+def test_wizard_runs_nothing_when_real_data_fails(monkeypatch):
+    def _fail(ticker, interval, period):
+        raise LiveDataError("network down")
+
+    monkeypatch.setattr(live_data, "fetch_ohlc", _fail)
+    at = _go_to_step3(AppTest.from_file(PAGE, default_timeout=60))
+    at.button(key="easy_run").click().run()
+    assert not at.exception
+    errors = " ".join(e.value for e in at.error)
+    assert "Could not load real Nifty data, so no test was run" in errors
+    text = " ".join(m.value for m in at.markdown)
+    # No fake result, no practice-data fallback in the wizard.
+    assert "Your result, in simple words" not in text
+    assert "Profit:" not in text and "Loss:" not in text
 
 
 def test_advanced_options_still_exist_hidden_in_expander():
     with open(PAGE, encoding="utf-8") as fh:
         source = fh.read()
     assert "Advanced options" in source
-    # Purani cheezein delete nahi hui
     for marker in ("sb_chart_load", "saved_strategy_picker",
                    "load_new_era_profile", "strategy_builder",
                    "Download strategy JSON"):
         assert marker in source, marker
+    # Wizard copy is English now.
+    for gone in ("TEST KARO", "simple bhasha", "nakli paisa"):
+        assert gone not in source, gone
