@@ -1,0 +1,70 @@
+# NIFTY expiry-week at Rs 5,000 scale -- PAPER ONLY.
+#
+# Owner update 20 Dec 2026: capital Rs 5,000 tak ho sakta hai.
+# Sach pehle (CAPITAL_5000_PLAN.md): Monday ATM lot IV 14% par
+# ~Rs 5,896 hai, matlab Rs 5,000 me aam taur par aata hi nahi.
+# Isliye max_debit_points 69 hai (69 x 65 = Rs 4,485 + ~Rs 58
+# charges, buffer bachta hai): mehenga din = no trade.
+#
+# Risk 2% = Rs 100/day hard cap. Charges normal broker par
+# ~Rs 58-62 round trip hain, isliye gross stop sirf Rs 40 hai
+# (0.6 premium point, noise-tight -- paper par yehi naapna hai).
+# 1% (Rs 50) risk charges se hi chhota hai, isliye plan me nahi.
+# Profit lock +Rs 100 net (2%); Rs 200-300/day is capital par
+# 4-6%/day hoga, wo ummeed nahi rakhi gayi.
+#
+# Charges current statutory rates par hain: options STT sell
+# 0.15% of premium (1 Apr 2026 se), NSE transaction 0.03553%.
+# Brokerage normal Rs 20/order (conservative); Kotak Rs 10/order
+# aur pehle 30 din Rs 0 ka comparison CAPITAL_5000_PLAN.md me hai.
+# Koi profit guarantee nahi. Live gates plan doc me hain; sab pure
+# hue bina live paisa bilkul nahi.
+name: nifty_expiry_week_5k_paper
+capital: 5000
+
+data:
+  path: qa/realistic_nifty_5min.csv
+
+strategy:
+  name: rules
+  params:
+    nifty_spread:
+      capital: 5000
+      lot_size: 65
+      spread_width: 50
+      max_debit_points: 69
+      per_trade_stop_rupees: 40
+      per_trade_target_rupees: 160
+      daily_profit_lock_rupees: 100
+      max_daily_loss_rupees: 100
+      max_weekly_loss_rupees: 300
+      max_trades_per_day: 1
+      assumed_iv_pct: 14
+      bid_ask_haircut_points: 1.0
+      entry_start: "09:45"
+      entry_end: "11:30"
+      square_off: "15:10"
+      skip_expiry_day: true
+      orb_minutes: 15
+      signal_mode: "expiry_week"
+      naked: true
+      strong_day_min_move_pct: 0.05
+      # costs yahin, nifty_spread ke andar: loader sirf yehi section
+      # padhta hai, top-level costs section ignore ho jata hai.
+      costs:
+        brokerage_flat: 20
+        stt_sell_pct: 0.15
+        exchange_txn_pct: 0.03553
+        sebi_fee_pct: 0.0001
+        stamp_buy_pct: 0.003
+        gst_pct: 18
+        slippage_bps: 0
+  quantity: 65
+  allow_short: false
+
+risk:
+  max_daily_loss: 100
+  max_trades_per_day: 1
+  trading_start: "09:45"
+  no_new_entries_after: "11:30"
+  square_off_time: "15:10"
