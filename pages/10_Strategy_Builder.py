@@ -27,6 +27,7 @@ from algobot.easy_strategy import (
     EASY_RISK,
     EASY_TEMPLATES,
     build_easy_config,
+    card_label,
     data_proof_lines,
     format_trades_table,
     simple_result_lines,
@@ -50,6 +51,12 @@ st.markdown(
     div[data-testid="stButton"] > button {
         min-height: 64px; font-size: 1.15rem; font-weight: 700;
         border-radius: 16px; white-space: normal; line-height: 1.3;
+    }
+    /* Card buttons: title paragraph on its own line, explanation below. */
+    div[data-testid="stButton"] > button p { margin: 0; }
+    div[data-testid="stButton"] > button p + p {
+        margin-top: 0.35rem; font-size: 0.95rem; font-weight: 400;
+        opacity: 0.9;
     }
     .easy-step { font-size: 1.6rem; font-weight: 800; margin: 0.4rem 0; }
     .easy-line { font-size: 1.1rem; opacity: 0.9; }
@@ -80,7 +87,7 @@ if step == 1:
             choice = EASY_TEMPLATES[key]
             with col:
                 picked = st.session_state.get("easy_template") == key
-                if st.button(f"{choice['title']}\n{choice['line']}",
+                if st.button(card_label(choice['title'], choice['line']),
                              key=f"easy_tpl_{key}", width="stretch",
                              type="primary" if picked else "secondary"):
                     st.session_state["easy_template"] = key
@@ -111,7 +118,7 @@ elif step == 2:
     for col, (key, risk) in zip(cols, EASY_RISK.items()):
         with col:
             picked = st.session_state.get("easy_risk", "normal") == key
-            if st.button(f"{risk['title']}\n{risk['line']}", key=f"easy_risk_{key}",
+            if st.button(card_label(risk['title'], risk['line']), key=f"easy_risk_{key}",
                          width="stretch", type="primary" if picked else "secondary"):
                 st.session_state["easy_risk"] = key
                 _clear_result()
