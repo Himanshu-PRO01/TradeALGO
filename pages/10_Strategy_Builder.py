@@ -28,6 +28,7 @@ from algobot.easy_strategy import (
     EASY_TEMPLATES,
     build_easy_config,
     data_proof_lines,
+    format_trades_table,
     simple_result_lines,
 )
 from algobot.live_data import INTERVALS, MARKETS, LiveDataError, fetch_ohlc
@@ -164,7 +165,11 @@ else:
                 try:
                     result = run_from_dict(
                         build_easy_config(template_key, risk_key, capital), prices)
-                    st.session_state["easy_result"] = result.metrics
+                    metrics = dict(result.metrics)
+                    _t = result.trades
+                    if _t is not None and len(_t) and "net_pnl" in _t.columns:
+                        metrics["won_trades"] = int((_t["net_pnl"] > 0).sum())
+                    st.session_state["easy_result"] = metrics
                     st.session_state["easy_proof"] = data_proof_lines(
                         bars=len(prices),
                         start=str(prices.index[0])[:16],
@@ -191,7 +196,7 @@ else:
         trades = st.session_state.get("easy_trades")
         if trades is not None and len(trades):
             with st.expander(f"🔎 See every trade ({len(trades)}) — entry, exit, charges"):
-                st.dataframe(trades, width="stretch", hide_index=True)
+                st.dataframe(format_trades_table(trades), width="stretch", hide_index=True)
         st.caption("This is a test on past prices. The future will not repeat it exactly, "
                    "and profit is never guaranteed.")
 
