@@ -1,9 +1,12 @@
 """Expiry-week paper strategy: discipline pins, not profit claims.
 
-Candidate #142 was +Rs 915 on 4 walk-forward trades -- luck-sized.
-These tests pin the risk rules (1 trade/day, Rs 300 cap, expiry day
-never, Rs 200-300 profit lock) and the daily record mechanics so
-forward paper evidence stays honest. Nothing here asserts profit.
+Candidate #142 was +Rs 915 on 4 walk-forward trades -- luck-sized,
+and measured with a 09:45 entry reading the 10:15 close
+(look-ahead). Entry is 10:15 now; the corrected re-measurement is
+pinned in tests/test_lookahead_guard.py. These tests pin the risk
+rules (1 trade/day, Rs 300 cap, expiry day never, Rs 200-300
+profit lock) and the daily record mechanics so forward paper
+evidence stays honest. Nothing here asserts profit.
 """
 import csv
 
@@ -41,15 +44,19 @@ def test_config_matches_owner_discipline():
     assert cfg.per_trade_stop_rupees == 200
     assert 200 <= cfg.daily_profit_lock_rupees <= 300
     assert cfg.skip_expiry_day is True
-    assert cfg.entry_start == "09:45" and cfg.entry_end == "11:30"
+    # 10:15, not 09:45: first-hour signal 10:15 close tak padhta hai.
+    assert cfg.entry_start == "10:15" and cfg.entry_end == "11:30"
     # Stop + naked-leg charges must fit inside the daily cap.
     assert cfg.per_trade_stop_rupees + 70 <= cfg.max_daily_loss_rupees
 
 
 def test_backtest_claim_stays_honest():
-    # The quoted result must keep its small sample attached.
+    # The quoted result must keep its small sample attached, and
+    # its pre-correction (look-ahead) label must not fall off.
     assert BACKTEST_WALK_FORWARD["trades"] == 4
     assert "not evidence" in BACKTEST_WALK_FORWARD["verdict"]
+    assert BACKTEST_WALK_FORWARD["look_ahead_corrected"] is True
+    assert BACKTEST_WALK_FORWARD["net_pnl"] < 0  # corrected sach
 
 
 def test_expiry_tuesday_never_trades():
@@ -104,6 +111,7 @@ def test_hf_config_pins():
     assert cfg.max_daily_loss_rupees == 300
     assert cfg.daily_budget_guard is True
     assert cfg.skip_expiry_day is True
+    assert cfg.entry_start == "10:15"
 
 
 def test_hf_day_respects_cap_and_counts_charges():

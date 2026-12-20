@@ -4,7 +4,7 @@ Himanshu's ask: NIFTY options intraday, small profit, loss bandha
 hua. This is that strategy built properly -- as a **paper
 challenger**, because the evidence does not justify live money.
 **No profit is guaranteed.** Most candidates tested lost money
-after charges; this one may too.
+after charges; this one does too, once measured honestly (below).
 
 ## Rules
 
@@ -12,13 +12,18 @@ after charges; this one may too.
 |---|---|
 | When | 1-2 days before Tuesday expiry only; **expiry day never** |
 | Signal | First-hour move >= 0.05%, price on trend side of VWAP |
-| Entry | 09:45-11:30, at most **1 trade/day** |
+| Entry | 10:15-11:30, at most **1 trade/day** |
 | Structure | Long ATM option (CE uptrend / PE downtrend), lot 65 |
 | Defined risk | Max loss = debit paid; Rs 200 gross stop |
-| Daily loss cap | **Rs 300 hard stop** (stop + charges ~Rs 257) |
+| Daily loss cap | **Rs 300 hard stop** (stop + charges ~Rs 258) |
 | Target / lock | Rs 450 gross target; day locks at **+Rs 250 net** |
 | Square off | 15:10, intraday only |
 | Capital | Rs 10,000 **paper scale** (see reality check) |
+
+Entry starts 10:15 because the first-hour signal reads prices up
+to the 10:15 close; deciding earlier would use future prices
+(look-ahead). The signal code enforces this even if a config asks
+for an earlier start.
 
 Config: `configs/nifty_expiry_week_paper.yaml`
 Code: `algobot/expiry_week_paper.py`, hooked into the daily audit
@@ -33,16 +38,27 @@ Source: 20 Dec 2026 training run, candidate #142 in
 premium history exists), charges included, anchored walk-forward
 (7 windows, 35 test days), sealed holdout NOT opened.
 
+**Look-ahead correction (20 Dec 2026 evening):** candidate #142 was
+first measured at entry 09:45 reading the 10:15 close, giving
++Rs 915 / 4 trades / 75% win. That number was future-price
+contaminated and is withdrawn. Same candidate, same bars, same
+windows, entry corrected to 10:15:
+
 | Net after charges | Trades | Win | Worst day | Best day | Charges |
 |---|---|---|---|---|---|
-| +Rs 915 | **4** | 75% | -Rs 257 | +Rs 393 | Rs 235 |
+| **-Rs 1,024** | **4** | **0%** | -Rs 258 | Rs 0 | Rs 224 |
 
-Four trades is luck, not evidence. The median expiry_week
-candidate lost Rs 616, and across 1,277 total candidates **0
-passed** the gates (>= 30 trades, positive expectancy after
-charges, worst day inside Rs 300). That is exactly why this runs
-on paper: to collect forward trades until the sample means
-something, or to kill the idea honestly if it bleeds.
+The whole +Rs 915 was the look-ahead: entries at 09:50 hit target
+the same bar because the move had already happened by 10:15;
+entering honestly at 10:20, all four days hit the stop. Pinned in
+`tests/test_lookahead_guard.py`.
+
+Four trades is luck-sized either way, and the median expiry_week
+candidate lost Rs 616; across 1,277 total candidates **0 passed**
+the gates (>= 30 trades, positive expectancy after charges, worst
+day inside Rs 300). This runs on paper only to collect forward
+trades until the sample means something, or to kill the idea
+honestly if it bleeds -- current evidence says it bleeds.
 
 ## Rs 1,000 reality check
 
@@ -60,7 +76,8 @@ Owner update 20 Dec 2026: 1 trade/day ki jagah up to **100 paper
 trades/day**, daily loss cap phir bhi **Rs 300 hard stop**, real
 paisa bilkul nahi. Config `configs/nifty_expiry_week_hf_paper.yaml`,
 record `audit_logs/expiry_week_hf_paper_record.csv` (trades, gross,
-**charges alag**, net, cap_hit, stopped_reason roz).
+**charges alag**, net, cap_hit, stopped_reason roz). Entry yahan
+bhi 10:15 se hai (first hour pura hue bina signal nahi).
 
 ### Charges ka sach
 

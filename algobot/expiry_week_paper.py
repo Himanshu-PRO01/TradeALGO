@@ -10,6 +10,17 @@ on PAPER only, at the Rs 10,000 scale, inside the daily audit
 cycle, so forward trades accumulate honestly. No profit is
 guaranteed and live execution stays locked elsewhere in this repo.
 
+Look-ahead correction (2026-12-20 evening): candidate #142 was
+measured with entry_start 09:45 while its first-hour signal reads
+prices up to the 10:15 close, so those 4 trades were decided partly
+on future prices. Entry now starts 10:15 and the signal code refuses
+to decide before the first hour completes (nifty_spread guard).
+Re-measured under the corrected rules (same candidate, same stored
+bars, same walk-forward windows): net -Rs 1,024 on the same 4
+trades, 0% win, worst day -Rs 258, charges Rs 224. The +Rs 915 was
+entirely the look-ahead. This family has NO proven edge; it stays
+paper-only so the forward record can confirm or kill it honestly.
+
 Owner discipline encoded in configs/nifty_expiry_week_paper.yaml:
 1 trade/day, never on Tuesday expiry day (only 1-2 days before),
 Rs 200 gross stop inside a Rs 300 hard daily loss cap, Rs 450 gross
@@ -37,17 +48,22 @@ CONFIG_PATH = "configs/nifty_expiry_week_paper.yaml"
 RECORD_CSV = Path("audit_logs") / "expiry_week_paper_record.csv"
 STRATEGY_NAME = "nifty_expiry_week_paper"
 
-# Walk-forward result that earned this family a paper watch. Kept in
-# code so the UI/docs can quote it without inventing numbers.
+# Walk-forward result, look-ahead corrected (entry 10:15). Kept in
+# code so the UI/docs quote the honest number, not the old one.
+# Pre-correction figure was +Rs 915.04 / 4 trades / 75% win,
+# measured at entry 09:45 reading the 10:15 close -- history only,
+# never quote it as evidence. Pinned in tests/test_lookahead_guard.py.
 BACKTEST_WALK_FORWARD = {
-    "net_pnl": 915.04,
+    "net_pnl": -1024.28,
     "trades": 4,
-    "win_rate_pct": 75.0,
-    "worst_day": -257.23,
-    "best_day": 393.46,
-    "total_charges": 234.96,
+    "win_rate_pct": 0.0,
+    "worst_day": -257.77,
+    "best_day": 0.0,
+    "total_charges": 224.27,
     "test_days": 35,
-    "verdict": "luck-sized sample, not evidence; paper only",
+    "verdict": "negative after look-ahead correction; not evidence; paper only",
+    "look_ahead_corrected": True,
+    "pre_correction_net_pnl": 915.04,
 }
 
 
@@ -62,6 +78,10 @@ def load_expiry_week_config(path: str = CONFIG_PATH) -> SpreadConfig:
         raise ValueError("expiry-week paper strategy is 1 trade/day")
     if cfg.max_daily_loss_rupees > 300:
         raise ValueError("daily loss cap must stay at or below Rs 300")
+    if dt.time.fromisoformat(cfg.entry_start) < dt.time(10, 15):
+        raise ValueError(
+            "entry_start 10:15 se pehle nahi: first-hour signal "
+            "10:15 close tak ke price padhta hai (look-ahead)")
     return cfg
 
 
@@ -133,6 +153,9 @@ HF_BASE_STOP_RUPEES = 65.0      # 1 premium point x lot 65
 HF_TARGET_RUPEES = 130.0        # 2 premium points gross
 HF_MIN_STOP_RUPEES = 26.0       # isse chhota stop = sirf noise, din band
 CHARGES_PER_TRADE_ESTIMATE = 58.74  # candidate #142: Rs 234.96 / 4 trades
+# First hour = 09:15-10:15. Signal isse pehle decide hua to wo
+# 10:15 close wala future price padh lega -- look-ahead, mana hai.
+FIRST_HOUR_END = dt.time(10, 15)
 
 
 def hf_charges_arithmetic(trades: int = HF_MAX_TRADES_PER_DAY) -> dict:
@@ -156,6 +179,10 @@ def load_hf_config(path: str = HF_CONFIG_PATH) -> SpreadConfig:
         raise ValueError("HF paper mode max 100 trades/day")
     if cfg.max_daily_loss_rupees > 300:
         raise ValueError("daily loss cap Rs 300 se upar nahi")
+    if dt.time.fromisoformat(cfg.entry_start) < FIRST_HOUR_END:
+        raise ValueError(
+            "entry_start 10:15 se pehle nahi: first-hour signal "
+            "10:15 close tak ke price padhta hai (look-ahead)")
     return cfg
 
 
@@ -164,16 +191,19 @@ def simulate_hf_day(day_df: pd.DataFrame,
     """Ek din ka HF paper simulation: up to 100 trades, cap Rs 300 hard.
 
     Signal wahi expiry-week: pehle ghante ka move + VWAP side, sirf
-    expiry se 1-2 din pehle, expiry day kabhi nahi. Entry agle bar ke
-    open par (no look-ahead). Har trade par asal charges gine jate
-    hain aur summary me alag dikhte hain. Din rukta hai jab: 100
-    trades pure, +Rs 250 profit lock, ya loss budget khatm (cap).
+    expiry se 1-2 din pehle, expiry day kabhi nahi. Pehla ghanta
+    10:15 par pura hota hai, isliye signal 10:15 se pehle decide
+    nahi hota (look-ahead guard; config entry_start usse pehle ho
+    tab bhi nahi). Entry agle bar ke open par. Har trade par asal
+    charges gine jate hain aur summary me alag dikhte hain. Din
+    rukta hai jab: 100 trades pure, +Rs 250 profit lock, ya loss
+    budget khatm (cap).
     """
     cfg = cfg or load_hf_config()
     costs = CostModel(**cfg.costs)
     summary = {"trades": 0, "wins": 0, "gross_pnl": 0.0, "charges": 0.0,
                "net_pnl": 0.0, "cap_hit": False, "stopped_reason": "no_signal",
-               "max_trades": cfg.max_trades_per_day}
+               "max_trades": cfg.max_trades_per_day, "first_entry_time": None}
     if day_df is None or day_df.empty:
         return summary
     date = day_df.index[0].date()
@@ -187,7 +217,11 @@ def simulate_hf_day(day_df: pd.DataFrame,
         bars["vwap"] = (typical * bars["volume"]).cumsum() / bars["volume"].cumsum()
     else:
         bars["vwap"] = typical.expanding().mean()
-    first_hour = bars[bars.index.time <= dt.time(10, 15)]
+    # Bars stamped before 10:15 only: on 1-minute bars that is
+    # 09:15..10:14 (last close = 10:15 price), on 5-minute bars
+    # 09:15..10:10. Including the 10:15-stamped bar would read a
+    # close that happens after 10:15.
+    first_hour = bars[bars.index.time < FIRST_HOUR_END]
     if first_hour.empty:
         return summary
     fh_move = float(first_hour["close"].iloc[-1]) / float(first_hour["open"].iloc[0]) - 1.0
@@ -195,6 +229,8 @@ def simulate_hf_day(day_df: pd.DataFrame,
     if abs(fh_move) < need:
         return summary
     kind = "CE" if fh_move > 0 else "PE"
+    entry_start = max(dt.time.fromisoformat(cfg.entry_start), FIRST_HOUR_END)
+    entry_end = dt.time.fromisoformat(cfg.entry_end)
 
     day_net = 0.0
     position = None
@@ -227,6 +263,8 @@ def simulate_hf_day(day_df: pd.DataFrame,
                         "stop_points": stop_rupees / cfg.lot_size,
                         "target_points": HF_TARGET_RUPEES / cfg.lot_size,
                         "entry_index": i}
+            if summary["first_entry_time"] is None:
+                summary["first_entry_time"] = str(ts)
 
         if position is not None and i > position["entry_index"]:
             expiry = pd.Timestamp(next_tuesday(date)) + pd.Timedelta(hours=15, minutes=30)
@@ -269,7 +307,7 @@ def simulate_hf_day(day_df: pd.DataFrame,
 
         if (position is None and not pending
                 and summary["trades"] < cfg.max_trades_per_day
-                and dt.time(9, 45) <= t <= dt.time(15, 0)):
+                and entry_start <= t <= entry_end):
             close = float(row["close"])
             if (kind == "CE" and close > float(row["vwap"])) or \
                (kind == "PE" and close < float(row["vwap"])):

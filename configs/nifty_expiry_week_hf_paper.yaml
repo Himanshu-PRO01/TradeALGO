@@ -8,6 +8,11 @@
 # 100 trades pure hona matlab lagbhag har trade jeetna -- koi
 # guarantee nahi, aur charges report me alag dikhenge. Real paisa
 # bilkul nahi; real capital Rs 1,000 se ATM lot aata bhi nahi.
+#
+# Look-ahead correction (20 Dec 2026 evening): entry 09:45 se shuru
+# hoti thi lekin first-hour signal 10:15 close tak ke price padhta
+# hai. Entry ab 10:15 se hai aur code guard usse pehle signal
+# decide hi nahi karta.
 name: nifty_expiry_week_hf_paper
 capital: 10000
 
@@ -31,7 +36,7 @@ strategy:
       daily_budget_guard: true
       assumed_iv_pct: 14
       bid_ask_haircut_points: 1.0
-      entry_start: "09:45"
+      entry_start: "10:15"
       entry_end: "15:00"
       square_off: "15:10"
       skip_expiry_day: true
@@ -45,7 +50,7 @@ strategy:
 risk:
   max_daily_loss: 300
   max_trades_per_day: 100
-  trading_start: "09:45"
+  trading_start: "10:15"
   no_new_entries_after: "15:00"
   square_off_time: "15:10"
 
