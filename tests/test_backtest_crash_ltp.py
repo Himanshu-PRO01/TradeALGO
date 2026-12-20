@@ -28,7 +28,7 @@ def test_live_markets_ltp_matches_chart_tail_when_closed():
 
 def test_candlestick_x_domain_is_data_range():
     src = _read("algobot/charts.py")
-    assert "_x_domain" in src and "nice=False" in src
+    assert "_exact_time_scale" in src and "nice=False" in src and "padding=0" in src
 
 
 def test_sidebar_labels_wrap_not_truncate():

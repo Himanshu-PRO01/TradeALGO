@@ -27,6 +27,23 @@ def _style(chart):
             .configure_legend(labelColor=MUTED, titleColor=MUTED))
 
 
+def _exact_time_scale(start, end):
+    """X scale locked to the exact data range: no nice-rounding, no padding.
+
+    Har layer ko yahi scale dena zaroori hai. Ek bhi layer bina scale ke
+    reh jaye toh Vega-Lite shared scale ka domain phir nice boundaries
+    tak faila deta hai aur candles chart ke beech me simat jati hain
+    (20 Dec live check: 11:30-15:29 candles, axis 10:30-17:00).
+    """
+    return alt.Scale(domain=[pd.Timestamp(start).isoformat(),
+                             pd.Timestamp(end).isoformat()],
+                     nice=False, padding=0)
+
+
+def _time_axis():
+    return alt.Axis(format="%d %b %H:%M", labelAngle=-35,
+                    labelOverlap=True, title=None)
+
 
 def trim_post_close_bars(df):
     """Drop intraday bars at/after 15:30 IST (padded post-close tail).
@@ -82,15 +99,13 @@ def candlestick(df: pd.DataFrame, trades: Optional[pd.DataFrame] = None, hlines:
     colour = alt.Color("direction:N", scale=alt.Scale(domain=["up", "down"], range=[UP, DOWN]), legend=None)
     # Explicit x domain = data range (ISO strings for Altair temporal scale).
     # Bina iske axis nice boundaries tak badh jata hai, aadha chart khaali.
-    _x_domain = [d["datetime"].min().isoformat(), d["bar_end"].max().isoformat()]
-    _x_scale = alt.Scale(domain=_x_domain, nice=False)
-    x = alt.X("datetime:T", scale=_x_scale,
-              axis=alt.Axis(format="%d %b %H:%M", labelAngle=-35, labelOverlap=True, title=None))
+    _x_scale = _exact_time_scale(d["datetime"].min(), d["bar_end"].max())
+    x = alt.X("datetime:T", scale=_x_scale, axis=_time_axis())
     tip = [alt.Tooltip("datetime:T", title="Date/time", format="%d %b %Y %H:%M"), "open:Q", "high:Q", "low:Q", "close:Q"]
     wick = alt.Chart(d).mark_rule().encode(
         x=x, y=alt.Y("low:Q", scale=alt.Scale(zero=False), title=None), y2="high:Q", color=colour, tooltip=tip)
     body = alt.Chart(d).mark_bar(size=max(2.0, min(10.0, 560.0 / max(len(d), 1)))).encode(
-        x=alt.X("bar_start:T", scale=_x_scale, axis=alt.Axis(format="%d %b %H:%M", labelAngle=-35, labelOverlap=True, title=None)),
+        x=alt.X("bar_start:T", scale=_x_scale, axis=_time_axis()),
         x2="bar_end:T", y="open:Q", y2="close:Q", color=colour, tooltip=tip)
     layers = [wick, body]
 
@@ -112,7 +127,7 @@ def candlestick(df: pd.DataFrame, trades: Optional[pd.DataFrame] = None, hlines:
                 strokeWidth=1.8 if label != "Live price" else 1.4,
                 strokeDash=[6, 3] if label == "Live price" else [1, 0],
             ).encode(
-                x=alt.X("datetime:T", axis=alt.Axis(format="%d %b %H:%M", labelAngle=-35, labelOverlap=True, title=None)),
+                x=alt.X("datetime:T", scale=_x_scale, axis=_time_axis()),
                 y=alt.Y(f"{column}:Q", scale=alt.Scale(zero=False)),
                 tooltip=[
                     alt.Tooltip("datetime:T", title="Date/time", format="%d %b %Y %H:%M"),
@@ -137,7 +152,7 @@ def candlestick(df: pd.DataFrame, trades: Optional[pd.DataFrame] = None, hlines:
         if not signal_rows.empty:
             layers.append(
                 alt.Chart(signal_rows).mark_point(filled=True, size=130, opacity=0.95).encode(
-                    x=alt.X("datetime:T", axis=alt.Axis(format="%d %b %H:%M", labelAngle=-35, labelOverlap=True, title=None)),
+                    x=alt.X("datetime:T", scale=_x_scale, axis=_time_axis()),
                     y=alt.Y("price:Q", scale=alt.Scale(zero=False)),
                     shape=alt.Shape("shape:N", scale=None, legend=None),
                     color=alt.Color(
@@ -185,7 +200,7 @@ def candlestick(df: pd.DataFrame, trades: Optional[pd.DataFrame] = None, hlines:
         if rows:
             m = pd.DataFrame(rows)
             layers.append(alt.Chart(m).mark_point(filled=True, size=90, opacity=0.95).encode(
-                x=alt.X("datetime:T", axis=alt.Axis(format="%d %b %H:%M", labelAngle=-35, labelOverlap=True, title=None)), y=alt.Y("price:Q", scale=alt.Scale(zero=False)),
+                x=alt.X("datetime:T", scale=_x_scale, axis=_time_axis()), y=alt.Y("price:Q", scale=alt.Scale(zero=False)),
                 shape=alt.Shape("shape:N", scale=None, legend=None),
                 color=alt.Color("kind:N", scale=alt.Scale(domain=["entry", "win", "loss"], range=[BLUE, UP, DOWN]), legend=None),
                 tooltip=["note:N"]))
@@ -194,7 +209,7 @@ def candlestick(df: pd.DataFrame, trades: Optional[pd.DataFrame] = None, hlines:
     if not volume or "volume" not in d.columns or float(d["volume"].sum()) == 0.0:
         return _style(price_chart.interactive())
     vol = alt.Chart(d).mark_bar(opacity=0.5).encode(
-        x=alt.X("datetime:T", scale=_x_scale, axis=alt.Axis(format="%d %b %H:%M", labelAngle=-35, labelOverlap=True, title=None)),
+        x=alt.X("datetime:T", scale=_x_scale, axis=_time_axis()),
         y=alt.Y("volume:Q", title=None, axis=alt.Axis(labels=False, ticks=False)), color=colour).properties(height=60, width="container")
     # resolve_scale(x="shared") keeps the price and volume panels lined up while zoomed or
     # panned; .interactive() turns on scroll-to-zoom and click-drag-to-pan like a real charting app.
@@ -210,8 +225,9 @@ def order_flow_chart(df: pd.DataFrame, height: int = 190):
     d = d.rename(columns={d.columns[0]: "datetime"})
     d["direction"] = np.where(d["Order-flow delta"] >= 0, "buying", "selling")
 
+    _x_scale = _exact_time_scale(d["datetime"].min(), d["datetime"].max())
     bars = alt.Chart(d).mark_bar(opacity=0.85).encode(
-        x=alt.X("datetime:T", axis=alt.Axis(format="%d %b %H:%M", labelAngle=-35, labelOverlap=True, title=None)),
+        x=alt.X("datetime:T", scale=_x_scale, axis=_time_axis()),
         y=alt.Y("Order-flow delta:Q", title="delta"),
         color=alt.Color("direction:N", scale=alt.Scale(domain=["buying", "selling"], range=[UP, DOWN]), legend=None),
         tooltip=[
@@ -221,7 +237,7 @@ def order_flow_chart(df: pd.DataFrame, height: int = 190):
         ],
     )
     cumulative = alt.Chart(d).mark_line(color=BLUE, strokeWidth=1.5).encode(
-        x="datetime:T",
+        x=alt.X("datetime:T", scale=_x_scale, axis=_time_axis()),
         y=alt.Y("Cumulative delta:Q", title="cumulative"),
         tooltip=[
             alt.Tooltip("datetime:T", title="Date/time", format="%d %b %Y %H:%M"),
@@ -247,7 +263,9 @@ def rsi_chart(series: pd.Series, period: int = 14, height: int = 170):
     rsi = rsi.fillna(50)
     rsi_df = pd.DataFrame({"datetime": rsi.index, "rsi": rsi.to_numpy()})
     line = alt.Chart(rsi_df).mark_line(color=BLUE, strokeWidth=1.7).encode(
-        x=alt.X("datetime:T", axis=alt.Axis(format="%d %b %H:%M", labelAngle=-35, labelOverlap=True, title=None)),
+        x=alt.X("datetime:T",
+                scale=_exact_time_scale(rsi_df["datetime"].min(), rsi_df["datetime"].max()),
+                axis=_time_axis()),
         y=alt.Y("rsi:Q", scale=alt.Scale(domain=[0, 100]), title="RSI"),
         tooltip=[
             alt.Tooltip("datetime:T", title="Date/time", format="%d %b %Y %H:%M"),
@@ -267,7 +285,8 @@ def equity_drawdown(equity: pd.Series, height: int = 300):
     d = pd.DataFrame({"bar": np.arange(len(equity)), "equity": equity.to_numpy(dtype=float)})
     d["time"] = pd.DatetimeIndex(equity.index).strftime("%d %b %H:%M")
     d["drawdown"] = d["equity"] - d["equity"].cummax()
-    x = alt.X("bar:Q", axis=alt.Axis(labels=False, ticks=False, title=None), scale=alt.Scale(nice=False))
+    x = alt.X("bar:Q", axis=alt.Axis(labels=False, ticks=False, title=None),
+              scale=alt.Scale(domain=[0, max(len(d) - 1, 1)], nice=False, padding=0))
     start = float(d["equity"].iloc[0])
     line = alt.Chart(d).mark_line(color=BLUE, strokeWidth=1.6).encode(
         x=x, y=alt.Y("equity:Q", scale=alt.Scale(zero=False), title="equity"), tooltip=["time:N", "equity:Q"])
@@ -297,7 +316,8 @@ def premium_line(series: pd.Series, entry: Optional[float] = None, stop: Optiona
         return None
     d = pd.DataFrame({"bar": np.arange(len(series)), "premium": series.to_numpy(dtype=float)})
     d["time"] = pd.DatetimeIndex(series.index).strftime("%d %b %H:%M")
-    x = alt.X("bar:Q", axis=alt.Axis(labels=False, ticks=False, title=None), scale=alt.Scale(nice=False))
+    x = alt.X("bar:Q", axis=alt.Axis(labels=False, ticks=False, title=None),
+              scale=alt.Scale(domain=[0, max(len(d) - 1, 1)], nice=False, padding=0))
     layers = [alt.Chart(d).mark_line(color=WARN, strokeWidth=1.6).encode(
         x=x, y=alt.Y("premium:Q", scale=alt.Scale(zero=False), title="option price"), tooltip=["time:N", alt.Tooltip("premium:Q", format=".2f")])]
     for value, colour in ((entry, BLUE), (stop, DOWN)):
