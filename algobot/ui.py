@@ -3212,6 +3212,27 @@ html.ta-sidebar-closed #ta-sidebar-toggle{left:10px !important;top:10px !importa
  overflow-x:visible !important;max-width:100% !important;box-sizing:border-box !important}
 [data-testid="stDataFrame"]>div{max-width:100% !important;min-width:0 !important;
  box-sizing:border-box !important}
+
+/* Phone-width audit final (20 Dec code audit): portrait phone par
+   non-metric form columns squeeze ho rahe the (sirf metric rows aur
+   landscape wrap the), stTable wide hone par body overflow clip se
+   last columns unreachable the, code/chart bhi bahar ja sakte the. */
+@media (max-width:640px){
+ [data-testid="stMain"] [data-testid="stHorizontalBlock"]{
+  flex-wrap:wrap !important;row-gap:.6rem !important}
+ [data-testid="stMain"] [data-testid="stHorizontalBlock"]>[data-testid="stColumn"]{
+  flex:1 1 100% !important;min-width:100% !important}
+ [data-testid="stMain"] [data-testid="stHorizontalBlock"]:has([data-testid="stMetric"])>[data-testid="stColumn"]{
+  flex:1 1 44% !important;min-width:44% !important}
+ [data-testid="stTable"]{display:block !important;overflow-x:auto !important;
+  max-width:100% !important;-webkit-overflow-scrolling:touch}
+ [data-testid="stCodeBlock"],[data-testid="stMain"] pre{
+  overflow-x:auto !important;max-width:100% !important}
+ [data-testid="stPlotlyChart"],[data-testid="stVegaLiteChart"],
+ [data-testid="stArrowVegaLiteChart"],.vega-embed{
+  max-width:100% !important;overflow-x:auto !important}
+ [data-testid="stMain"] img{max-width:100% !important;height:auto !important}
+}
 </style>
 """
 
