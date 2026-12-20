@@ -87,3 +87,49 @@ def test_record_is_idempotent_per_date(tmp_path):
 def test_record_rejects_empty_bars(tmp_path):
     with pytest.raises(ValueError):
         record_expiry_week_day(pd.DataFrame(), record_csv=tmp_path / "x.csv")
+
+
+def test_hf_charges_arithmetic_is_brutal():
+    from algobot.expiry_week_paper import hf_charges_arithmetic
+    a = hf_charges_arithmetic(100)
+    # ~Rs 59/trade x 100 = ~Rs 5,900 charges, cap se ~20 guna.
+    assert a["total_charges"] > 5000
+    assert a["total_charges"] > 15 * a["daily_loss_cap"]
+
+
+def test_hf_config_pins():
+    from algobot.expiry_week_paper import load_hf_config
+    cfg = load_hf_config()
+    assert cfg.max_trades_per_day == 100
+    assert cfg.max_daily_loss_rupees == 300
+    assert cfg.daily_budget_guard is True
+    assert cfg.skip_expiry_day is True
+
+
+def test_hf_day_respects_cap_and_counts_charges():
+    from algobot.expiry_week_paper import load_hf_config, simulate_hf_day
+    cfg = load_hf_config()
+    # Monday before expiry, choppy bars: bohot trades ki koshish hogi,
+    # lekin net kabhi Rs 300 cap ke neeche nahi jana chahiye aur
+    # charges har trade par ginne chahiye.
+    idx = pd.date_range("2026-12-21 09:15", periods=375, freq="1min")
+    closes = [25800 + (30 if (i // 10) % 2 else -30) + i * 0.2
+              for i in range(len(idx))]
+    df = pd.DataFrame({
+        "open": closes, "high": [c + 8 for c in closes],
+        "low": [c - 8 for c in closes], "close": closes,
+        "volume": [0] * len(idx)}, index=idx)
+    s = simulate_hf_day(df, cfg)
+    assert s["trades"] <= 100
+    assert s["net_pnl"] >= -300 - 1  # cap sakht, chhota tolerance
+    if s["trades"]:
+        assert s["charges"] > 40 * s["trades"]  # charges sach me gine
+        assert s["net_pnl"] == pytest.approx(
+            s["gross_pnl"] - s["charges"], abs=0.02)
+
+
+def test_hf_expiry_tuesday_no_trades():
+    from algobot.expiry_week_paper import load_hf_config, simulate_hf_day
+    s = simulate_hf_day(_day_bars("2026-12-22"), load_hf_config())
+    assert s["trades"] == 0
+    assert s["stopped_reason"] == "not_expiry_week_day"

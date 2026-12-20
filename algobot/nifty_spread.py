@@ -86,6 +86,12 @@ class SpreadConfig:
     breakout_buffer_points: float = 5.0
     signal_mode: str = "strong_day"  # or "orb_breakout" / "strong_day"
     naked: bool = True               # True = buy ATM only (2 legs, less charges)
+    # HF paper mode: har trade se pehle bacha hua daily loss budget
+    # check hota hai aur stop usi hisaab se sikudta hai, isliye
+    # stop x trades wala seedha hisaab lagu nahi hota. Cap phir bhi
+    # sakht hai -- budget khatm to din band. Sirf paper simulator
+    # (expiry_week_paper.simulate_hf_day) isse istemal karta hai.
+    daily_budget_guard: bool = False
     strong_day_min_move_pct: float = 0.25  # first-hour move needed (strong_day)
     min_ema_separation: float = 0.0   # |EMA20-EMA50| points needed to enter
     costs: dict = field(default_factory=lambda: {
@@ -102,7 +108,8 @@ class SpreadConfig:
     def validate(self) -> "SpreadConfig":
         if self.capital <= 0 or self.lot_size < 1:
             raise ValueError("capital and lot_size must be positive")
-        if self.per_trade_stop_rupees * self.max_trades_per_day > self.max_daily_loss_rupees:
+        if (not self.daily_budget_guard
+                and self.per_trade_stop_rupees * self.max_trades_per_day > self.max_daily_loss_rupees):
             raise ValueError(
                 "per-trade stop x max trades must fit inside the daily loss limit"
             )

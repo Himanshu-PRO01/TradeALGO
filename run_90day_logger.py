@@ -132,6 +132,20 @@ def run_nifty_daily_paper() -> None:
                   f"(paper only, no proven edge)")
         except Exception as exc:
             print(f"[EXPIRY-WEEK PAPER] skipped: {exc}")
+        # HF paper mode: up to 100 trades/day, Rs 300 cap sakht,
+        # charges alag gin kar record. 1-minute bars chahiye warna
+        # 5m par din me 75 bar hi hote hain, 100 trades namumkin.
+        try:
+            from algobot.expiry_week_paper import record_hf_day
+
+            hf_df = fetch_ohlc("^NSEI", "1m", "5d")
+            hf = record_hf_day(hf_df)
+            print(f"[HF PAPER] {hf['date']}: trades={hf['trades']}/{hf['max_trades']} "
+                  f"gross=Rs {hf['gross_pnl']:.0f} charges=Rs {hf['charges']:.0f} "
+                  f"net=Rs {hf['net_pnl']:.0f} cap_hit={hf['cap_hit']} "
+                  f"({hf['stopped_reason']}, paper only)")
+        except Exception as exc:
+            print(f"[HF PAPER] skipped: {exc}")
     except Exception as exc:  # audit cycle kabhi is wajah se fail na ho
         print(f"[NIFTY PAPER] skipped: {exc}")
     # Training data store: real bars + option-chain snapshot roz record

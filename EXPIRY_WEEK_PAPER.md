@@ -53,3 +53,31 @@ lottery options fit, and those are not this strategy. Live options
 need capital >= Rs 10,000, 30+ paper trades with positive
 expectancy after charges, real option premiums (Upstox/Kotak), and
 Himanshu's explicit yes. Until then: paper + data recording.
+
+## High-frequency paper mode (100 trades/day)
+
+Owner update 20 Dec 2026: 1 trade/day ki jagah up to **100 paper
+trades/day**, daily loss cap phir bhi **Rs 300 hard stop**, real
+paisa bilkul nahi. Config `configs/nifty_expiry_week_hf_paper.yaml`,
+record `audit_logs/expiry_week_hf_paper_record.csv` (trades, gross,
+**charges alag**, net, cap_hit, stopped_reason roz).
+
+### Charges ka sach
+
+| | |
+|---|---|
+| Charges per naked trade | ~Rs 59 (candidate #142: Rs 235 / 4) |
+| 100 trades ke charges | **~Rs 5,900 / din** |
+| Daily loss cap | Rs 300 |
+| Sirf charges nikalne ko gross chahiye | Rs 5,900, matlab har trade avg +Rs 59 gross |
+
+Matlab 100 trades aur Rs 300 cap ek saath tabhi chal sakte hain jab
+lagbhag har trade jeete. Asal me din pehle rukega: har trade se
+pehle bacha hua loss budget check hota hai, stop sikudta hai, budget
+khatm to din band (`loss_budget_exhausted` / `daily_loss_cap`), ya
++Rs 250 profit lock. HF stop Rs 65 gross / target Rs 130 gross hai,
+charges ke baad jeet ~+Rs 71, haar ~-Rs 124 -- breakeven ke liye
+~64% win rate chahiye, har din, bina ruke. Ye mode paper par yehi
+naapne ke liye hai ki charges kitna kha jate hain; ummeed yehi hai
+ki record charges se doobta dikhega. 1-minute bars istemal hote
+hain kyunki 5-minute par din me 75 bar hi hote hain.
