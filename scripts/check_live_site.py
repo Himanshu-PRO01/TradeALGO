@@ -76,7 +76,7 @@ def browser_check(base,password,quick,headed,wake_timeout):
     return results
 def main():
     ap=argparse.ArgumentParser(description="Check a deployed Streamlit site end to end.")
-    ap.add_argument("url",nargs="?",default=os.environ.get("SITE_URL")); ap.add_argument("--password",default=os.environ.get("SITE_PASSWORD")); ap.add_argument("--quick",action="store_true"); ap.add_argument("--headed",action="store_true"); ap.add_argument("--wake-timeout",type=int,default=150)
+    ap.add_argument("url",nargs="?",default=os.environ.get("SITE_URL") or "https://tradingalgov2.streamlit.app"); ap.add_argument("--password",default=os.environ.get("SITE_PASSWORD")); ap.add_argument("--quick",action="store_true"); ap.add_argument("--headed",action="store_true"); ap.add_argument("--wake-timeout",type=int,default=150)
     args=ap.parse_args()
     if not args.url: ap.error("give the site address (or set SITE_URL)")
     base=args.url.rstrip("/"); print(f"\nChecking {base}\n"+"-"*60); results=http_check(base)
