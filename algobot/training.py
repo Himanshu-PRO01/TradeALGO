@@ -167,7 +167,8 @@ def evaluate_walk_forward(df: pd.DataFrame, cfg: SpreadConfig,
 # Stop is capped so stop + charges fits the Rs 300 daily cap
 # (naked ~Rs 62 charges, spread ~Rs 125).
 SEARCH_SPACE = {
-    "signal_mode": ["strong_day", "orb_breakout", "trend_pullback"],
+    "signal_mode": ["strong_day", "orb_breakout", "trend_pullback",
+                    "vwap_reversion", "or_fade", "expiry_week", "iv_proxy"],
     "naked": [True, False],
     "strong_day_min_move_pct": [0.05, 0.08, 0.10, 0.15, 0.20, 0.25, 0.35, 0.45],
     "entry_window": [("09:30", "10:30"), ("09:45", "11:30"),
