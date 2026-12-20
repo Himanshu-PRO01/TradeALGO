@@ -15,6 +15,7 @@ from algobot.easy_strategy import (
     EASY_RISK,
     EASY_TEMPLATES,
     build_easy_config,
+    card_label,
     data_proof_lines,
     format_trades_table,
     simple_result_lines,
@@ -155,3 +156,35 @@ def test_trade_table_simple_headings_two_decimals():
     assert table.iloc[0]["Final profit/loss (₹)"] == 36.58
     assert table.iloc[0]["Why it closed"] == "kill switch"
     assert table.iloc[0]["Bought at"] == "2026-11-20 09:50"
+
+
+def test_card_title_on_its_own_line():
+    # A single newline in a Streamlit button label renders as a space,
+    # which stuck the card title and its line together. The label must
+    # carry a blank line so the title is its own paragraph.
+    for choice in list(EASY_TEMPLATES.values()) + list(EASY_RISK.values()):
+        label = card_label(choice["title"], choice["line"])
+        title_part, _, line_part = label.partition("\n\n")
+        assert title_part == f"**{choice['title']}**"
+        assert line_part == choice["line"]
+    # The page must use the helper for both card rows, not a bare newline.
+    with open(PAGE, encoding="utf-8") as fh:
+        source = fh.read()
+    assert "card_label(choice['title'], choice['line'])" in source
+    assert "card_label(risk['title'], risk['line'])" in source
+    assert "{choice['title']}\\n{choice['line']}" not in source
+    assert "{risk['title']}\\n{risk['line']}" not in source
+
+
+def test_card_buttons_show_title_above_line_in_app():
+    at = AppTest.from_file(PAGE, default_timeout=60)
+    at.run()
+    assert not at.exception
+    for key, choice in EASY_TEMPLATES.items():
+        label = at.button(key=f"easy_tpl_{key}").label
+        assert label == card_label(choice["title"], choice["line"]), label
+    at.button(key="easy_tpl_trend").click().run()
+    assert not at.exception
+    for key, risk in EASY_RISK.items():
+        label = at.button(key=f"easy_risk_{key}").label
+        assert label == card_label(risk["title"], risk["line"]), label

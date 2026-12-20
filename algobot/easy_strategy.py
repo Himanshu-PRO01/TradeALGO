@@ -50,6 +50,16 @@ EASY_RISK: dict[str, dict] = {
 EASY_CAPITALS = [5000, 10000, 50000, 100000]
 
 
+def card_label(title: str, line: str) -> str:
+    """Button label with the title on its own line above the explanation.
+
+    A single "\n" in a Streamlit button label renders as a space, so the
+    title and line looked stuck together on one line. A blank line makes
+    two markdown paragraphs: bold title first, explanation below it.
+    """
+    return f"**{title}**\n\n{line}"
+
+
 def build_easy_config(template_key: str, risk_key: str, capital: int) -> dict:
     """Wizard choices -> normal backtest config (for validate_config)."""
     if template_key not in EASY_TEMPLATES:
