@@ -76,11 +76,19 @@ def live_panel():
     latest = hub.latest(instrument_key)
     bars = hub.snapshot(instrument_key, max_bars=window, allow_live_fallback=True)
 
-    if status["connected"]:
+    if status["connected"] and _market_is_open():
         mode_note = " (REST polling every ~3s: WebSocket was refused)" if status.get("mode") == "rest-polling" else ""
         status_box.success(
             f"🟢 Live feed connected{mode_note} · {len(bars)} one-minute candles · "
             f"{status['ticks']:,} ticks cached in this server process"
+        )
+    elif status["connected"]:
+        _asof = ""
+        if not bars.empty:
+            _asof = f" · last candle {bars.index[-1].strftime('%d %b %Y %H:%M')} IST"
+        status_box.warning(
+            f"🟡 Market closed · last session data{_asof} · {len(bars)} one-minute candles. "
+            "Ye live price nahi hai — market khulne par live hoga."
         )
     elif status["last_error"]:
         status_box.error("🔴 Live feed error: " + (status.get("error_hint") or "") +
