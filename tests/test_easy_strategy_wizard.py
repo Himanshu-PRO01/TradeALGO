@@ -16,6 +16,7 @@ from algobot.easy_strategy import (
     EASY_TEMPLATES,
     build_easy_config,
     data_proof_lines,
+    format_trades_table,
     simple_result_lines,
 )
 from algobot.live_data import LiveDataError
@@ -126,3 +127,31 @@ def test_advanced_options_still_exist_hidden_in_expander():
     # Wizard copy is English now.
     for gone in ("TEST KARO", "simple bhasha", "nakli paisa"):
         assert gone not in source, gone
+
+
+def test_result_lines_bold_renders_and_won_count_exact():
+    lines = simple_result_lines({
+        "trades": 24, "net_pnl": -730.0, "gross_pnl": -74.0,
+        "total_costs": 656.0, "win_rate_pct": 25.0, "won_trades": 7,
+        "max_drawdown": -1078.0})
+    text = " ".join(lines)
+    assert "**" not in text and "<b>" in text
+    assert "7 won" in text and "17 lost" in text and "About" not in text
+    proof = " ".join(data_proof_lines(1575, "2026-11-19 09:15",
+                                      "2026-12-18 15:25", 25809.05))
+    assert "**" not in proof
+
+
+def test_trade_table_simple_headings_two_decimals():
+    trades = pd.DataFrame([{
+        "entry_time": "2026-11-20 09:50:00", "exit_time": "2026-11-20 11:00:00",
+        "entry_price": 25800.123456, "exit_price": 25850.987654,
+        "gross_pnl": 50.864198, "costs": 14.285714, "net_pnl": 36.578484,
+        "exit_reason": "kill_switch"}])
+    table = format_trades_table(trades)
+    assert list(table.columns) == ["Bought at", "Sold at", "Buy price",
+        "Sell price", "Before charges (₹)", "Charges (₹)",
+        "Final profit/loss (₹)", "Why it closed"]
+    assert table.iloc[0]["Final profit/loss (₹)"] == 36.58
+    assert table.iloc[0]["Why it closed"] == "kill switch"
+    assert table.iloc[0]["Bought at"] == "2026-11-20 09:50"

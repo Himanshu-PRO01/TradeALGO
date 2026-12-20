@@ -100,10 +100,10 @@ def data_proof_lines(bars: int, start: str, end: str, last_close: float) -> list
     nobody has to take the result on trust.
     """
     return [
-        f"📡 **Data:** real Nifty 50 prices from Yahoo Finance (delayed, not live)",
-        f"🕯️ **Candles tested:** {bars:,} candles of 5 minutes each",
-        f"📅 **Period:** {start} to {end}",
-        f"💹 **Last Nifty price in this data:** {last_close:,.2f}",
+        f"📡 <b>Data:</b> real Nifty 50 prices from Yahoo Finance (delayed, not live)",
+        f"🕯️ <b>Candles tested:</b> {bars:,} candles of 5 minutes each",
+        f"📅 <b>Period:</b> {start} to {end}",
+        f"💹 <b>Last Nifty price in this data:</b> {last_close:,.2f}",
     ]
 
 
@@ -118,26 +118,29 @@ def simple_result_lines(metrics: dict) -> list[str]:
 
     if trades == 0:
         return [
-            "😴 **No trades happened.** The buy signal never appeared in this data.",
+            "😴 <b>No trades happened.</b> The buy signal never appeared in this data.",
             "Try another idea, or test on a longer period.",
         ]
 
     lines = []
     if net > 0:
-        lines.append(f"✅ **Profit: {_rs(net)}** (after all charges)")
+        lines.append(f"✅ <b>Profit: {_rs(net)}</b> (after all charges)")
     elif net < 0:
-        lines.append(f"❌ **Loss: {_rs(net)}** (after all charges)")
+        lines.append(f"❌ <b>Loss: {_rs(net)}</b> (after all charges)")
     else:
-        lines.append("😐 **No profit, no loss.** The money stayed the same.")
-    lines.append(f"🔁 **{trades} trades** happened in total.")
-    if win_rate is not None:
+        lines.append("😐 <b>No profit, no loss.</b> The money stayed the same.")
+    lines.append(f"🔁 <b>{trades} trades</b> happened in total.")
+    won = metrics.get("won_trades")
+    if won is None and win_rate is not None:
         won = round(trades * float(win_rate) / 100.0)
-        lines.append(f"🏆 About **{won} won** and {trades - won} lost.")
-    lines.append(f"📊 Before charges the result was **{_rs(gross)}**.")
-    lines.append(f"🧾 Charges took **{_rs(costs)}** "
+    if won is not None:
+        won = int(won)
+        lines.append(f"🏆 <b>{won} won</b> and {trades - won} lost.")
+    lines.append(f"📊 Before charges the result was <b>{_rs(gross)}</b>.")
+    lines.append(f"🧾 Charges took <b>{_rs(costs)}</b> "
                  "(brokerage, STT, exchange fees, GST and slippage).")
     if worst_fall < 0:
-        lines.append(f"📉 The worst fall in between was **{_rs(worst_fall)}**.")
+        lines.append(f"📉 The worst fall in between was <b>{_rs(worst_fall)}</b>.")
     if net > 0 and trades < 30:
         lines.append("⚠️ Too few trades, so this proof is weak. "
                      "Test on more data before feeling happy.")
@@ -148,3 +151,26 @@ def simple_result_lines(metrics: dict) -> list[str]:
         lines.append("🛑 This idea did not make money on this data. "
                      "Putting real money on it would be wrong.")
     return lines
+
+
+TRADE_HEADINGS = {
+    "entry_time": "Bought at", "exit_time": "Sold at",
+    "entry_price": "Buy price", "exit_price": "Sell price",
+    "gross_pnl": "Before charges (₹)", "costs": "Charges (₹)",
+    "net_pnl": "Final profit/loss (₹)", "exit_reason": "Why it closed",
+}
+
+
+def format_trades_table(trades):
+    """Trade list for normal people: simple headings, 2-decimal money."""
+    table = trades.copy()
+    for col in ("entry_price", "exit_price", "gross_pnl", "costs", "net_pnl"):
+        if col in table.columns:
+            table[col] = table[col].astype(float).round(2)
+    for col in ("entry_time", "exit_time"):
+        if col in table.columns:
+            table[col] = table[col].astype(str).str.slice(0, 16)
+    if "exit_reason" in table.columns:
+        table["exit_reason"] = (table["exit_reason"].astype(str)
+                                .str.replace("_", " ", regex=False))
+    return table.rename(columns=TRADE_HEADINGS)
