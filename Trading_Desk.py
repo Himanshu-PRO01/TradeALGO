@@ -2056,5 +2056,32 @@ html.ta-sidebar-closed #ta-sidebar-toggle{left:10px !important;top:10px !importa
  [data-testid="stMain"] [data-testid="stSelectbox"] div[data-baseweb="select"]>div{min-height:48px !important}
  [data-testid="stDataFrame"]{font-size:13px !important}
 }
+
+/* Select/table clip final (20 Dec live recheck after PR #45: raw CSS
+   gaya, labels pass, lekin Feedback select abhi bhi "Trading Desk
+   (hon..." kata aur Agent table last column values kate).
+   Jad: select teen narrow columns me tha aur baseweb value node par
+   nowrap/ellipsis jeet raha tha; dataframe container par
+   overflow-x:auto glide canvas ko kaat raha tha. Layout page par
+   chauda kiya, yahan har select DOM variant par wrap force hai aur
+   dataframe apna internal scroll khud sambhalega. */
+[data-testid="stMain"] [data-testid="stSelectbox"]{min-width:0 !important}
+[data-testid="stMain"] [data-testid="stSelectbox"] div[data-baseweb="select"],
+[data-testid="stMain"] [data-testid="stSelectbox"] [role="combobox"]{
+ width:100% !important;min-width:0 !important;height:auto !important}
+[data-testid="stMain"] [data-testid="stSelectbox"] div[data-baseweb="select"]>div{
+ height:auto !important;min-height:44px !important;flex-wrap:wrap !important;
+ align-items:center !important;overflow:visible !important}
+[data-testid="stMain"] [data-testid="stSelectbox"] div[data-baseweb="select"] div,
+[data-testid="stMain"] [data-testid="stSelectbox"] div[data-baseweb="select"] span,
+[data-testid="stMain"] [data-testid="stSelectbox"] [role="combobox"] div,
+[data-testid="stMain"] [data-testid="stSelectbox"] [role="combobox"] span{
+ white-space:normal !important;overflow:visible !important;
+ text-overflow:clip !important;overflow-wrap:break-word !important;
+ height:auto !important;max-height:none !important;line-height:1.35 !important}
+[data-testid="stDataFrame"]{
+ overflow-x:visible !important;max-width:100% !important;box-sizing:border-box !important}
+[data-testid="stDataFrame"]>div{max-width:100% !important;min-width:0 !important;
+ box-sizing:border-box !important}
 </style>
 """, unsafe_allow_html=True)
