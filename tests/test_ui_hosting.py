@@ -981,3 +981,11 @@ def test_select_and_table_clip_final():
     assert "column_config={" in agent
     assert '"target multiplier": st.column_config.NumberColumn(' in agent
     assert 'format="%.2f"' in agent
+
+
+def test_live_markets_closed_label_and_flat_tail():
+    src = open("pages/22_Live_Markets.py").read()
+    assert 'status["connected"] and _market_is_open()' in src
+    assert "Market closed · last session data" in src
+    charts = open("algobot/charts.py").read()
+    assert "while len(d) > 1:" in charts

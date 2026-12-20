@@ -131,7 +131,7 @@ with paper_scope() as log:
         st.rerun()
 
     if added:
-        st.success(f"{added} newly finished paper trade(s) saved.")
+        st.success(f"{added} newly finished paper trade(s) is session ke paper log me record hue (duplicate dobara nahi judte).")
 
     st.subheader("Right now")
     if ks_status["halted"]:
