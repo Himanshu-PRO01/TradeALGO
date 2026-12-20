@@ -80,12 +80,18 @@ def candlestick(df: pd.DataFrame, trades: Optional[pd.DataFrame] = None, hlines:
     d["bar_end"] = d["datetime"] + pd.Timedelta(minutes=inferred_minutes)
     d["direction"] = np.where(d["close"] >= d["open"], "up", "down")
     colour = alt.Color("direction:N", scale=alt.Scale(domain=["up", "down"], range=[UP, DOWN]), legend=None)
-    x = alt.X("datetime:T", axis=alt.Axis(format="%d %b %H:%M", labelAngle=-35, labelOverlap=True, title=None))
+    # Explicit x domain = data range. Bina iske Altair time axis ko nice
+    # boundaries tak badha deta hai aur chart ka aadha hissa khaali dikhta hai
+    # (weekend par Fri data, axis Mon tak).
+    _x_domain = [d["datetime"].min(), d["bar_end"].max()]
+    _x_scale = alt.Scale(domain=_x_domain, nice=False)
+    x = alt.X("datetime:T", scale=_x_scale,
+              axis=alt.Axis(format="%d %b %H:%M", labelAngle=-35, labelOverlap=True, title=None))
     tip = [alt.Tooltip("datetime:T", title="Date/time", format="%d %b %Y %H:%M"), "open:Q", "high:Q", "low:Q", "close:Q"]
     wick = alt.Chart(d).mark_rule().encode(
         x=x, y=alt.Y("low:Q", scale=alt.Scale(zero=False), title=None), y2="high:Q", color=colour, tooltip=tip)
     body = alt.Chart(d).mark_bar(size=max(2.0, min(10.0, 560.0 / max(len(d), 1)))).encode(
-        x=alt.X("bar_start:T", axis=alt.Axis(format="%d %b %H:%M", labelAngle=-35, labelOverlap=True, title=None)),
+        x=alt.X("bar_start:T", scale=_x_scale, axis=alt.Axis(format="%d %b %H:%M", labelAngle=-35, labelOverlap=True, title=None)),
         x2="bar_end:T", y="open:Q", y2="close:Q", color=colour, tooltip=tip)
     layers = [wick, body]
 
@@ -189,7 +195,7 @@ def candlestick(df: pd.DataFrame, trades: Optional[pd.DataFrame] = None, hlines:
     if not volume or "volume" not in d.columns or float(d["volume"].sum()) == 0.0:
         return _style(price_chart.interactive())
     vol = alt.Chart(d).mark_bar(opacity=0.5).encode(
-        x=alt.X("datetime:T", axis=alt.Axis(format="%d %b %H:%M", labelAngle=-35, labelOverlap=True, title=None)),
+        x=alt.X("datetime:T", scale=_x_scale, axis=alt.Axis(format="%d %b %H:%M", labelAngle=-35, labelOverlap=True, title=None)),
         y=alt.Y("volume:Q", title=None, axis=alt.Axis(labels=False, ticks=False)), color=colour).properties(height=60, width="container")
     # resolve_scale(x="shared") keeps the price and volume panels lined up while zoomed or
     # panned; .interactive() turns on scroll-to-zoom and click-drag-to-pan like a real charting app.

@@ -3212,6 +3212,18 @@ html.ta-sidebar-closed #ta-sidebar-toggle{left:10px !important;top:10px !importa
  overflow-x:visible !important;max-width:100% !important;box-sizing:border-box !important}
 [data-testid="stDataFrame"]>div{max-width:100% !important;min-width:0 !important;
  box-sizing:border-box !important}
+
+/* Sidebar labels final (20 Dec testing: desktop par labels truncate).
+   Link height auto, label poora wrap, ellipsis kabhi nahi. */
+[data-testid="stSidebar"] [data-testid="stPageLink"] a{
+ height:auto !important;min-height:46px !important;overflow:visible !important;
+ align-items:flex-start !important}
+[data-testid="stSidebar"] [data-testid="stPageLink"] a p,
+[data-testid="stSidebar"] [data-testid="stPageLink"] a span{
+ white-space:normal !important;overflow:visible !important;
+ text-overflow:clip !important;overflow-wrap:break-word !important;
+ word-break:normal !important;max-width:100% !important;height:auto !important;
+ max-height:none !important;line-height:1.35 !important}
 </style>
 """
 

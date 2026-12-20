@@ -99,9 +99,20 @@ def live_panel():
         st.caption(f"Past candles could not be loaded: {status.get('history_error_detail') or status['history_error']}")
 
     if latest:
+        # Market band ho toh LTP chart tail se lo: hub ka last tick spurious
+        # post-close tick ho sakta hai (Sunday 15:39 drop) jo trimmed chart
+        # se match nahi karta, aur tick time aage badhta dikhta hai.
+        if not _market_is_open() and not bars.empty:
+            _ltp = float(bars["close"].iloc[-1])
+            _tick_label = "Last candle (IST)"
+            _tick_time = bars.index[-1].strftime("%d %b %H:%M")
+        else:
+            _ltp = float(latest["price"])
+            _tick_label = "Last tick (IST)"
+            _tick_time = latest["datetime"].strftime("%d %b %H:%M:%S")
         ui.ticker([
-            ("Selected LTP", f"₹{latest['price']:,.2f}", None),
-            ("Last tick (IST)", latest["datetime"].strftime("%d %b %H:%M:%S"), None),
+            ("Selected LTP", f"₹{_ltp:,.2f}", None),
+            (_tick_label, _tick_time, None),
             ("Ticks cached", f"{status['ticks']:,}", None),
             ("Mode", _market_mode_label(), "up" if _market_is_open() else "warn"),
         ])
