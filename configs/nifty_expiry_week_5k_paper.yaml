@@ -49,6 +49,16 @@ strategy:
       signal_mode: "expiry_week"
       naked: true
       strong_day_min_move_pct: 0.05
+      # costs yahin, nifty_spread ke andar: loader sirf yehi section
+      # padhta hai, top-level costs section ignore ho jata hai.
+      costs:
+        brokerage_flat: 20
+        stt_sell_pct: 0.15
+        exchange_txn_pct: 0.03553
+        sebi_fee_pct: 0.0001
+        stamp_buy_pct: 0.003
+        gst_pct: 18
+        slippage_bps: 0
   quantity: 65
   allow_short: false
 
@@ -58,12 +68,3 @@ risk:
   trading_start: "09:45"
   no_new_entries_after: "11:30"
   square_off_time: "15:10"
-
-costs:
-  brokerage_flat: 20
-  stt_sell_pct: 0.15
-  exchange_txn_pct: 0.03553
-  sebi_fee_pct: 0.0001
-  stamp_buy_pct: 0.003
-  gst_pct: 18
-  slippage_bps: 0
