@@ -63,11 +63,16 @@ def trim_post_close_bars(df):
 def candlestick(df: pd.DataFrame, trades: Optional[pd.DataFrame] = None, hlines: Optional[dict] = None,
                 height: int = 340, max_bars: int = 400, volume: bool = True,
                 interval_minutes: Optional[int] = None, overlays: Optional[dict] = None,
-                signals: Optional[pd.DataFrame] = None, risk_lines: Optional[dict] = None):
+                signals: Optional[pd.DataFrame] = None, risk_lines: Optional[dict] = None,
+                zoomable: bool = True):
     """Candles (green up, red down) with optional volume, horizontal levels and trade markers.
 
     trades: the engine's trade table (entry_time, exit_time, side, entry_price, exit_price, net_pnl).
     hlines: {"label": price}, for example previous day high and low.
+    zoomable=False: .interactive() (bind-scales) nahi lagta. Bind-scales
+    domainRaw se exact x domain ko override kar sakta hai (scroll-zoom /
+    purani selection state), isliye live-updating chart (Live Markets,
+    har 2s fragment rerun) par domain lock rakhne ke liye ye band rakho.
     """
     if df is None or len(df) == 0:
         return None
@@ -207,14 +212,14 @@ def candlestick(df: pd.DataFrame, trades: Optional[pd.DataFrame] = None, hlines:
 
     price_chart = alt.layer(*layers).properties(height=height, width="container")
     if not volume or "volume" not in d.columns or float(d["volume"].sum()) == 0.0:
-        return _style(price_chart.interactive())
+        return _style(price_chart.interactive() if zoomable else price_chart)
     vol = alt.Chart(d).mark_bar(opacity=0.5).encode(
         x=alt.X("datetime:T", scale=_x_scale, axis=_time_axis()),
         y=alt.Y("volume:Q", title=None, axis=alt.Axis(labels=False, ticks=False)), color=colour).properties(height=60, width="container")
     # resolve_scale(x="shared") keeps the price and volume panels lined up while zoomed or
     # panned; .interactive() turns on scroll-to-zoom and click-drag-to-pan like a real charting app.
     combo = alt.vconcat(price_chart, vol, spacing=2).resolve_scale(x="shared", y="independent")
-    return _style(combo.interactive())
+    return _style(combo.interactive() if zoomable else combo)
 
 
 def order_flow_chart(df: pd.DataFrame, height: int = 190):

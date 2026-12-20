@@ -49,7 +49,7 @@ if not token:
     if _df is not None and not _df.empty:
         st.caption("Data source: " + delayed_label(_df.index[-1]))
         st.metric(f"{market_label} last price", f"₹{float(_df['close'].iloc[-1]):,.2f}")
-        ui.show_chart(candlestick(_df, height=320, max_bars=window, volume=False, interval_minutes=1))
+        ui.show_chart(candlestick(_df, height=320, max_bars=window, volume=False, interval_minutes=1, zoomable=False))
     else:
         st.info("Delayed real data bhi abhi nahi mila. Thodi der baad refresh karo.")
     st.stop()
@@ -125,12 +125,12 @@ def live_panel():
         if _df is not None and not _df.empty:
             st.caption("Data source: " + delayed_label(_df.index[-1]) +
                        " · Live feed se candles nahi aaye (market closed ya token expired ho sakta hai).")
-            ui.show_chart(candlestick(_df, height=320, max_bars=window, volume=False, interval_minutes=1))
+            ui.show_chart(candlestick(_df, height=320, max_bars=window, volume=False, interval_minutes=1, zoomable=False))
         else:
             st.info("Live ticks ka wait ho raha hai aur delayed data bhi nahi mila.")
         return
 
-    ui.show_chart(candlestick(bars, height=430, max_bars=window, volume=True))
+    ui.show_chart(candlestick(bars, height=430, max_bars=window, volume=True, zoomable=False))
     st.caption(
         "Prices and candles above are observed market data. They are not AI-generated. "
         "Paper trades below are virtual and do not place broker orders."
