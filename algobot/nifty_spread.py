@@ -344,6 +344,36 @@ def backtest_nifty_spread(df: pd.DataFrame, cfg: SpreadConfig | None = None) -> 
                     elif (close < orl - cfg.breakout_buffer_points
                             and row["ema20"] < row["ema50"] and close < row["vwap"]):
                         pending = ("SHORT", "PE")
+                elif cfg.signal_mode == "vwap_reversion":
+                    # Stretched away from VWAP proxy, first turn back.
+                    stretch = cfg.strong_day_min_move_pct / 100.0
+                    if close < row["vwap"] * (1 - stretch) and close > float(prev["close"]):
+                        pending = ("LONG", "CE")
+                    elif close > row["vwap"] * (1 + stretch) and close < float(prev["close"]):
+                        pending = ("SHORT", "PE")
+                elif cfg.signal_mode == "or_fade":
+                    # Failed opening-range breakout: back inside = fade.
+                    if float(prev["close"]) > orh and close < orh:
+                        pending = ("SHORT", "PE")
+                    elif float(prev["close"]) < orl and close > orl:
+                        pending = ("LONG", "CE")
+                elif cfg.signal_mode == "expiry_week":
+                    # Only 1-2 days before Tuesday expiry (never expiry day).
+                    dte = (next_tuesday(date) - date).days
+                    first_hour = bars.iloc[:12]
+                    fh_move = float(first_hour["close"].iloc[-1]) / float(first_hour["open"].iloc[0]) - 1.0
+                    need = cfg.strong_day_min_move_pct / 100.0
+                    if dte in (1, 2) and fh_move >= need and close > row["vwap"]:
+                        pending = ("LONG", "CE")
+                    elif dte in (1, 2) and fh_move <= -need and close < row["vwap"]:
+                        pending = ("SHORT", "PE")
+                elif cfg.signal_mode == "iv_proxy":
+                    # Realized-vol proxy: day range so far vs stretch need.
+                    day_range_pct = (float(bars["high"].iloc[:i+1].max()) - float(bars["low"].iloc[:i+1].min())) / close * 100.0
+                    if day_range_pct >= cfg.strong_day_min_move_pct and row["ema20"] > row["ema50"] and close > row["vwap"]:
+                        pending = ("LONG", "CE")
+                    elif day_range_pct >= cfg.strong_day_min_move_pct and row["ema20"] < row["ema50"] and close < row["vwap"]:
+                        pending = ("SHORT", "PE")
                 else:  # trend_pullback: buy the dip inside an uptrend, not the chase
                     if (row["ema20"] > row["ema50"] and close > row["vwap"]
                             and prev["close"] <= prev["ema20"] and close > row["ema20"]):
