@@ -83,7 +83,7 @@ def candlestick(df: pd.DataFrame, trades: Optional[pd.DataFrame] = None, hlines:
     # Explicit x domain = data range. Bina iske Altair time axis ko nice
     # boundaries tak badha deta hai aur chart ka aadha hissa khaali dikhta hai
     # (weekend par Fri data, axis Mon tak).
-    _x_domain = [d["datetime"].min(), d["bar_end"].max()]
+    _x_domain = [d["datetime"].min().isoformat(), d["bar_end"].max().isoformat()]
     _x_scale = alt.Scale(domain=_x_domain, nice=False)
     x = alt.X("datetime:T", scale=_x_scale,
               axis=alt.Axis(format="%d %b %H:%M", labelAngle=-35, labelOverlap=True, title=None))
