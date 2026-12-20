@@ -26,6 +26,14 @@ trading on real prices says otherwise. Expiry-day (Tuesday 0DTE)
 variants were tested separately and every one won 0% -- theta eats the
 buyer -- so expiry day stays a no-trade day.
 
+Look-ahead guard (2026-12-20): the first-hour move uses the 09:15-10:15
+bars, so strong_day / expiry_week signals may only be decided once that
+hour is complete (bar index >= 11, decided at its 10:15 close), whatever
+entry_start a config asks for. The expiry configs previously started
+entries at 09:45, which decided trades on prices up to 10:15 that did
+not exist yet; they now start at 10:15. Opening-range modes get the
+same treatment: no signal before the opening range itself is complete.
+
 Small-profit discipline (the account owner's stated preference):
   * per-trade gross target is small (default Rs 450, ~Rs 385 after
     charges), stop is smaller (Rs 230 gross, ~Rs 296 with charges);
@@ -58,6 +66,26 @@ from .indicators import ema
 from .options import bs_price
 
 TUESDAY = 1  # NIFTY weekly expiry weekday (Mon=0)
+
+# 5-minute bars 09:15..10:10; the last one's close is the 10:15 price.
+# A first-hour signal decided before bar index 11 closes would use
+# prices from the future, so the guard below forbids it outright.
+FIRST_HOUR_BARS = 12
+FIRST_HOUR_MODES = ("strong_day", "expiry_week")
+ORB_MODES = ("orb_breakout", "or_fade")
+
+
+def _first_hour_move(bars: pd.DataFrame, i: int) -> float | None:
+    """First-hour (09:15-10:15) move, or None while it is incomplete.
+
+    ``i`` is the index of the bar whose close decides the signal.
+    Until bar 11 (stamped 10:10) has closed, the 10:15 price does
+    not exist yet, so there is honestly no first-hour move to read.
+    """
+    if i < FIRST_HOUR_BARS - 1 or len(bars) < FIRST_HOUR_BARS:
+        return None
+    first_hour = bars.iloc[:FIRST_HOUR_BARS]
+    return float(first_hour["close"].iloc[-1]) / float(first_hour["open"].iloc[0]) - 1.0
 
 
 @dataclass
@@ -93,7 +121,7 @@ class SpreadConfig:
     # (expiry_week_paper.simulate_hf_day) isse istemal karta hai.
     daily_budget_guard: bool = False
     strong_day_min_move_pct: float = 0.25  # first-hour move needed (strong_day)
-    min_ema_separation: float = 0.0   # |EMA20-EMA50| points needed to enter
+    min_ema_separation: float = 0.0  # |EMA20-EMA50| points needed to enter
     costs: dict = field(default_factory=lambda: {
         # EXAMPLE option charges; check your broker's calculator and edit.
         "brokerage_flat": 20.0,       # per executed order (4 orders per trade)
@@ -171,6 +199,8 @@ def backtest_nifty_spread(df: pd.DataFrame, cfg: SpreadConfig | None = None) -> 
     """Run the strategy on 5-minute NIFTY bars. Returns trades + summary.
 
     Signal at a bar's close, entry at the NEXT bar's open (no look-ahead).
+    First-hour and opening-range signals additionally wait until the
+    window they read is complete, even if entry_start is earlier.
     Exits are valued at the close of the bar that triggers them, minus the
     bid-ask haircut, so fills are approximations -- treat results as a
     reality check on the rules, not as a promise.
@@ -328,8 +358,18 @@ def backtest_nifty_spread(df: pd.DataFrame, cfg: SpreadConfig | None = None) -> 
                         day_done = True
 
             # Look for a signal at this close (filled next bar).
+            # Guard: a signal may only read a window that has finished.
+            # First-hour modes need bar 11 closed (10:15); opening-range
+            # modes need the whole opening range closed. An early
+            # entry_start in a config cannot override this.
+            window_ready = True
+            if cfg.signal_mode in FIRST_HOUR_MODES:
+                window_ready = i >= FIRST_HOUR_BARS - 1
+            elif cfg.signal_mode in ORB_MODES:
+                window_ready = i >= cfg.orb_minutes // 5 - 1
             if (position is None and pending is None and not day_done
                     and taken < cfg.max_trades_per_day
+                    and window_ready
                     and entry_start <= t <= entry_end
                     and pd.notna(row["ema50"]) and pd.notna(row["vwap"])):
                 close = float(row["close"])
@@ -337,12 +377,11 @@ def backtest_nifty_spread(df: pd.DataFrame, cfg: SpreadConfig | None = None) -> 
                 if abs(row["ema20"] - row["ema50"]) < cfg.min_ema_separation:
                     pass
                 elif cfg.signal_mode == "strong_day":
-                    first_hour = bars.iloc[:12]
-                    fh_move = float(first_hour["close"].iloc[-1]) / float(first_hour["open"].iloc[0]) - 1.0
+                    fh_move = _first_hour_move(bars, i)
                     need = cfg.strong_day_min_move_pct / 100.0
-                    if fh_move >= need and row["ema20"] > row["ema50"] and close > row["vwap"]:
+                    if fh_move is not None and fh_move >= need and row["ema20"] > row["ema50"] and close > row["vwap"]:
                         pending = ("LONG", "CE")
-                    elif fh_move <= -need and row["ema20"] < row["ema50"] and close < row["vwap"]:
+                    elif fh_move is not None and fh_move <= -need and row["ema20"] < row["ema50"] and close < row["vwap"]:
                         pending = ("SHORT", "PE")
                 elif cfg.signal_mode == "orb_breakout":
                     if (close > orh + cfg.breakout_buffer_points
@@ -367,12 +406,11 @@ def backtest_nifty_spread(df: pd.DataFrame, cfg: SpreadConfig | None = None) -> 
                 elif cfg.signal_mode == "expiry_week":
                     # Only 1-2 days before Tuesday expiry (never expiry day).
                     dte = (next_tuesday(date) - date).days
-                    first_hour = bars.iloc[:12]
-                    fh_move = float(first_hour["close"].iloc[-1]) / float(first_hour["open"].iloc[0]) - 1.0
+                    fh_move = _first_hour_move(bars, i)
                     need = cfg.strong_day_min_move_pct / 100.0
-                    if dte in (1, 2) and fh_move >= need and close > row["vwap"]:
+                    if fh_move is not None and dte in (1, 2) and fh_move >= need and close > row["vwap"]:
                         pending = ("LONG", "CE")
-                    elif dte in (1, 2) and fh_move <= -need and close < row["vwap"]:
+                    elif fh_move is not None and dte in (1, 2) and fh_move <= -need and close < row["vwap"]:
                         pending = ("SHORT", "PE")
                 elif cfg.signal_mode == "iv_proxy":
                     # Realized-vol proxy: day range so far vs stretch need.

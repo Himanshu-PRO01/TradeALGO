@@ -8,10 +8,18 @@
 # exists so the family can collect forward paper evidence, nothing
 # more. There is no profit guarantee; do not trade this live.
 #
+# Look-ahead correction (20 Dec 2026 evening): that +Rs 915 was
+# measured with entry_start 09:45 while the first-hour signal reads
+# prices up to the 10:15 close -- future prices at decision time.
+# Entry now starts 10:15 (first hour complete) and the signal code
+# refuses earlier decisions regardless of config. The corrected
+# re-measurement is pinned in tests/test_lookahead_guard.py; the old
+# number is history, not evidence.
+#
 # Rules (owner's discipline):
 #   * Only 1-2 days before Tuesday expiry; expiry day itself never.
 #   * First-hour move >= 0.05% with price on the trend side of VWAP,
-#     entry 09:45-11:30, square off 15:10, at most 1 trade/day.
+#     entry 10:15-11:30, square off 15:10, at most 1 trade/day.
 #   * Defined risk: long option only, so maximum loss is the debit
 #     paid; the Rs 200 gross stop (+ ~Rs 57 charges) caps a normal
 #     losing day near Rs 257, inside the Rs 300 hard daily cap.
@@ -44,7 +52,7 @@ strategy:
       max_trades_per_day: 1
       assumed_iv_pct: 14
       bid_ask_haircut_points: 1.0
-      entry_start: "09:45"
+      entry_start: "10:15"
       entry_end: "11:30"
       square_off: "15:10"
       skip_expiry_day: true
@@ -58,7 +66,7 @@ strategy:
 risk:
   max_daily_loss: 300
   max_trades_per_day: 1
-  trading_start: "09:45"
+  trading_start: "10:15"
   no_new_entries_after: "11:30"
   square_off_time: "15:10"
 
