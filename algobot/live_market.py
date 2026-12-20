@@ -27,6 +27,27 @@ INSTRUMENTS = {
 _MAX_TICKS = 12000
 _MAX_BARS = 1200
 
+def trim_post_close_bars(df):
+    """Drop intraday bars stamped at/after the 15:30 IST session close.
+
+    Upstox/Yahoo pad the tail after close: flat 15:30-15:38 candles plus a
+    spurious 15:39 drop. The old chart trim only removed trailing flat
+    zero-volume bars, so the non-flat 15:39 bar stopped the loop and the
+    flat tail survived. Trimming by session time on the actual snapshot
+    path removes the whole padded tail. Daily bars (midnight stamps) pass.
+    """
+    if df is None or len(df) == 0:
+        return df
+    idx = pd.DatetimeIndex(df.index)
+    minutes = idx.hour * 60 + idx.minute
+    if not ((minutes > 0) & (minutes < 9 * 60 + 15)).any() and not (minutes >= 9 * 60 + 15).any():
+        return df
+    intraday = (minutes >= 9 * 60 + 15) & (minutes < 15 * 60 + 30)
+    if not intraday.any():
+        return df
+    return df.loc[intraday]
+
+
 
 def _secret(name: str):
     try:
@@ -485,6 +506,7 @@ class LiveMarketHub:
         if latest_session_only and not df.empty:
             latest_date = df.index.normalize().max()
             df = df.loc[df.index.normalize() == latest_date]
+        df = trim_post_close_bars(df)
 
         interval_minutes = max(1, int(interval_minutes))
         if interval_minutes > 1:

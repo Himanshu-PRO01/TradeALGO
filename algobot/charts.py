@@ -27,6 +27,22 @@ def _style(chart):
             .configure_legend(labelColor=MUTED, titleColor=MUTED))
 
 
+
+def trim_post_close_bars(df):
+    """Drop intraday bars at/after 15:30 IST (padded post-close tail).
+
+    Daily bars (midnight stamps) are untouched. See live_market.snapshot,
+    the actual Live Markets data path, which applies the same trim.
+    """
+    if df is None or len(df) == 0:
+        return df
+    idx = pd.DatetimeIndex(df.index)
+    minutes = idx.hour * 60 + idx.minute
+    intraday = (minutes >= 9 * 60 + 15) & (minutes < 15 * 60 + 30)
+    if not intraday.any():
+        return df
+    return df.loc[intraday]
+
 def candlestick(df: pd.DataFrame, trades: Optional[pd.DataFrame] = None, hlines: Optional[dict] = None,
                 height: int = 340, max_bars: int = 400, volume: bool = True,
                 interval_minutes: Optional[int] = None, overlays: Optional[dict] = None,
@@ -43,6 +59,7 @@ def candlestick(df: pd.DataFrame, trades: Optional[pd.DataFrame] = None, hlines:
     # zero-volume placeholder after the last real candle, which drew
     # as a stray candle far from the session.
     d = d[~d.index.duplicated(keep="last")]
+    d = trim_post_close_bars(d)
     while len(d) > 1:
         _last = d.iloc[-1]
         _flat = _last["open"] == _last["high"] == _last["low"] == _last["close"]
