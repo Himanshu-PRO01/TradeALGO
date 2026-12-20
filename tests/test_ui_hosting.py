@@ -957,3 +957,11 @@ def test_css_never_renders_as_raw_text():
     tick = (root / "pages" / "25_Tick_Engine.py").read_text(encoding="utf-8")
     assert "zero=False, domain=[_lo - _pad, _hi + _pad]" in tick
     assert "st.line_chart" not in tick
+
+
+def test_live_markets_closed_label_and_flat_tail():
+    src = open("pages/22_Live_Markets.py").read()
+    assert 'status["connected"] and _market_is_open()' in src
+    assert "Market closed · last session data" in src
+    charts = open("algobot/charts.py").read()
+    assert "while len(d) > 1:" in charts
