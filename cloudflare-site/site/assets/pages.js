@@ -197,6 +197,41 @@ tick: () => hero("TICK ENGINE", "Practice tick simulation", "Clearly labelled si
  </div>
  <button class="btn" id="tkBtn">▶ Start simulation</button>`,
 
+memebot: () => `
+ <div class="mb-top"><span class="mb-sim">● SIMULATION - PAPER ONLY</span><span class="mb-bal">PAPER BALANCE <b>$30.00</b><small>Sample data · UI preview</small></span></div>
+ <div class="mb-grid">
+  <section class="card mb-panel mb-exec"><h3>TRADE EXECUTION</h3>
+   <div class="mb-token">🐸 <b>SAMPLE / SOL</b><small>Memecoin · Solana · sample</small></div>
+   <p class="sub">Sample price</p><div class="big">$0.0001847 <span class="up">▲ 12.84%</span></div>
+   <div class="mb-buysell"><button disabled>BUY</button><button class="sell" disabled>SELL</button></div>
+   <label>Amount (SOL)<input value="0.50" disabled></label>
+   <div class="mb-row"><span>Stop Loss</span><b>-14%</b></div><div class="mb-row"><span>Score filter</span><b>65+</b></div>
+   <button class="btn mb-wide" disabled>Bot coming soon</button><p class="sub">Paper order · No real funds used</p>
+   <h3 style="margin-top:18px">BOT CONTROLS</h3>
+   <div class="mb-row"><span>Auto Scanner</span><span class="mb-toggle"></span></div>
+   <div class="mb-row"><span>Risk Guard</span><span class="mb-toggle"></span></div>
+   <div class="mb-row"><span>Auto Take Profit</span><span class="mb-toggle"></span></div>
+  </section>
+  <section class="card mb-panel mb-radar-card"><div class="mb-head"><div><h3>TOKEN NETWORK SCANNER</h3><p class="sub">Sample tokens · design preview only</p></div><span class="pill green">PREVIEW</span></div>
+   <div class="mb-radar"><div class="mb-sweep"></div><div class="mb-center">🐸<b>SAMPLE</b><span class="up">+12.84%</span></div>
+   ${[["WIF","+8.21%",18,8],["BONK","+6.47%",72,10],["DOGE","+3.19%",86,30],["PEPE","+9.63%",84,58],["POPCAT","+4.72%",70,84],["MEW","-1.24%",44,90],["MYRO","+2.08%",14,78],["BOME","+5.36%",4,52],["SLERF","+7.15%",10,26]].map(t=>`<div class="mb-node" style="left:${t[2]}%;top:${t[3]}%"><i>●</i><b>${t[0]}</b><span>${t[1]}</span></div>`).join("")}
+   </div>
+   <div class="mb-stats"><span>Scanned<b>142</b></span><span>Signals<b>6</b></span><span>Best sample<b class="up">SAMPLE +12.84%</b></span></div>
+  </section>
+  <section class="card mb-panel mb-chart"><h3>SAMPLE / SOL <span class="up">▲ 12.84%</span></h3><p class="sub">Sample chart · not live data</p>
+   <svg viewBox="0 0 320 180" class="mb-svg">${Array.from({length:24},(_,i)=>{const y=150-i*4+((i*37)%29)-14,h=18+((i*23)%30);return `<rect x="${8+i*13}" y="${y}" width="7" height="${h}" rx="2" fill="${i%4==3?"#ff5c7a":"#20d9a0"}"/>`}).join("")}<polyline points="0,150 60,132 120,118 180,92 240,70 320,42" fill="none" stroke="#8b7cff" stroke-width="2"/></svg>
+   <div class="mb-row"><span>RSI (14)</span><b>68.42</b></div><div class="mb-row"><span>Liquidity</span><b>$482.6K</b></div>
+   <div class="mb-book"><div><b class="up">Bids</b><p>0.0001831 · 12.4K</p><p>0.0001826 · 9.8K</p></div><div><b class="down">Asks</b><p>0.0001852 · 8.1K</p><p>0.0001858 · 6.7K</p></div></div>
+  </section>
+ </div>
+ <section class="card mb-panel mb-log"><div class="mb-head"><div><h3>TRADE LOG</h3><p class="sub">Sample simulated executions</p></div><span class="pill">SAMPLE</span></div>
+  <div class="table-wrap"><table><tr><th>Time</th><th>Token</th><th>Side</th><th>Amount</th><th>P&amp;L</th><th>Status</th></tr>
+  <tr><td>20:42:18</td><td>🐸 SAMPLE / SOL</td><td><span class="pill green">BUY</span></td><td>0.50 SOL</td><td class="up">+$3.42</td><td>CLOSED</td></tr>
+  <tr><td>20:31:05</td><td>🐸 PEPE / SOL</td><td><span class="pill">SELL</span></td><td>250K</td><td class="up">+$1.18</td><td>CLOSED</td></tr>
+  <tr><td>19:37:10</td><td>🐱 POPCAT / SOL</td><td><span class="pill">SELL</span></td><td>18.2K</td><td class="down">-$0.28</td><td>CLOSED</td></tr></table></div>
+  <p class="sub">UI preview only — bot functionality is not built yet. Sample numbers are not real trades or profit.</p></section>`,
+
+
 agentlab: () => hero("AGENT SIMULATION LAB", "How agents behave", "A labelled simulation of trader behaviour profiles (cautious, balanced, aggressive) on real past candles. Simulation results are for learning, not proof of profit.") + `
  <button class="btn" id="agBtn">▶ Run simulation on real data</button><div id="agOut"></div>`,
 
