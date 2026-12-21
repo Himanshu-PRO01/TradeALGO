@@ -136,6 +136,9 @@ def test_every_import_is_in_requirements():
                "websocket": "websocket_client"}  # `pip install websocket-client` imports as `websocket`
     local = {"algobot", "helpers", "conftest", "_common", "value_area_breakout", "generate_compliance_report"}
     local |= {"altair"}
+    # Modules that live in this repo (e.g. strategies/paper_1000_lab.py) are
+    # local imports, not pip packages.
+    local |= {os.path.splitext(os.path.basename(p))[0] for p in _py_files()}
     stdlib = set(__import__("sys").stdlib_module_names)
     missing = set()
     for path in _py_files():
