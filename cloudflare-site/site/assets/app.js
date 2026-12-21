@@ -5,35 +5,35 @@ const NAV = ["how","build","desk","position","journal","practice","breakeven","b
 let tickTimer = null;
 const INFO_PAGES = ["how","build","dynamic","paper","sandbox","upstox","alerts","profile","openalgo","live","memebot"];
 const DO_THIS = {
- desk:"Start here: <b>1)</b> Strategy Builder me idea test karo <b>2)</b> Paper Trading record dekho <b>3)</b> AI Agent se sawal poochho. Neeche price/chart sirf dekhne ke liye hai.",
- how:"Info page hai — sirf padho, yahan kuch chalana nahi hai.",
- build:"Info page hai — padho, phir Strategy Builder kholo.",
- position:"Numbers bharo, phir <b>Calculate</b> dabao.",
- journal:"Trade ki detail bharo, phir <b>Add to journal</b> dabao.",
- practice:"<b>Buy</b> dabao paper position kholne ke liye, <b>Sell</b> dabao band karne ke liye.",
- breakeven:"Numbers bharo, phir <b>Calculate breakeven</b> dabao.",
- backtest:"Tab chuno, phir <b>run all 4</b> dabao — result charges ke baad dikhega.",
- dynamic:"Info page hai — option premium ka sach samjho, yahan trade nahi hota.",
- reality:"Trades/day bharo, phir button dabao — charges ka sach dikhega.",
- testlab:"Button dabao — saari ideas real data par test hongi.",
- research:"Kuch karna nahi — market ki halat khud load hogi, bas padho.",
- builder:"<b>Step 1</b> idea chuno, <b>Step 2</b> paisa/risk, <b>Step 3 RUN THE TEST</b> dabao.",
- aiagent:"Sawal likho, phir <b>Ask AI</b> dabao. Jawab Hinglish me bhi aa sakta hai.",
- autotester:"Button dabao — har idea har risk par test hogi.",
- scanner:"Button dabao — ideas rank hokar dikhengi.",
- memebot:"Info/UI preview hai — bot abhi bana nahi, buttons band hain.",
- paper:"Info page hai — 90-day paper record padho, yahan trade nahi hota.",
- sandbox:"Locked info page hai — owner login chahiye, tumhe kuch nahi karna.",
- upstox:"Locked info page hai — owner login chahiye, tumhe kuch nahi karna.",
- alerts:"Locked info page hai — owner login chahiye, tumhe kuch nahi karna.",
- markets:"Kuch karna nahi — price/chart khud load hoga. Fresh chahiye toh Refresh dabao.",
- profile:"Info page hai — apna paper record aur plan padho.",
- feedback:"Page chuno, message likho, phir button dabao.",
- tick:"<b>Start simulation</b> dabao — ye practice ticks hain, asli price nahi.",
- agentlab:"Button dabao — 3 agents real data par test honge.",
- swarm:"Button dabao — market mood dikhega, prediction nahi.",
- openalgo:"Locked info page hai — live order yahan se kabhi nahi jata.",
- live:"Locked hai — live trading band hai, paper hi chalega."
+ desk:"Start here: <b>1)</b> Test an idea in Strategy Builder <b>2)</b> See the Paper Trading record <b>3)</b> Ask the AI Agent a question. The price and chart below are for viewing only.",
+ how:"Info page — just read. There is nothing to run here.",
+ build:"Info page — read this, then open Strategy Builder.",
+ position:"Enter the numbers, then press <b>Calculate</b>.",
+ journal:"Enter the trade details, then press <b>Add to journal</b>.",
+ practice:"Press <b>Buy</b> to open a paper position, press <b>Sell</b> to close it.",
+ breakeven:"Enter the numbers, then press <b>Calculate breakeven</b>.",
+ backtest:"Pick a tab, then press <b>run all 4</b> — the result is shown after charges.",
+ dynamic:"Info page — understand the truth about option premiums. No trading happens here.",
+ reality:"Enter trades per day, then press the button — see the true cost of charges.",
+ testlab:"Press the button — every idea is tested on real data.",
+ research:"Nothing to do — the market condition loads by itself. Just read.",
+ builder:"<b>Step 1</b> pick an idea, <b>Step 2</b> money and risk, <b>Step 3</b> press <b>RUN THE TEST</b>.",
+ aiagent:"Write your question, then press <b>Ask AI</b>. Answers may be in Hinglish if you ask in Hinglish.",
+ autotester:"Press the button — every idea is tested at every risk level.",
+ scanner:"Press the button — ideas are shown ranked.",
+ memebot:"Info / UI preview — the bot is not built yet, so the buttons are disabled.",
+ paper:"Info page — read the 90-day paper record. No trading happens here.",
+ sandbox:"Locked info page — owner login is required. You do not need to do anything.",
+ upstox:"Locked info page — owner login is required. You do not need to do anything.",
+ alerts:"Locked info page — owner login is required. You do not need to do anything.",
+ markets:"Nothing to do — the price and chart load by themselves. Press Refresh for the latest data.",
+ profile:"Info page — read your paper record and plan.",
+ feedback:"Pick a page, write your message, then press the button.",
+ tick:"Press <b>Start simulation</b> — these are practice ticks, not real prices.",
+ agentlab:"Press the button — 3 agents are tested on real data.",
+ swarm:"Press the button — see the market mood. This is not a prediction.",
+ openalgo:"Locked info page — a live order can never be sent from here.",
+ live:"Locked — live trading is off. Paper trading only."
 };
 document.querySelectorAll("#nav a").forEach(a=>{
   const info = INFO_PAGES.includes(a.dataset.p);
@@ -239,7 +239,7 @@ const BIND = {
         if (!r.ok) {
           const msg = r.status === 503
             ? "The AI key is not configured yet. The owner needs to add NVIDIA_API_KEY in Cloudflare — until then, the rule-based suggester above still works."
-            : ({"Question likho pehle":"Please write your question first.","Too many AI requests. Thodi der baad try karo.":"Too many AI requests. Please try again in a few minutes."}[j.error] || j.error || "The AI answer did not arrive. Please try again in a few minutes.");
+            : (j.error || "The AI answer did not arrive. Please try again in a few minutes.");
           out.innerHTML = `<div class="note">${escapeHTML(msg)}</div>`;
         } else {
           out.innerHTML = `<div class="card" style="margin-top:14px"><span class="pill green">NVIDIA AI</span>

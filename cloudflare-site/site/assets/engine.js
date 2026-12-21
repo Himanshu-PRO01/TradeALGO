@@ -67,7 +67,7 @@ window.TA = (() => {
       const cached = readCache();
       if (cached) {
         candles = cached.candles;
-        source = "Cached real data (saved " + new Date(cached.at).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) + " IST) — live feed abhi nahi mila";
+        source = "Cached real data (saved " + new Date(cached.at).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) + " IST) — live feed not available right now";
         return candles;
       }
       throw new Error("data unavailable");
