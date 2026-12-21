@@ -51,6 +51,8 @@ function textFromAiValue(v) {
    khaali return karo taaki agla model try ho — leak se behtar hai. */
 function cleanAiAnswer(raw) {
   let t = String(raw || "").trim();
+  // Model kabhi hamara /no_think marker jawab ke end me echo kar deta hai
+  t = t.replace(/(?:\s*\/no_think\b[.!]?)+\s*$/i, "").trim();
   if (!t) return "";
   t = t.replace(/<\s*(think|thinking|reasoning|thought)\s*>[\s\S]*?<\s*\/\s*\1\s*>/gi, "").trim();
   t = t.replace(/<\s*\/?\s*(think|thinking|reasoning|thought)\s*>/gi, "").trim();
@@ -90,7 +92,7 @@ function cleanAiAnswer(raw) {
     const end=Math.max(cut.lastIndexOf(". "),cut.lastIndexOf("! "),cut.lastIndexOf("? "),cut.lastIndexOf("। "));
     t=end>200?cut.slice(0,end+1):cut.replace(/[\s,;:]+$/,"")+"…";
   }
-  return t.replace(/^\*\*\s*/,"").replace(/\s*\*\*$/,"").trim();
+  return t.replace(/^\*\*\s*/,"").replace(/\s*\*\*$/,"").replace(/(?:\s*\/no_think\b[.!]?)+\s*$/i,"").trim();
 }
 
 function extractAiAnswer(j) {
