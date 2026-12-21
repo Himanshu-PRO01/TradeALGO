@@ -102,7 +102,7 @@ const BIND = {
       const total = rows.reduce((a, r) => a + (+r.pnl || 0), 0);
       $("jList").innerHTML = rows.length ? `<p class="sub" style="font-size:15px">Total: <b class="${total>=0?"pos":"neg"}">${TA.signed(total)}</b> · ${rows.length} entries (saved in this browser only)</p>
         <div class="tablewrap"><table><tr><th>Date</th><th>Instrument</th><th>P/L (₹)</th><th>Lesson</th></tr>
-        ${rows.map(r => `<tr><td>${r.date}</td><td>${r.inst}</td><td class="${r.pnl>=0?"pos":"neg"}">${TA.signed(+r.pnl)}</td><td style="white-space:normal">${r.note}</td></tr>`).join("")}</table></div>`
+        ${rows.map(r => `<tr><td>${escapeHTML(r.date)}</td><td>${escapeHTML(r.inst)}</td><td class="${r.pnl>=0?"pos":"neg"}">${TA.signed(+r.pnl)}</td><td style="white-space:normal">${escapeHTML(r.note)}</td></tr>`).join("")}</table></div>`
         : `<p class="sub">No entries yet.</p>`;
     };
     render();
@@ -235,7 +235,7 @@ const BIND = {
       const rows = JSON.parse(localStorage.getItem("ta_feedback") || "[]");
       rows.unshift({ page: $("fbPage").value, kind: $("fbKind").value, msg: $("fbMsg").value, at: new Date().toISOString() });
       localStorage.setItem("ta_feedback", JSON.stringify(rows));
-      $("fbOut").innerHTML = `<div class="note">Saved in this browser (${rows.length} total). Copy this to send it: <b>[${$("fbPage").value}] ${$("fbKind").value}: ${$("fbMsg").value}</b></div>`;
+      $("fbOut").innerHTML = `<div class="note">Saved in this browser (${rows.length} total). Copy this to send it: <b>[${escapeHTML($("fbPage").value)}] ${escapeHTML($("fbKind").value)}: ${escapeHTML($("fbMsg").value)}</b></div>`;
     };
   },
   tick() {
