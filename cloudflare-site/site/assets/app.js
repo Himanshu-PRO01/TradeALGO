@@ -46,7 +46,7 @@ function route() {
   if (!NAV.includes(h)) h = "desk";
   if (tickTimer) { clearInterval(tickTimer); tickTimer = null; }
   $("page").innerHTML = `<div class="do-this"><span class="nav-badge ${INFO_PAGES.includes(h)?"info":"work"}">${INFO_PAGES.includes(h)?"INFO PAGE":"WORKING TOOL"}</span><span>${DO_THIS[h]||""}</span></div>`
-    + `<div class="page-video"><div class="pv-head">▶ Watch: how this page works <span>(13 sec, English)</span></div><video id="pageVideo" controls preload="none" playsinline></video></div>`
+    + `<div class="page-video"><div class="pv-head">▶ Watch: how this page works <span>(16 sec, English voice)</span></div><video id="pageVideo" controls preload="none" playsinline></video></div>`
     + window.TA_PAGES[h]();
   loadPageVideo(h);
   document.querySelectorAll("#nav a").forEach(a => a.classList.toggle("active", a.dataset.p === h));
