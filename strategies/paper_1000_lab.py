@@ -281,7 +281,7 @@ def capital_scenarios(test_trades):
     spread debit ~Rs1,500. Real premium recording (Upstox/Kotak) replaces
     this model before any live decision."""
     out = {}
-    for capital in (1000, 5000, 10000):
+    for capital in (1000, 5000, 10000, 25000, 50000, 100000):
         if capital < 1500:
             fit = "NO TRADE: cannot afford one lot or a defined-risk spread"
             lots = 0
