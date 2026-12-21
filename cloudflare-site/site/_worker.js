@@ -232,7 +232,7 @@ async function aiApi(request, env) {
   if (!(origin === url.origin || fetchSite === "same-origin"))
     return aiJson({ error: "Forbidden" }, 403);
   if (!env || !env.NVIDIA_API_KEY) return aiJson({ error: "AI key not configured" }, 503);
-  if (aiRateLimited(request)) return aiJson({ error: "Too many AI requests. Thodi der baad try karo." }, 429);
+  if (aiRateLimited(request)) return aiJson({ error: "Too many AI requests. Please try again in a few minutes." }, 429);
   if (!(request.headers.get("Content-Type") || "").includes("application/json"))
     return aiJson({ error: "JSON body required" }, 400);
 
@@ -245,7 +245,7 @@ async function aiApi(request, env) {
 
   const question = String(body.question || body.message || "").trim();
   const context = String(body.context || "").trim().slice(0, 1200);
-  if (question.length < 3) return aiJson({ error: "Question likho pehle" }, 400);
+  if (question.length < 3) return aiJson({ error: "Please write your question first." }, 400);
   if (question.length > 800) return aiJson({ error: "Question too long (max 800 characters)" }, 413);
 
   const userText = context
