@@ -177,6 +177,26 @@ def run_nifty_daily_paper() -> None:
     except Exception as exc:
         print(f"[DATA STORE] skipped: {exc}")
 
+def sync_site_numbers() -> None:
+    """Site ke paper numbers ledger se auto-update karo (fail-soft).
+
+    cloudflare-site/site/assets/data.js badalta hai; workflow usi
+    commit me use add karta hai, Cloudflare auto-deploy site fresh
+    kar deta hai. Fail ho toh audit rukta nahi.
+    """
+    try:
+        from algobot.site_data_sync import sync_site_data
+
+        stats = sync_site_data()
+        if stats:
+            print(f"[SITE SYNC] data.js updated: {stats['daysRecorded']}/90 days, "
+                  f"net Rs {stats['net']}, last {stats['lastRecorded']}")
+        else:
+            print("[SITE SYNC] ledger/data.js nahi mila, skip.")
+    except Exception as exc:
+        print(f"[SITE SYNC] skipped: {exc}")
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(
         description="TradeALGO 90-Day SEBI-Compliant Paper Trading Logger & 24/7 Daemon"
@@ -275,6 +295,7 @@ def main() -> None:
             daemon.check_and_finalize_daily_close(session.now_ist)
         daemon.export_trade_audit_csv()
         run_nifty_daily_paper()
+        sync_site_numbers()
         return
 
     # Default or --daemon: continuous 24/7 loop
