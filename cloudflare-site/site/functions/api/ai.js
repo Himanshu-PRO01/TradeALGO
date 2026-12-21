@@ -46,11 +46,16 @@ function textFromAiValue(v) {
 function extractAiAnswer(j) {
   const choice = j && j.choices && j.choices[0];
   const msg = choice && choice.message;
+  const delta = choice && choice.delta;
   const candidates = [
     msg && msg.content,
+    delta && delta.content,
     msg && msg.reasoning_content,
+    delta && delta.reasoning_content,
     msg && msg.reasoning,
+    delta && delta.reasoning,
     msg && msg.text,
+    delta && delta.text,
     choice && choice.text,
     j && j.output_text,
     j && j.response,
@@ -61,6 +66,57 @@ function extractAiAnswer(j) {
     if (t) return t;
   }
   return "";
+}
+
+/* Upstream kabhi stream:false par bhi SSE (data: {...}) bhej deta hai —
+   use bhi parse karo: har chunk ke delta jodo. */
+function parseAiBody(raw) {
+  const text = String(raw || "");
+  try { return { json: JSON.parse(text), streamed: "", kind: "json" }; } catch {}
+  let streamed = "", last = null, chunks = 0;
+  for (const line of text.split(/\r?\n/)) {
+    const m = line.match(/^data:\s*(.+)$/);
+    if (!m || m[1].trim() === "[DONE]") continue;
+    try {
+      const j = JSON.parse(m[1]);
+      last = j; chunks++;
+      const ch = j && j.choices && j.choices[0];
+      const d = (ch && (ch.delta || ch.message)) || {};
+      streamed += (typeof d.content === "string" ? d.content : textFromAiValue(d.content)) || (typeof d.reasoning_content === "string" ? d.reasoning_content : textFromAiValue(d.reasoning_content)) || "";
+    } catch {}
+  }
+  if (chunks) return { json: last, streamed: streamed.trim(), kind: "sse:" + chunks };
+  return { json: null, streamed: "", kind: "unparsed" };
+}
+
+/* Safe debug shape: sirf keys, finish_reason aur lengths —
+   answer ka text ya key kabhi nahi. */
+function aiDebugShape(j, raw, kind) {
+  const keys = o => (o && typeof o === "object" && !Array.isArray(o)) ? Object.keys(o).slice(0, 30) : [];
+  const len = v => textFromAiValue(v).length;
+  const choice = j && Array.isArray(j.choices) ? j.choices[0] : null;
+  const msg = choice && choice.message;
+  const delta = choice && choice.delta;
+  return {
+    kind: kind || "json",
+    rawLength: String(raw || "").length,
+    topKeys: keys(j),
+    choices: j && Array.isArray(j.choices) ? j.choices.length : 0,
+    choiceKeys: keys(choice),
+    messageKeys: keys(msg),
+    deltaKeys: keys(delta),
+    finishReason: (choice && (choice.finish_reason || choice.finishReason)) || null,
+    upstreamModel: (j && typeof j.model === "string") ? j.model.slice(0, 80) : null,
+    usageKeys: keys(j && j.usage),
+    contentLengths: {
+      messageContent: len(msg && msg.content),
+      reasoningContent: len(msg && msg.reasoning_content),
+      deltaContent: len(delta && delta.content),
+      deltaReasoning: len(delta && delta.reasoning_content),
+      choiceText: len(choice && choice.text),
+      outputText: len(j && j.output_text)
+    }
+  };
 }
 
 async function aiApi(request, env) {
@@ -102,6 +158,7 @@ async function aiApi(request, env) {
     "moonshotai/kimi-k3.1-pro"
   ].filter(Boolean))];
   let upstreamStatus = 0;
+  const attempts = [];
   for (const model of models) {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 25000);
@@ -132,16 +189,17 @@ async function aiApi(request, env) {
         if ([400, 404, 410, 422, 503].includes(r.status)) continue;
         break;
       }
-      const j = await r.json().catch(() => null);
-      const answer = extractAiAnswer(j);
+      const raw = await r.text().catch(() => "");
+      const parsed = parseAiBody(raw);
+      const answer = parsed.streamed || extractAiAnswer(parsed.json);
+      attempts.push({ model, status: r.status, ...aiDebugShape(parsed.json, raw, parsed.kind) });
       if (answer) return aiJson({ answer: answer.slice(0, 6000), source: "Nvidia AI", model });
-      // 200 but empty content (reasoning models kabhi sirf reasoning bhej
-      // dete hain ya content khaali) — agla model try karo.
+      // 200 but empty content — agla model try karo; debug shape attempts me hai.
       continue;
     } catch { upstreamStatus = upstreamStatus || 0; }
     finally { clearTimeout(timer); }
   }
-  return aiJson({ error: "AI service unavailable right now", upstreamStatus }, 502);
+  return aiJson({ error: "AI service unavailable right now", upstreamStatus, debug: attempts[attempts.length - 1] || null, attempts }, 502);
 }
 
 export async function onRequest(context) {
