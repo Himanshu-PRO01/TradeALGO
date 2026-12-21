@@ -1,0 +1,138 @@
+/* TradeALGO engine — real NIFTY data load + strategy test.
+   Price feed fix (21 Dec 2026): zip-upload deploy par functions/ compile
+   nahi hota tha, isliye /api/nifty live par tha hi nahi. Ab site ke saath
+   _worker.js jata hai (zip deploy par bhi /api/nifty chalta hai), aur
+   browser me saare real-data raste ek saath race karte hain — jo pehle
+   sahi data de, wahi jeet-ta hai. Sab fail hon toh last good real data
+   cache se dikhta hai, saaf label ke saath. Fake data kabhi nahi. */
+window.TA = (() => {
+  let candles = null, source = "";
+  const YAHOO = h => "https://" + h + ".finance.yahoo.com/v8/finance/chart/%5ENSEI?range=1mo&interval=5m&includePrePost=false";
+  const CACHE_KEY = "ta_nifty_candles_v2";
+
+  const istMinsOf = t => { const d = new Date(t * 1000); return ((d.getUTCHours() + 5) % 24) * 60 + d.getUTCMinutes() + 30; };
+  function cleanCandles(list) {
+    if (!Array.isArray(list)) throw new Error("no candles");
+    const now = Date.now() / 1000 + 600, seen = new Set(), out = [];
+    for (const x of list) {
+      const t = +x.t, o = +x.o, h = +x.h, l = +x.l, c = +x.c;
+      if (![t, o, h, l, c].every(Number.isFinite) || c <= 0 || t > now || seen.has(t)) continue;
+      const m = istMinsOf(t); if (m >= 930 || m < 555) continue; // sirf 09:15–15:25 IST bars
+      seen.add(t); out.push({ t, o, h, l, c });
+    }
+    out.sort((a, b) => a.t - b.t);
+    if (out.length < 50) throw new Error("too few candles");
+    return out;
+  }
+  function parseYahoo(j) {
+    const res = j && j.chart && j.chart.result && j.chart.result[0];
+    if (!res) throw new Error("no data");
+    const ts = res.timestamp || [], q = (res.indicators.quote || [])[0] || {}, raw = [];
+    for (let i = 0; i < ts.length; i++)
+      if (q.close && q.close[i] != null) raw.push({ t: ts[i], o: q.open[i], h: q.high[i], l: q.low[i], c: q.close[i] });
+    return cleanCandles(raw);
+  }
+  async function tryFetch(url, parse, ms) {
+    const ctrl = new AbortController(); const to = setTimeout(() => ctrl.abort(), ms || 14000);
+    try {
+      const r = await fetch(url, { signal: ctrl.signal, cache: "no-store" });
+      if (!r.ok) throw new Error(r.status);
+      return parse(await r.json());
+    } finally { clearTimeout(to); }
+  }
+  function saveCache(cs) { try { localStorage.setItem(CACHE_KEY, JSON.stringify({ at: Date.now(), candles: cs })); } catch (e) {} }
+  function readCache() {
+    try {
+      const j = JSON.parse(localStorage.getItem(CACHE_KEY) || "null");
+      if (!j) return null;
+      return { at: j.at, candles: cleanCandles(j.candles) };
+    } catch (e) { return null; }
+  }
+  async function loadData(force) {
+    if (candles && !force) return candles;
+    const y1 = YAHOO("query1"), y2 = YAHOO("query2");
+    const tries = [
+      ["/api/nifty", j => { const cs = cleanCandles(j.candles); source = "Yahoo Finance delayed (site API)"; return cs; }],
+      [y1, j => { const cs = parseYahoo(j); source = "Yahoo Finance delayed"; return cs; }],
+      [y2, j => { const cs = parseYahoo(j); source = "Yahoo Finance delayed"; return cs; }],
+      ["https://api.allorigins.win/raw?url=" + encodeURIComponent(y1), j => { const cs = parseYahoo(j); source = "Yahoo Finance delayed"; return cs; }],
+      ["https://api.codetabs.com/v1/proxy?quest=" + encodeURIComponent(y2), j => { const cs = parseYahoo(j); source = "Yahoo Finance delayed"; return cs; }],
+      ["https://corsproxy.io/?url=" + encodeURIComponent(y1), j => { const cs = parseYahoo(j); source = "Yahoo Finance delayed"; return cs; }]
+    ];
+    try {
+      candles = await Promise.any(tries.map(([u, p]) => tryFetch(u, p)));
+      saveCache(candles);
+      return candles;
+    } catch (e) {
+      const cached = readCache();
+      if (cached) {
+        candles = cached.candles;
+        source = "Cached real data (saved " + new Date(cached.at).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) + " IST) — live feed abhi nahi mila";
+        return candles;
+      }
+      throw new Error("data unavailable");
+    }
+  }
+  const istNow = () => new Date(new Date().toLocaleString("en-US", { timeZone: "Asia/Kolkata" }));
+  const marketOpen = () => { const d = istNow(), m = d.getHours() * 60 + d.getMinutes(); return d.getDay() >= 1 && d.getDay() <= 5 && m >= 555 && m <= 930; };
+  const fmtINR = (n, dec = 0) => "₹" + Math.abs(n).toLocaleString("en-IN", { minimumFractionDigits: dec, maximumFractionDigits: dec });
+  const signed = (n, dec = 0) => (n >= 0 ? "+" : "−") + fmtINR(n, dec);
+  const fmtTime = t => new Date(t * 1000).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+  const fmtDate = t => new Date(t * 1000).toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "short", year: "numeric" });
+
+  function sma(a, n, i) { if (i < n - 1) return null; let s = 0; for (let k = i - n + 1; k <= i; k++) s += a[k]; return s / n; }
+  function rsi(c, n, i) { if (i < n) return null; let g = 0, l = 0; for (let k = i - n + 1; k <= i; k++) { const d = c[k] - c[k - 1]; if (d > 0) g += d; else l -= d; } return l === 0 ? 100 : 100 - 100 / (1 + g / l); }
+
+  /* Bar-by-bar test, no look-ahead: signal bar i par, entry usi close par
+     (simple model, page par likha hai). Charges har trade par. */
+  function backtest(cs, idea, risk) {
+    const closes = cs.map(x => x.c);
+    const stopPct = risk === "safe" ? 0.0015 : risk === "bold" ? 0.004 : 0.0025;
+    const charge = window.TA_DATA.chargePerTrade;
+    let pos = null, trades = [], dayKey = "";
+    const close = (bar, why) => { const gross = bar.c - pos.entry; trades.push({ in: pos.t, out: bar.t, buy: pos.entry, sell: bar.c, gross, charges: charge, net: gross - charge, why }); pos = null; };
+    for (let i = 50; i < cs.length; i++) {
+      const d = new Date(cs[i].t * 1000).toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
+      if (d !== dayKey) { if (pos) close(cs[i - 1], "Day end"); dayKey = d; }
+      const s20 = sma(closes, 20, i), s50 = sma(closes, 50, i), r = rsi(closes, 14, i), p = closes[i];
+      if (pos) {
+        if (p <= pos.entry * (1 - stopPct)) close(cs[i], "Stop-loss hit");
+        else if (p >= pos.entry * (1 + stopPct * 2)) close(cs[i], "Target hit");
+        else if (idea === "trend" && s20 < s50) close(cs[i], "Trend turned down");
+        else if (idea === "pullback" && r > 65) close(cs[i], "Recovered");
+        else if (idea === "fade" && r > 55) close(cs[i], "Back to normal");
+      } else {
+        let enter = false;
+        if (idea === "trend") enter = s20 > s50 && r > 50 && r < 75;
+        if (idea === "pullback") enter = s20 > s50 && r < 40;
+        if (idea === "breakout") { const hi = Math.max(...closes.slice(i - 24, i)); enter = p > hi && r > 55; }
+        if (idea === "fade") enter = r < 30;
+        if (enter) pos = { entry: p, t: cs[i].t };
+      }
+    }
+    if (pos) close(cs[cs.length - 1], "Test ended");
+    const net = trades.reduce((a, t) => a + t.net, 0), gross = trades.reduce((a, t) => a + t.gross, 0);
+    const won = trades.filter(t => t.net > 0).length;
+    let eq = 0, peak = 0, worst = 0; trades.forEach(t => { eq += t.net; peak = Math.max(peak, eq); worst = Math.min(worst, eq - peak); });
+    return { trades, net, gross, won, worst, charges: trades.length * charge };
+  }
+
+  function drawChart(canvas, cs) {
+    const dpr = devicePixelRatio || 1, W = canvas.clientWidth, H = canvas.clientHeight;
+    canvas.width = W * dpr; canvas.height = H * dpr;
+    const x = canvas.getContext("2d"); x.scale(dpr, dpr);
+    const data = cs.slice(-150), closes = data.map(c => c.c);
+    const min = Math.min(...data.map(c => c.l)), max = Math.max(...data.map(c => c.h)), pad = (max - min) * 0.08 || 10;
+    const Y = v => H - 24 - (v - min + pad) / (max - min + 2 * pad) * (H - 44);
+    x.strokeStyle = "rgba(148,180,255,.15)"; x.fillStyle = "#a9b8d8"; x.font = "11px system-ui";
+    for (let g = 0; g <= 4; g++) { const v = min + (max - min) * g / 4, y = Y(v); x.beginPath(); x.moveTo(52, y); x.lineTo(W - 8, y); x.stroke(); x.fillText(v.toFixed(0), 4, y + 4); }
+    const bw = Math.max(2, (W - 64) / data.length * 0.65), step = (W - 64) / data.length;
+    data.forEach((c, i) => { const cx = 56 + i * step; x.strokeStyle = x.fillStyle = c.c >= c.o ? "#20d9a0" : "#ff6b6b";
+      x.beginPath(); x.moveTo(cx, Y(c.h)); x.lineTo(cx, Y(c.l)); x.stroke();
+      x.fillRect(cx - bw / 2, Y(Math.max(c.o, c.c)), bw, Math.max(1, Math.abs(Y(c.o) - Y(c.c)))); });
+    x.fillStyle = "#a9b8d8";
+    x.fillText(fmtTime(data[0].t), 52, H - 6);
+    const lt = fmtTime(data[data.length - 1].t); x.fillText(lt, W - 8 - x.measureText(lt).width, H - 6);
+  }
+  return { loadData, marketOpen, fmtINR, signed, fmtTime, fmtDate, sma, rsi, backtest, drawChart, get source() { return source; } };
+})();
