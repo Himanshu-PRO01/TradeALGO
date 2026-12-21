@@ -106,37 +106,56 @@ async function aiApi(request, env) {
   const userText = context
     ? "TradeALGO context (only these numbers may be used):\n" + context + "\n\nUser question:\n" + question
     : question;
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 20000);
-  try {
-    const r = await fetch("https://integrate.api.nvidia.com/v1/chat/completions", {
-      method: "POST",
-      signal: controller.signal,
-      headers: {
-        "Authorization": "Bearer " + env.NVIDIA_API_KEY,
-        "Content-Type": "application/json",
-        "Accept": "application/json"
-      },
-      body: JSON.stringify({
-        model: env.NVIDIA_MODEL || "meta/llama-3.1-8b-instruct",
-        messages: [
-          { role: "system", content: AI_SYSTEM_PROMPT },
-          { role: "user", content: userText }
-        ],
-        temperature: 0.4,
-        max_tokens: 500,
-        stream: false
-      })
-    });
-    if (!r.ok) return aiJson({ error: "AI service unavailable right now" }, 502);
-    const j = await r.json().catch(() => null);
-    const answer = j && j.choices && j.choices[0] && j.choices[0].message &&
-      String(j.choices[0].message.content || "").trim();
-    if (!answer) return aiJson({ error: "AI service unavailable right now" }, 502);
-    return aiJson({ answer: answer.slice(0, 6000), source: "Nvidia AI" });
-  } catch {
-    return aiJson({ error: "AI service unavailable right now" }, 502);
-  } finally { clearTimeout(timer); }
+  // Free hosted models badalte rehte hain (purana llama-3.1-8b Aug 2026 me
+  // deprecated ho gaya tha) — isliye fallback chain: ek model 400/404/410
+  // de toh agla try karo. NVIDIA_MODEL set ho toh wo sabse pehle.
+  const models = [...new Set([
+    env.NVIDIA_MODEL,
+    "nvidia/nemotron-3.5-lightning-30b-a3b",
+    "z-ai/glm-5.3-flash",
+    "minimaxai/minimax-m3.1-flash",
+    "moonshotai/kimi-k3.1-pro",
+    "nvidia/nemotron-3.5-bolt-e4b"
+  ].filter(Boolean))];
+  let upstreamStatus = 0;
+  for (const model of models) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 20000);
+    try {
+      const r = await fetch("https://integrate.api.nvidia.com/v1/chat/completions", {
+        method: "POST",
+        signal: controller.signal,
+        headers: {
+          "Authorization": "Bearer " + env.NVIDIA_API_KEY,
+          "Content-Type": "application/json",
+          "Accept": "application/json"
+        },
+        body: JSON.stringify({
+          model,
+          messages: [
+            { role: "system", content: AI_SYSTEM_PROMPT },
+            { role: "user", content: userText }
+          ],
+          temperature: 0.4,
+          max_tokens: 500,
+          stream: false
+        })
+      });
+      upstreamStatus = r.status;
+      if (!r.ok) {
+        // Model gaya/available nahi (400/404/410/422) ya upstream busy (503)
+        // toh agla model; key galat (401/403) ho toh ruk jao.
+        if ([400, 404, 410, 422, 503].includes(r.status)) continue;
+        break;
+      }
+      const j = await r.json().catch(() => null);
+      const answer = j && j.choices && j.choices[0] && j.choices[0].message &&
+        String(j.choices[0].message.content || "").trim();
+      if (answer) return aiJson({ answer: answer.slice(0, 6000), source: "Nvidia AI", model });
+    } catch { upstreamStatus = upstreamStatus || 0; }
+    finally { clearTimeout(timer); }
+  }
+  return aiJson({ error: "AI service unavailable right now", upstreamStatus }, 502);
 }
 
 export default {
