@@ -3,12 +3,49 @@
 const $ = id => document.getElementById(id);
 const NAV = ["how","build","desk","position","journal","practice","breakeven","backtest","dynamic","reality","testlab","research","builder","aiagent","autotester","scanner","memebot","paper","sandbox","upstox","alerts","markets","profile","feedback","tick","agentlab","swarm","openalgo","live"];
 let tickTimer = null;
+const INFO_PAGES = ["how","build","dynamic","paper","sandbox","upstox","alerts","profile","openalgo","live","memebot"];
+const DO_THIS = {
+ desk:"Start here: <b>1)</b> Strategy Builder me idea test karo <b>2)</b> Paper Trading record dekho <b>3)</b> AI Agent se sawal poochho. Neeche price/chart sirf dekhne ke liye hai.",
+ how:"Info page hai — sirf padho, yahan kuch chalana nahi hai.",
+ build:"Info page hai — padho, phir Strategy Builder kholo.",
+ position:"Numbers bharo, phir <b>Calculate</b> dabao.",
+ journal:"Trade ki detail bharo, phir <b>Add to journal</b> dabao.",
+ practice:"<b>Buy</b> dabao paper position kholne ke liye, <b>Sell</b> dabao band karne ke liye.",
+ breakeven:"Numbers bharo, phir <b>Calculate breakeven</b> dabao.",
+ backtest:"Tab chuno, phir <b>run all 4</b> dabao — result charges ke baad dikhega.",
+ dynamic:"Info page hai — option premium ka sach samjho, yahan trade nahi hota.",
+ reality:"Trades/day bharo, phir button dabao — charges ka sach dikhega.",
+ testlab:"Button dabao — saari ideas real data par test hongi.",
+ research:"Kuch karna nahi — market ki halat khud load hogi, bas padho.",
+ builder:"<b>Step 1</b> idea chuno, <b>Step 2</b> paisa/risk, <b>Step 3 RUN THE TEST</b> dabao.",
+ aiagent:"Sawal likho, phir <b>Ask AI</b> dabao. Jawab Hinglish me bhi aa sakta hai.",
+ autotester:"Button dabao — har idea har risk par test hogi.",
+ scanner:"Button dabao — ideas rank hokar dikhengi.",
+ memebot:"Info/UI preview hai — bot abhi bana nahi, buttons band hain.",
+ paper:"Info page hai — 90-day paper record padho, yahan trade nahi hota.",
+ sandbox:"Locked info page hai — owner login chahiye, tumhe kuch nahi karna.",
+ upstox:"Locked info page hai — owner login chahiye, tumhe kuch nahi karna.",
+ alerts:"Locked info page hai — owner login chahiye, tumhe kuch nahi karna.",
+ markets:"Kuch karna nahi — price/chart khud load hoga. Fresh chahiye toh Refresh dabao.",
+ profile:"Info page hai — apna paper record aur plan padho.",
+ feedback:"Page chuno, message likho, phir button dabao.",
+ tick:"<b>Start simulation</b> dabao — ye practice ticks hain, asli price nahi.",
+ agentlab:"Button dabao — 3 agents real data par test honge.",
+ swarm:"Button dabao — market mood dikhega, prediction nahi.",
+ openalgo:"Locked info page hai — live order yahan se kabhi nahi jata.",
+ live:"Locked hai — live trading band hai, paper hi chalega."
+};
+document.querySelectorAll("#nav a").forEach(a=>{
+  const info = INFO_PAGES.includes(a.dataset.p);
+  a.insertAdjacentHTML("beforeend", `<span class="nav-badge ${info?"info":"work"}">${info?"INFO":"WORKING"}</span>`);
+});
+
 
 function route() {
   let h = (location.hash || "#desk").slice(1);
   if (!NAV.includes(h)) h = "desk";
   if (tickTimer) { clearInterval(tickTimer); tickTimer = null; }
-  $("page").innerHTML = window.TA_PAGES[h]();
+  $("page").innerHTML = `<div class="do-this"><span class="nav-badge ${INFO_PAGES.includes(h)?"info":"work"}">${INFO_PAGES.includes(h)?"INFO PAGE":"WORKING TOOL"}</span><span>${DO_THIS[h]||""}</span></div>` + window.TA_PAGES[h]();
   document.querySelectorAll("#nav a").forEach(a => a.classList.toggle("active", a.dataset.p === h));
   document.body.classList.remove("side-open");
   window.scrollTo(0, 0);
