@@ -621,3 +621,7 @@ footer{
 #nav a{display:flex;align-items:center;gap:8px}
 .do-this{display:flex;gap:12px;align-items:flex-start;margin:0 0 16px;padding:13px 16px;border-radius:14px;border:1px solid rgba(56,189,248,.35);background:rgba(37,99,235,.12);font-size:15px;line-height:1.55;color:var(--text)}
 .do-this .nav-badge{margin:2px 0 0;font-size:10px;white-space:nowrap}
+.page-video{margin:0 0 18px;padding:14px;border-radius:18px;border:1px solid var(--border,rgba(148,163,184,.25));background:rgba(15,23,42,.55)}
+.page-video .pv-head{font-size:15px;font-weight:600;margin:0 0 10px;color:var(--text)}
+.page-video .pv-head span{font-weight:400;opacity:.75;font-size:13px}
+.page-video video{display:block;width:100%;max-width:720px;aspect-ratio:16/9;border-radius:12px;background:#0a1022}

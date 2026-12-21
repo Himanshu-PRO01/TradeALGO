@@ -45,13 +45,30 @@ function route() {
   let h = (location.hash || "#desk").slice(1);
   if (!NAV.includes(h)) h = "desk";
   if (tickTimer) { clearInterval(tickTimer); tickTimer = null; }
-  $("page").innerHTML = `<div class="do-this"><span class="nav-badge ${INFO_PAGES.includes(h)?"info":"work"}">${INFO_PAGES.includes(h)?"INFO PAGE":"WORKING TOOL"}</span><span>${DO_THIS[h]||""}</span></div>` + window.TA_PAGES[h]();
+  $("page").innerHTML = `<div class="do-this"><span class="nav-badge ${INFO_PAGES.includes(h)?"info":"work"}">${INFO_PAGES.includes(h)?"INFO PAGE":"WORKING TOOL"}</span><span>${DO_THIS[h]||""}</span></div>`
+    + `<div class="page-video"><div class="pv-head">▶ Watch: how this page works <span>(13 sec, English)</span></div><video id="pageVideo" controls preload="none" playsinline></video></div>`
+    + window.TA_PAGES[h]();
+  loadPageVideo(h);
   document.querySelectorAll("#nav a").forEach(a => a.classList.toggle("active", a.dataset.p === h));
   document.body.classList.remove("side-open");
   window.scrollTo(0, 0);
   (BIND[h] || (() => {}))();
 }
 addEventListener("hashchange", route);
+
+/* Page explainer video: one small data file per page, loaded only when opened. */
+function loadPageVideo(h) {
+  const v = $("pageVideo"); if (!v) return;
+  const s = document.createElement("script");
+  s.src = `assets/videos/${h}.js`;
+  s.onload = () => {
+    if (window.TA_VIDEO && window.TA_VIDEO.id === h && document.body.contains(v)) {
+      v.poster = window.TA_VIDEO.poster; v.src = window.TA_VIDEO.src;
+    }
+  };
+  s.onerror = () => { const box = v.closest(".page-video"); if (box) box.style.display = "none"; };
+  document.head.appendChild(s);
+}
 
 async function priceInto(priceId, metaId, statusId) {
   try {
