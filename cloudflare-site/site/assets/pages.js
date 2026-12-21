@@ -208,9 +208,9 @@ memebot: () => `
    <div class="mb-row"><span>Stop Loss</span><b>-14%</b></div><div class="mb-row"><span>Score filter</span><b>65+</b></div>
    <button class="btn mb-wide" disabled>Bot coming soon</button><p class="sub">Paper order · No real funds used</p>
    <h3 style="margin-top:18px">BOT CONTROLS</h3>
-   <div class="mb-row"><span>Auto Scanner</span><span class="mb-toggle"></span></div>
-   <div class="mb-row"><span>Risk Guard</span><span class="mb-toggle"></span></div>
-   <div class="mb-row"><span>Auto Take Profit</span><span class="mb-toggle"></span></div>
+   <div class="mb-row"><span>Auto Scanner</span><span class="mb-toggle off" aria-disabled="true" title="Bot not built yet">OFF</span></div>
+   <div class="mb-row"><span>Risk Guard</span><span class="mb-toggle off" aria-disabled="true" title="Bot not built yet">OFF</span></div>
+   <div class="mb-row"><span>Auto Take Profit</span><span class="mb-toggle off" aria-disabled="true" title="Bot not built yet">OFF</span></div>
   </section>
   <section class="card mb-panel mb-radar-card"><div class="mb-head"><div><h3>TOKEN NETWORK SCANNER</h3><p class="sub">Sample tokens · design preview only</p></div><span class="pill green">PREVIEW</span></div>
    <div class="mb-radar"><div class="mb-sweep"></div><div class="mb-center">🐸<b>SAMPLE</b><span class="up">+12.84%</span></div>
@@ -219,7 +219,7 @@ memebot: () => `
    <div class="mb-stats"><span>Scanned<b>142</b></span><span>Signals<b>6</b></span><span>Best sample<b class="up">SAMPLE +12.84%</b></span></div>
   </section>
   <section class="card mb-panel mb-chart"><h3>SAMPLE / SOL <span class="up">▲ 12.84%</span></h3><p class="sub">Sample chart · not live data</p>
-   <svg viewBox="0 0 320 180" class="mb-svg">${Array.from({length:24},(_,i)=>{const y=150-i*4+((i*37)%29)-14,h=18+((i*23)%30);return `<rect x="${8+i*13}" y="${y}" width="7" height="${h}" rx="2" fill="${i%4==3?"#ff5c7a":"#20d9a0"}"/>`}).join("")}<polyline points="0,150 60,132 120,118 180,92 240,70 320,42" fill="none" stroke="#8b7cff" stroke-width="2"/></svg>
+   <svg viewBox="0 0 320 180" class="mb-svg">${Array.from({length:24},(_,i)=>{const y=150-i*4+((i*37)%29)-14,h=18+((i*23)%30);return `<rect x="${8+i*13}" y="${y}" width="7" height="${h}" rx="2" fill="${i%4==3?"#ff5c7a":"#20d9a0"}"/>`}).join("")}<polyline points="8,148 64,132 122,118 180,94 238,72 312,46" fill="none" stroke="#8b7cff" stroke-width="2"/></svg>
    <div class="mb-row"><span>RSI (14)</span><b>68.42</b></div><div class="mb-row"><span>Liquidity</span><b>$482.6K</b></div>
    <div class="mb-book"><div><b class="up">Bids</b><p>0.0001831 · 12.4K</p><p>0.0001826 · 9.8K</p></div><div><b class="down">Asks</b><p>0.0001852 · 8.1K</p><p>0.0001858 · 6.7K</p></div></div>
   </section>
