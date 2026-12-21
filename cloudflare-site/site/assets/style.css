@@ -595,6 +595,7 @@ footer{
 .mb-grid{display:grid;grid-template-columns:300px minmax(0,1fr) 340px;gap:14px;align-items:stretch}
 .mb-panel{margin:0}.mb-head{display:flex;justify-content:space-between;gap:10px;align-items:start}
 .mb-token{font-size:19px;margin:12px 0}.mb-token small{display:block;color:#9fb2d8;font-size:12px}
+.mb-price{display:flex;align-items:baseline;gap:8px;white-space:nowrap;font-size:clamp(24px,2vw,32px)}.mb-price .up{font-size:15px;white-space:nowrap}
 .mb-buysell{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0}.mb-buysell button{min-height:48px;border:0;border-radius:12px;background:linear-gradient(135deg,#20d9a0,#0a7d4f);color:#fff;font-weight:900;opacity:.55}.mb-buysell .sell{background:linear-gradient(135deg,#ff5c7a,#8f1d35)}
 .mb-exec label{display:block;color:#9fb2d8;font-size:13px}.mb-exec input{width:100%;margin-top:6px}
 .mb-row{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid #ffffff14;color:#c9d6f0}
@@ -603,7 +604,7 @@ footer{
 .mb-sweep{position:absolute;inset:0;background:conic-gradient(from 0deg,#20d9a055,transparent 18%);animation:mb-spin 5s linear infinite}
 @keyframes mb-spin{to{transform:rotate(360deg)}}
 .mb-center{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);text-align:center;font-size:34px}.mb-center b{display:block;font-size:15px;color:#fff}.mb-center span{font-size:13px}
-.mb-node{position:absolute;transform:translate(-50%,-50%);text-align:center;color:#fff;font-size:12px;text-shadow:0 2px 8px #000}.mb-node i{display:block;color:#20d9a0;font-size:20px;font-style:normal}.mb-node span{display:block;color:#20d9a0}
+.mb-node{position:absolute;z-index:2;min-width:58px;transform:translate(-50%,-50%);text-align:center;color:#fff;font-size:12px;line-height:1.25;white-space:nowrap;text-shadow:0 2px 8px #000}.mb-node i{display:block;color:#20d9a0;font-size:20px;font-style:normal}.mb-node span{display:block;color:#20d9a0;white-space:nowrap}
 .mb-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;color:#9fb2d8}.mb-stats b{display:block;color:#fff;font-size:19px;margin-top:4px}
 .mb-svg{width:100%;height:auto;background:#07101f88;border:1px solid #ffffff14;border-radius:14px;margin:12px 0}
 .mb-book{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}.mb-book p{color:#c9d6f0;font-size:13px}

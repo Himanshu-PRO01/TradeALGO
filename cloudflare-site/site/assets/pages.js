@@ -202,7 +202,7 @@ memebot: () => `
  <div class="mb-grid">
   <section class="card mb-panel mb-exec"><h3>TRADE EXECUTION</h3>
    <div class="mb-token">🐸 <b>SAMPLE / SOL</b><small>Memecoin · Solana · sample</small></div>
-   <p class="sub">Sample price</p><div class="big">$0.0001847 <span class="up">▲ 12.84%</span></div>
+   <p class="sub">Sample price</p><div class="big mb-price"><span>$0.0001847</span><span class="up">▲ 12.84%</span></div>
    <div class="mb-buysell"><button disabled>BUY</button><button class="sell" disabled>SELL</button></div>
    <label>Amount (SOL)<input value="0.50" disabled></label>
    <div class="mb-row"><span>Stop Loss</span><b>-14%</b></div><div class="mb-row"><span>Score filter</span><b>65+</b></div>
@@ -214,7 +214,7 @@ memebot: () => `
   </section>
   <section class="card mb-panel mb-radar-card"><div class="mb-head"><div><h3>TOKEN NETWORK SCANNER</h3><p class="sub">Sample tokens · design preview only</p></div><span class="pill green">PREVIEW</span></div>
    <div class="mb-radar"><div class="mb-sweep"></div><div class="mb-center">🐸<b>SAMPLE</b><span class="up">+12.84%</span></div>
-   ${[["WIF","+8.21%",18,8],["BONK","+6.47%",72,10],["DOGE","+3.19%",86,30],["PEPE","+9.63%",84,58],["POPCAT","+4.72%",70,84],["MEW","-1.24%",44,90],["MYRO","+2.08%",14,78],["BOME","+5.36%",4,52],["SLERF","+7.15%",10,26]].map(t=>`<div class="mb-node" style="left:${t[2]}%;top:${t[3]}%"><i>●</i><b>${t[0]}</b><span>${t[1]}</span></div>`).join("")}
+   ${[["WIF","+8.21%",25,15],["BONK","+6.47%",68,15],["DOGE","+3.19%",80,33],["PEPE","+9.63%",79,59],["POPCAT","+4.72%",67,79],["MEW","-1.24%",45,84],["MYRO","+2.08%",21,75],["BOME","+5.36%",14,52],["SLERF","+7.15%",17,30]].map(t=>`<div class="mb-node" style="left:${t[2]}%;top:${t[3]}%"><i>●</i><b>${t[0]}</b><span>${t[1]}</span></div>`).join("")}
    </div>
    <div class="mb-stats"><span>Scanned<b>142</b></span><span>Signals<b>6</b></span><span>Best sample<b class="up">SAMPLE +12.84%</b></span></div>
   </section>
