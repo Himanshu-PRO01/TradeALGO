@@ -52,33 +52,40 @@ function textFromAiValue(v) {
 function cleanAiAnswer(raw) {
   let t = String(raw || "").trim();
   if (!t) return "";
-  // <think>...</think> type blocks hatao
   t = t.replace(/<\s*(think|thinking|reasoning|thought)\s*>[\s\S]*?<\s*\/\s*\1\s*>/gi, "").trim();
   t = t.replace(/<\s*\/?\s*(think|thinking|reasoning|thought)\s*>/gi, "").trim();
-  const thinkingStart = /^(here'?s\s+(a\s+)?(thinking|thought|reasoning)|thinking\s+process|thought\s+process|reasoning\s*:|let\s+me\s+think|i\s+need\s+to\s+(think|analy[sz]e|consider)|the\s+user\s+(is\s+asking|asks|wants)|we\s+need\s+to\s+(answer|respond|explain))\b/i;
-  if (thinkingStart.test(t)) {
-    // Final-answer marker mile toh uske baad wala hissa hi jawab hai
-    const marker = /(?:^|\n)\s*(?:\*\*)?\s*(final\s+answer|final\s+response|answer|jawab|final)\s*(?:\*\*)?\s*[:\-]\s*/gi;
-    let last = null, m;
-    while ((m = marker.exec(t)) !== null) last = m;
-    if (last) {
-      t = t.slice(last.index + last[0].length).trim();
-    } else {
-      // Marker nahi: meta/thinking paragraphs chhodo, aakhri saaf
-      // paragraphs rakho. Sab meta nikle toh khaali (agla model).
-      const meta = /^(here'?s|thinking|thought|reasoning|let\s+me|let'?s|i\s+(need|should|will|must|can)|we\s+(need|should|must)|the\s+user|first[,\s]|step\s*\d|analy[sz]e|consider|note\s*:|in\s+summary\s+of\s+my\s+thinking)/i;
-      const paras = t.split(/\n\s*\n/).map(p => p.trim()).filter(Boolean);
-      const clean = paras.filter(p => !meta.test(p));
-      t = clean.length ? clean.slice(-3).join("\n\n") : "";
-    }
+  // Final marker mile toh uske baad wala hi jawab
+  const marker = /(?:^|\n)\s*(?:\*\*)?\s*(final\s+answer|final\s+response|final|answer|jawab)\s*(?:\*\*)?\s*[:\-]\s*/gi;
+  let last=null,m; while((m=marker.exec(t))!==null) last=m;
+  if (last && /draft|critique|attempt|check|thinking|reasoning/i.test(t.slice(0,last.index)))
+    t=t.slice(last.index+last[0].length).trim();
+  // Draft/Critique/Attempt/Check type meta paragraphs hamesha hatao,
+  // chahe thinking-start ho ya na ho. Bullet/final saaf paras rakho.
+  const metaHead=/^(?:[-*•]\s*)?(?:\*\*)?\s*(draft|critique|attempt|check|thinking|thought|reasoning|analysis|plan|revision|review|self[-\s]?check|internal|note\s+to\s+self)\b\s*(?:\d+)?\s*(?:\*\*)?\s*[:\-.)]/i;
+  const metaPara=/^(here'?s\s+(a\s+)?(thinking|thought|reasoning|draft)|thinking\s+process|thought\s+process|let\s+me\s+(think|draft|check)|let'?s\s+(think|draft|check)|i\s+(need|should|will|must)\s+to\s+(think|analy[sz]e|consider|draft|check|answer|respond|explain)|we\s+(need|should|must)\s+to\s+(answer|respond|explain|draft|check)|the\s+user\s+(is\s+asking|asks|wants)|first[,:\s]+(i|we|let)|step\s*\d+\s*[:.)])/i;
+  const paras=t.split(/\n\s*\n/).map(x=>x.trim()).filter(Boolean);
+  const kept=[];
+  for (const para of paras) {
+    // Para ke andar meta-labelled lines bhi kaato, baaki lines rakho
+    const lines=para.split(/\n/).filter(line=>!metaHead.test(line.trim()));
+    const cleaned=lines.join("\n").trim();
+    if (!cleaned) continue;
+    if (metaHead.test(cleaned) || metaPara.test(cleaned)) continue;
+    // Meta shabdon se bhara para (draft/critique baar-baar) bhi chhodo,
+    // jab tak wo bullet list na ho
+    const metaHits=(cleaned.match(/\b(draft|critique|attempt|self[-\s]?check)\b/gi)||[]).length;
+    const isBullet=/^[-*•]\s/m.test(cleaned);
+    if (metaHits>=2 && !isBullet) continue;
+    kept.push(cleaned);
   }
+  // Agar kuch meta tha aur saaf paras bache, wahi jawab; sab meta toh khaali
+  if (kept.length!==paras.length) t=kept.join("\n\n").trim();
   if (!t) return "";
-  // Cap: max ~120 words, sentence boundary par saaf kaato
-  const words = t.split(/\s+/);
-  if (words.length > 120) {
-    let cut = words.slice(0, 120).join(" ");
-    const end = Math.max(cut.lastIndexOf(". "), cut.lastIndexOf("! "), cut.lastIndexOf("? "), cut.lastIndexOf("। "));
-    t = end > 200 ? cut.slice(0, end + 1) : cut.replace(/[\s,;:]+$/, "") + "…";
+  const words=t.split(/\s+/);
+  if (words.length>120) {
+    let cut=words.slice(0,120).join(" ");
+    const end=Math.max(cut.lastIndexOf(". "),cut.lastIndexOf("! "),cut.lastIndexOf("? "),cut.lastIndexOf("। "));
+    t=end>200?cut.slice(0,end+1):cut.replace(/[\s,;:]+$/,"")+"…";
   }
   return t.trim();
 }
@@ -199,11 +206,11 @@ async function aiApi(request, env) {
   // de toh agla try karo. NVIDIA_MODEL set ho toh wo sabse pehle.
   const models = [...new Set([
     env.NVIDIA_MODEL,
-    "z-ai/glm-5.3-flash",
     "minimaxai/minimax-m3.1-flash",
+    "moonshotai/kimi-k3.1-pro",
+    "z-ai/glm-5.3-flash",
     "nvidia/nemotron-3.5-bolt-e4b",
-    "nvidia/nemotron-3.5-lightning-30b-a3b",
-    "moonshotai/kimi-k3.1-pro"
+    "nvidia/nemotron-3.5-lightning-30b-a3b"
   ].filter(Boolean))];
   let upstreamStatus = 0;
   const attempts = [];
