@@ -61,7 +61,7 @@ function cleanAiAnswer(raw) {
     t=t.slice(last.index+last[0].length).trim();
   // Draft/Critique/Attempt/Check type meta paragraphs hamesha hatao,
   // chahe thinking-start ho ya na ho. Bullet/final saaf paras rakho.
-  const metaHead=/^(?:[-*•]\s*)?(?:\*\*)?\s*(draft|critique|attempt|check|thinking|thought|reasoning|analysis|plan|revision|review|self[-\s]?check|internal|note\s+to\s+self)\b\s*(?:\d+)?\s*(?:\*\*)?\s*[:\-.)]/i;
+  const metaHead=/^(?:[-*•]\s*)?(?:\d+\s*[.)]\s*)?(?:\*\*)?\s*(analy[sz]e|identify|draft|critique|attempt|check|thinking|thought|reasoning|analysis|plan|revision|review|self[-\s]?check|internal|note\s+to\s+self)\b[^:\n]{0,60}?(?:\*\*)?\s*[:\-.)]/i;
   const metaPara=/^(here'?s\s+(a\s+)?(thinking|thought|reasoning|draft)|thinking\s+process|thought\s+process|let\s+me\s+(think|draft|check)|let'?s\s+(think|draft|check)|i\s+(need|should|will|must)\s+to\s+(think|analy[sz]e|consider|draft|check|answer|respond|explain)|we\s+(need|should|must)\s+to\s+(answer|respond|explain|draft|check)|the\s+user\s+(is\s+asking|asks|wants)|first[,:\s]+(i|we|let)|step\s*\d+\s*[:.)])/i;
   const paras=t.split(/\n\s*\n/).map(x=>x.trim()).filter(Boolean);
   const kept=[];
@@ -81,13 +81,16 @@ function cleanAiAnswer(raw) {
   // Agar kuch meta tha aur saaf paras bache, wahi jawab; sab meta toh khaali
   if (kept.length!==paras.length) t=kept.join("\n\n").trim();
   if (!t) return "";
+  // Leak phir bhi bacha ho (Analyze User Input / thinking process type)
+  // toh poora jawab reject — agla model try hoga, leak user tak nahi jayega.
+  if (/analy[sz]e\s+(the\s+)?user\s+input|thinking\s+process|thought\s+process|chain[-\s]of[-\s]thought|identify\s+(the\s+)?key\s+points/i.test(t)) return "";
   const words=t.split(/\s+/);
   if (words.length>120) {
     let cut=words.slice(0,120).join(" ");
     const end=Math.max(cut.lastIndexOf(". "),cut.lastIndexOf("! "),cut.lastIndexOf("? "),cut.lastIndexOf("। "));
     t=end>200?cut.slice(0,end+1):cut.replace(/[\s,;:]+$/,"")+"…";
   }
-  return t.trim();
+  return t.replace(/^\*\*\s*/,"").replace(/\s*\*\*$/,"").trim();
 }
 
 function extractAiAnswer(j) {
@@ -215,9 +218,26 @@ async function aiApi(request, env) {
   let upstreamStatus = 0;
   const attempts = [];
   for (const model of models) {
+    // Nemotron reasoning leak karta hai ("Analyze User Input...") —
+    // /no_think + enable_thinking:false se thinking band karne ki koshish.
+    // kwargs support na ho toh 400 par bina kwargs dobara try.
+    const isNemotron = /nemotron/i.test(model);
+    const variants = isNemotron ? [true, false] : [false];
+    for (const withKwargs of variants) {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 25000);
     try {
+      const payload = {
+        model,
+        messages: [
+          { role: "system", content: AI_SYSTEM_PROMPT + (isNemotron ? " /no_think" : "") },
+          { role: "user", content: userText + (isNemotron ? "\n/no_think" : "") }
+        ],
+        temperature: 0.4,
+        max_tokens: 800,
+        stream: false
+      };
+      if (withKwargs) payload.chat_template_kwargs = { enable_thinking: false };
       const r = await fetch("https://integrate.api.nvidia.com/v1/chat/completions", {
         method: "POST",
         signal: controller.signal,
@@ -226,33 +246,26 @@ async function aiApi(request, env) {
           "Content-Type": "application/json",
           "Accept": "application/json"
         },
-        body: JSON.stringify({
-          model,
-          messages: [
-            { role: "system", content: AI_SYSTEM_PROMPT },
-            { role: "user", content: userText }
-          ],
-          temperature: 0.4,
-          max_tokens: 800,
-          stream: false
-        })
+        body: JSON.stringify(payload)
       });
       upstreamStatus = r.status;
       if (!r.ok) {
         // Model gaya/available nahi (400/404/410/422) ya upstream busy (503)
         // toh agla model; key galat (401/403) ho toh ruk jao.
-        if ([400, 404, 410, 422, 503].includes(r.status)) continue;
-        break;
+        if (withKwargs && [400, 422].includes(r.status)) continue; // bina kwargs retry
+        if ([400, 404, 410, 422, 503].includes(r.status)) break; // agla model
+        return aiJson({ error: "AI service unavailable right now", upstreamStatus, debug: attempts[attempts.length - 1] || null, attempts }, 502);
       }
       const raw = await r.text().catch(() => "");
       const parsed = parseAiBody(raw);
       const answer = parsed.streamed || extractAiAnswer(parsed.json);
       attempts.push({ model, status: r.status, ...aiDebugShape(parsed.json, raw, parsed.kind) });
       if (answer) return aiJson({ answer: answer.slice(0, 1500), source: "Nvidia AI", model });
-      // 200 but empty content — agla model try karo; debug shape attempts me hai.
-      continue;
-    } catch { upstreamStatus = upstreamStatus || 0; }
+      // 200 but empty/leak-rejected — agla model try karo; debug attempts me hai.
+      break;
+    } catch { upstreamStatus = upstreamStatus || 0; break; }
     finally { clearTimeout(timer); }
+    }
   }
   return aiJson({ error: "AI service unavailable right now", upstreamStatus, debug: attempts[attempts.length - 1] || null, attempts }, 502);
 }
