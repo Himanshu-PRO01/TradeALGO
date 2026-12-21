@@ -59,7 +59,8 @@ const AI_SYSTEM_PROMPT = [
   "Never advise placing a live/real-money order. TradeALGO live orders are OFF; suggest testing and paper trading first.",
   "Use only numbers explicitly provided in the user context. Do not invent prices, candles, returns, win rates or market state.",
   "Market data on TradeALGO is delayed Yahoo Finance data, not a live tick. Say this when price/market timing matters.",
-  "This is education, not personalised financial advice. Mention risk when relevant."
+  "This is education, not personalised financial advice. Mention risk when relevant.",
+  "Do not show thinking or reasoning. Give the final answer only, in at most 120 words."
 ].join(" ");
 const AI_RATE = new Map(); // best-effort per-isolate limit; Cloudflare isolates alag ho sakte hain
 
@@ -88,17 +89,52 @@ function textFromAiValue(v) {
   return "";
 }
 
+/* Reasoning models kabhi thinking process hi bhej dete hain
+   ("Here's a thinking process...") — user ko sirf final jawab dikhe.
+   Content hamesha pehle; reasoning sirf content khaali ho tab,
+   aur thinking hissa kaat kar. Safai ke baad kuch na bache toh
+   khaali return karo taaki agla model try ho — leak se behtar hai. */
+function cleanAiAnswer(raw) {
+  let t = String(raw || "").trim();
+  if (!t) return "";
+  // <think>...</think> type blocks hatao
+  t = t.replace(/<\s*(think|thinking|reasoning|thought)\s*>[\s\S]*?<\s*\/\s*\1\s*>/gi, "").trim();
+  t = t.replace(/<\s*\/?\s*(think|thinking|reasoning|thought)\s*>/gi, "").trim();
+  const thinkingStart = /^(here'?s\s+(a\s+)?(thinking|thought|reasoning)|thinking\s+process|thought\s+process|reasoning\s*:|let\s+me\s+think|i\s+need\s+to\s+(think|analy[sz]e|consider)|the\s+user\s+(is\s+asking|asks|wants)|we\s+need\s+to\s+(answer|respond|explain))\b/i;
+  if (thinkingStart.test(t)) {
+    // Final-answer marker mile toh uske baad wala hissa hi jawab hai
+    const marker = /(?:^|\n)\s*(?:\*\*)?\s*(final\s+answer|final\s+response|answer|jawab|final)\s*(?:\*\*)?\s*[:\-]\s*/gi;
+    let last = null, m;
+    while ((m = marker.exec(t)) !== null) last = m;
+    if (last) {
+      t = t.slice(last.index + last[0].length).trim();
+    } else {
+      // Marker nahi: meta/thinking paragraphs chhodo, aakhri saaf
+      // paragraphs rakho. Sab meta nikle toh khaali (agla model).
+      const meta = /^(here'?s|thinking|thought|reasoning|let\s+me|let'?s|i\s+(need|should|will|must|can)|we\s+(need|should|must)|the\s+user|first[,\s]|step\s*\d|analy[sz]e|consider|note\s*:|in\s+summary\s+of\s+my\s+thinking)/i;
+      const paras = t.split(/\n\s*\n/).map(p => p.trim()).filter(Boolean);
+      const clean = paras.filter(p => !meta.test(p));
+      t = clean.length ? clean.slice(-3).join("\n\n") : "";
+    }
+  }
+  if (!t) return "";
+  // Cap: max ~120 words, sentence boundary par saaf kaato
+  const words = t.split(/\s+/);
+  if (words.length > 120) {
+    let cut = words.slice(0, 120).join(" ");
+    const end = Math.max(cut.lastIndexOf(". "), cut.lastIndexOf("! "), cut.lastIndexOf("? "), cut.lastIndexOf("। "));
+    t = end > 200 ? cut.slice(0, end + 1) : cut.replace(/[\s,;:]+$/, "") + "…";
+  }
+  return t.trim();
+}
+
 function extractAiAnswer(j) {
   const choice = j && j.choices && j.choices[0];
   const msg = choice && choice.message;
   const delta = choice && choice.delta;
-  const candidates = [
+  const contentCandidates = [
     msg && msg.content,
     delta && delta.content,
-    msg && msg.reasoning_content,
-    delta && delta.reasoning_content,
-    msg && msg.reasoning,
-    delta && delta.reasoning,
     msg && msg.text,
     delta && delta.text,
     choice && choice.text,
@@ -106,8 +142,19 @@ function extractAiAnswer(j) {
     j && j.response,
     j && j.answer
   ];
-  for (const c of candidates) {
-    const t = textFromAiValue(c);
+  for (const c of contentCandidates) {
+    const t = cleanAiAnswer(textFromAiValue(c));
+    if (t) return t;
+  }
+  // Reasoning sirf tab, jab content bilkul khaali ho — aur saaf karke.
+  const reasoningCandidates = [
+    msg && msg.reasoning_content,
+    delta && delta.reasoning_content,
+    msg && msg.reasoning,
+    delta && delta.reasoning
+  ];
+  for (const c of reasoningCandidates) {
+    const t = cleanAiAnswer(textFromAiValue(c));
     if (t) return t;
   }
   return "";
@@ -118,7 +165,7 @@ function extractAiAnswer(j) {
 function parseAiBody(raw) {
   const text = String(raw || "");
   try { return { json: JSON.parse(text), streamed: "", kind: "json" }; } catch {}
-  let streamed = "", last = null, chunks = 0;
+  let streamed = "", streamedReasoning = "", last = null, chunks = 0;
   for (const line of text.split(/\r?\n/)) {
     const m = line.match(/^data:\s*(.+)$/);
     if (!m || m[1].trim() === "[DONE]") continue;
@@ -127,10 +174,11 @@ function parseAiBody(raw) {
       last = j; chunks++;
       const ch = j && j.choices && j.choices[0];
       const d = (ch && (ch.delta || ch.message)) || {};
-      streamed += (typeof d.content === "string" ? d.content : textFromAiValue(d.content)) || (typeof d.reasoning_content === "string" ? d.reasoning_content : textFromAiValue(d.reasoning_content)) || "";
+      streamed += (typeof d.content === "string" ? d.content : textFromAiValue(d.content)) || "";
+      streamedReasoning += (typeof d.reasoning_content === "string" ? d.reasoning_content : textFromAiValue(d.reasoning_content)) || (typeof d.reasoning === "string" ? d.reasoning : textFromAiValue(d.reasoning)) || "";
     } catch {}
   }
-  if (chunks) return { json: last, streamed: streamed.trim(), kind: "sse:" + chunks };
+  if (chunks) return { json: last, streamed: cleanAiAnswer(streamed) || cleanAiAnswer(streamedReasoning), kind: "sse:" + chunks };
   return { json: null, streamed: "", kind: "unparsed" };
 }
 
@@ -238,7 +286,7 @@ async function aiApi(request, env) {
       const parsed = parseAiBody(raw);
       const answer = parsed.streamed || extractAiAnswer(parsed.json);
       attempts.push({ model, status: r.status, ...aiDebugShape(parsed.json, raw, parsed.kind) });
-      if (answer) return aiJson({ answer: answer.slice(0, 6000), source: "Nvidia AI", model });
+      if (answer) return aiJson({ answer: answer.slice(0, 1500), source: "Nvidia AI", model });
       // 200 but empty content — agla model try karo; debug shape attempts me hai.
       continue;
     } catch { upstreamStatus = upstreamStatus || 0; }
