@@ -1,0 +1,2 @@
+date,strategy,trades,max_trades,wins,gross_pnl,charges,net_pnl,cumulative_net_pnl,daily_loss_cap,cap_hit,stopped_reason,source
+2026-12-21,nifty_expiry_week_hf_paper,2,100,0,-130.0,111.59,-241.59,-241.59,300,True,loss_budget_exhausted,"Yahoo ^NSEI delayed, BS-model option prices, paper only"

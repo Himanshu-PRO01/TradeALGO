@@ -1,0 +1,2 @@
+date,strategy,capital,trades,net_pnl,cumulative_net_pnl,daily_loss_cap,source
+2026-12-21,nifty_expiry_week_5k_paper,5000,0,0.0,0.0,100,"Yahoo ^NSEI 5m delayed, BS-model option prices, paper only"
