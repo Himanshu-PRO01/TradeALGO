@@ -1,7 +1,7 @@
 /* TradeALGO app — router + page buttons. Naya page jodna ho:
    1) index.html sidebar me link, 2) pages.js me page, 3) yahan bind (agar button hai). */
 const $ = id => document.getElementById(id);
-const NAV = ["how","build","desk","position","journal","practice","breakeven","backtest","dynamic","reality","testlab","research","builder","aiagent","autotester","scanner","paper","sandbox","upstox","alerts","markets","profile","feedback","tick","agentlab","swarm","openalgo","live"];
+const NAV = ["how","build","desk","position","journal","practice","breakeven","backtest","dynamic","reality","testlab","research","builder","aiagent","autotester","scanner","memebot","paper","sandbox","upstox","alerts","markets","profile","feedback","tick","agentlab","swarm","openalgo","live"];
 let tickTimer = null;
 
 function route() {
@@ -168,6 +168,9 @@ const BIND = {
   testlab() { $("tlBtn").onclick = () => runAll("tlOut", ["normal"]); },
   autotester() { $("atBtn").onclick = () => runAll("atOut", ["safe", "normal", "bold"]); },
   scanner() { $("scBtn").onclick = () => runAll("scOut", ["normal"]); },
+  memebot() { $("mbBtn").onclick = async () => { const o = $("mbOut"); o.innerHTML = '<div class="card" style="margin-top:14px">Scanning real DexScreener data…</div>';
+    try { const rows = await TA_MEMEBOT.scan(); const {st, notes} = TA_MEMEBOT.paperStep(rows); o.innerHTML = TA_MEMEBOT.render(rows, st, notes); }
+    catch (e) { o.innerHTML = '<div class="card" style="margin-top:14px">DexScreener data could not load right now. No fake tokens are shown. Try again in a minute.</div>'; } }; },
   research() { indicators("rsGrid", true); },
   aiagent() {
     indicators("aiOut", false);

@@ -197,6 +197,11 @@ tick: () => hero("TICK ENGINE", "Practice tick simulation", "Clearly labelled si
  </div>
  <button class="btn" id="tkBtn">▶ Start simulation</button>`,
 
+memebot: () => hero("MEMECOIN SCANNER BOT", "Paper simulation only", "Scans real memecoins from the free DexScreener API and scores them: liquidity, volume, buys vs sells, age, price move, FDV/liquidity. Low liquidity and manipulation flags are rejected. The bot paper-trades with $30 fake money — no wallet, no live orders, no profit promise. Memecoins can rug to zero in minutes; a high score is a filter, not a prediction.") + `
+ <div class="card"><span class="pill" style="color:#ffd479">⚠ SIMULATION</span> <span class="pill green">PAPER ONLY</span>
+ <p class="sub" style="font-size:15px;margin-top:8px">Anyone promising memecoin profit is selling a dream. This bot exists to measure honestly: scan, score, paper trade, count the result — including the losses.</p></div>
+ <button class="btn" id="mbBtn">▶ Scan now (real data)</button><div id="mbOut"></div>`,
+
 agentlab: () => hero("AGENT SIMULATION LAB", "How agents behave", "A labelled simulation of trader behaviour profiles (cautious, balanced, aggressive) on real past candles. Simulation results are for learning, not proof of profit.") + `
  <button class="btn" id="agBtn">▶ Run simulation on real data</button><div id="agOut"></div>`,
 
