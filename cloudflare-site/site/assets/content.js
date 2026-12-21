@@ -314,8 +314,8 @@
     aiagent:
       sec("Ye page asal me kya karta hai", "Honest label, koi magic nahi",
         `<div class="card" style="margin-top:14px">${checks([
-          ["✓Real candles par <b>fixed rules</b> chalte hain: trend (20/50 average) + RSI padhkar idea sujhaya jata hai."],
-          ["xYe <b>profit predict nahi</b> karta. Koi AI market ka bhavishya nahi jaanta."],
+          ["✓Real candles par <b>fixed rules</b> chalte hain: trend (20/50 average) + RSI padhkar idea sujhaya jata hai. Neeche <b>Nvidia AI chat</b> strategy, risk aur charges samjhata hai."],
+          ["xYe <b>profit predict nahi</b> karta aur live order ki salah nahi deta. Koi AI market ka bhavishya nahi jaanta."],
           ["✓Sujhav ke baad kaam tumhara hai: Builder me test karo, charges dekho, paper par chalao."],
         ])}</div>`) +
       sec("Sujhav ka logic", "",

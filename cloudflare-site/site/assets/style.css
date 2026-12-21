@@ -144,16 +144,19 @@ aside{
   content:"";position:absolute;inset:0 0 auto;height:1px;
   background:linear-gradient(90deg,transparent,rgba(125,211,252,.8),rgba(32,217,160,.65),transparent);
 }
-.brand-row{display:flex;gap:12px;align-items:center;padding-right:44px;min-width:0}
+/* toggle ke liye right jagah reserved; tagline poori width par neeche,
+   warna 260px sidebar me logo+name+tagline+toggle ek row me clip hota hai */
+.brand-row{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;padding-right:52px;min-width:0}
+.brand-text{display:contents}
 .logo-svg{width:47px;height:47px;flex:0 0 47px;filter:drop-shadow(0 10px 20px rgba(32,217,160,.34))}
 .logo-svg.big{width:57px;height:57px;flex-basis:57px}
-.brand-name{font-size:21px;font-weight:900;letter-spacing:-.025em;line-height:1.02;white-space:nowrap}
+.brand-name{font-size:20px;font-weight:900;letter-spacing:-.025em;line-height:1.02;white-space:nowrap}
 .brand-name span,.top-name span,.foot-brand span{
   color:transparent;
   background:linear-gradient(92deg,#60a5fa,#38bdf8 52%,#20d9a0);
   -webkit-background-clip:text;background-clip:text;
 }
-.brand-tag{margin-top:4px;font-size:10px;font-weight:850;letter-spacing:.17em;color:var(--faint);white-space:nowrap}
+.brand-tag{flex:0 0 calc(100% + 52px);margin:2px -52px 0 0;font-size:9.5px;font-weight:850;letter-spacing:.15em;color:var(--faint);white-space:nowrap}
 .guest-pill{
   margin-top:14px;padding:9px 12px;border-radius:999px;text-align:center;
   border:1px solid rgba(96,165,250,.34);
@@ -326,11 +329,12 @@ nav a.active::before{
 .section-head{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:6px}
 .section-head h3{margin:0;font-size:22px;font-weight:900;letter-spacing:-.028em}
 .section-head p{margin:0;color:var(--muted);font-size:14.5px}
-.checklist{margin:12px 0 0;padding:0;list-style:none;display:grid;gap:11px}
+.checklist{margin:12px 0 0;padding:0;list-style:none;display:grid;gap:11px;width:100%}
 .checklist li{
-  display:flex;gap:11px;align-items:flex-start;color:var(--muted);
-  font-size:15px;line-height:1.62;overflow-wrap:anywhere;
+  display:grid;grid-template-columns:22px minmax(0,1fr);gap:11px;align-items:start;
+  color:#c9d6f0;font-size:15px;line-height:1.62;overflow-wrap:anywhere;
 }
+.checklist li>span{min-width:0;color:#c9d6f0;-webkit-text-fill-color:#c9d6f0}
 .checklist li::before{
   content:"✓";flex:0 0 22px;height:22px;display:grid;place-items:center;
   border-radius:50%;border:1px solid rgba(32,217,160,.34);
@@ -340,7 +344,7 @@ nav a.active::before{
 }
 .checklist li.warn::before{content:"!";border-color:rgba(255,176,32,.38);background:rgba(255,176,32,.17);color:#ffd27a}
 .checklist li.no::before{content:"✕";border-color:rgba(255,107,107,.36);background:rgba(255,107,107,.15);color:#ffb8b8}
-.checklist b{color:var(--text)}
+.checklist b{color:var(--text);-webkit-text-fill-color:var(--text)}
 .steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(215px,100%),1fr));gap:16px;margin-top:18px}
 .step-card{
   position:relative;overflow:hidden;padding:19px;border-radius:var(--radius);

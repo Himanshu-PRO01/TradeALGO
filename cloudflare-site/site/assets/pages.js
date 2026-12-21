@@ -131,8 +131,15 @@ builder: () => hero("STRATEGY BUILDER", "Build a strategy in 3 easy steps", "Pic
  <button class="btn" id="runBtn">▶ RUN THE TEST</button>
  <div id="result"></div>`,
 
-aiagent: () => hero("AI STRATEGY AGENT", "Idea suggester (rule-based)", "Honest label: this page uses fixed rules on real indicator readings — it is not a magic AI and it cannot predict profit. It suggests which idea fits the current market shape; you still test it.") + `
- <div class="card" style="margin-top:16px"><h3>Current market shape</h3><div id="aiOut"><p class="sub">Loading real data…</p></div></div>`,
+aiagent: () => hero("AI STRATEGY AGENT", "Idea suggester + AI chat", "Honest label: the suggester uses fixed rules on real indicator readings. The chat below uses Nvidia AI to explain strategy, risk and charges — it cannot predict profit, and live orders stay OFF.") + `
+ <div class="card" style="margin-top:16px"><h3>Current market shape (rule-based)</h3><div id="aiOut"><p class="sub">Loading real data…</p></div></div>
+ <div class="card" style="margin-top:16px"><h3>Ask AI</h3>
+  <label>Your question<textarea id="aiQuestion" maxlength="800" rows="4" placeholder="Example: ₹5,000 capital me risk kitna rakhu? Charges kaise count hote hain?"></textarea></label>
+  <p class="sub" id="aiCount">0 / 800</p>
+  <button class="btn" id="aiAskBtn">Ask AI</button>
+  <div id="aiAnswer" aria-live="polite"></div>
+  <p class="sub" style="margin-top:12px">Nvidia AI · Paper only · Not financial advice. Market data here is delayed, not a live tick. AI galti kar sakta hai — pehle Strategy Builder me test karo, phir paper trade.</p>
+ </div>`,
 
 autotester: () => hero("AUTO TESTER", "Test every idea at once", "Runs all 4 ideas × 3 risk styles on the same real data and ranks them after charges. The winner of one month is not proof — check trade count too.") + `
  <button class="btn" id="atBtn">▶ Run all 12 tests</button><div id="atOut"></div>`,

@@ -47,10 +47,103 @@ async function niftyApi() {
   return Response.json({ error: lastErr }, { status: 502 });
 }
 
+
+/* ---- Nvidia AI chat (/api/ai) ----
+   Key sirf Cloudflare environment variable NVIDIA_API_KEY se aati hai.
+   Key code, zip, GitHub ya browser me kabhi nahi hoti. */
+const AI_SYSTEM_PROMPT = [
+  "You are the TradeALGO paper-only assistant.",
+  "Reply in simple Hinglish or simple English, matching the user's language. Keep it short and clear.",
+  "Explain strategy ideas, risk, position sizing, charges, backtesting and paper trading.",
+  "Never guarantee profit. Never say any strategy is sure-shot or will definitely earn money.",
+  "Never advise placing a live/real-money order. TradeALGO live orders are OFF; suggest testing and paper trading first.",
+  "Use only numbers explicitly provided in the user context. Do not invent prices, candles, returns, win rates or market state.",
+  "Market data on TradeALGO is delayed Yahoo Finance data, not a live tick. Say this when price/market timing matters.",
+  "This is education, not personalised financial advice. Mention risk when relevant."
+].join(" ");
+const AI_RATE = new Map(); // best-effort per-isolate limit; Cloudflare isolates alag ho sakte hain
+
+function aiJson(body, status = 200) {
+  return Response.json(body, { status, headers: { "Cache-Control": "no-store" } });
+}
+
+function aiRateLimited(request) {
+  const ip = request.headers.get("CF-Connecting-IP") || request.headers.get("X-Forwarded-For") || "unknown";
+  const now = Date.now(), windowMs = 10 * 60 * 1000, max = 10;
+  const hits = (AI_RATE.get(ip) || []).filter(t => now - t < windowMs);
+  if (hits.length >= max) { AI_RATE.set(ip, hits); return true; }
+  hits.push(now); AI_RATE.set(ip, hits);
+  if (AI_RATE.size > 1000) { // purani entries saaf karo, memory bandhi rahe
+    for (const [k, v] of AI_RATE) if (!v.some(t => now - t < windowMs)) AI_RATE.delete(k);
+  }
+  return false;
+}
+
+async function aiApi(request, env) {
+  if (request.method !== "POST") return aiJson({ error: "Method not allowed" }, 405);
+  const url = new URL(request.url);
+  const origin = request.headers.get("Origin");
+  const fetchSite = request.headers.get("Sec-Fetch-Site");
+  if (!(origin === url.origin || fetchSite === "same-origin"))
+    return aiJson({ error: "Forbidden" }, 403);
+  if (!env || !env.NVIDIA_API_KEY) return aiJson({ error: "AI key not configured" }, 503);
+  if (aiRateLimited(request)) return aiJson({ error: "Too many AI requests. Thodi der baad try karo." }, 429);
+  if (!(request.headers.get("Content-Type") || "").includes("application/json"))
+    return aiJson({ error: "JSON body required" }, 400);
+
+  let body;
+  try {
+    const text = await request.text();
+    if (text.length > 4000) return aiJson({ error: "Question too long" }, 413);
+    body = JSON.parse(text || "{}");
+  } catch { return aiJson({ error: "Invalid JSON" }, 400); }
+
+  const question = String(body.question || body.message || "").trim();
+  const context = String(body.context || "").trim().slice(0, 1200);
+  if (question.length < 3) return aiJson({ error: "Question likho pehle" }, 400);
+  if (question.length > 800) return aiJson({ error: "Question too long (max 800 characters)" }, 413);
+
+  const userText = context
+    ? "TradeALGO context (only these numbers may be used):\n" + context + "\n\nUser question:\n" + question
+    : question;
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 20000);
+  try {
+    const r = await fetch("https://integrate.api.nvidia.com/v1/chat/completions", {
+      method: "POST",
+      signal: controller.signal,
+      headers: {
+        "Authorization": "Bearer " + env.NVIDIA_API_KEY,
+        "Content-Type": "application/json",
+        "Accept": "application/json"
+      },
+      body: JSON.stringify({
+        model: env.NVIDIA_MODEL || "meta/llama-3.1-8b-instruct",
+        messages: [
+          { role: "system", content: AI_SYSTEM_PROMPT },
+          { role: "user", content: userText }
+        ],
+        temperature: 0.4,
+        max_tokens: 500,
+        stream: false
+      })
+    });
+    if (!r.ok) return aiJson({ error: "AI service unavailable right now" }, 502);
+    const j = await r.json().catch(() => null);
+    const answer = j && j.choices && j.choices[0] && j.choices[0].message &&
+      String(j.choices[0].message.content || "").trim();
+    if (!answer) return aiJson({ error: "AI service unavailable right now" }, 502);
+    return aiJson({ answer: answer.slice(0, 6000), source: "Nvidia AI" });
+  } catch {
+    return aiJson({ error: "AI service unavailable right now" }, 502);
+  } finally { clearTimeout(timer); }
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     if (url.pathname === "/api/nifty") return niftyApi();
+    if (url.pathname === "/api/ai") return aiApi(request, env);
     if (url.pathname.startsWith("/api/"))
       return Response.json({ error: "not found" }, { status: 404 });
     return env.ASSETS.fetch(request);

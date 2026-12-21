@@ -41,6 +41,9 @@ function resultHTML(r, cs, capital) {
   ${r.trades.map(t => `<tr><td>${TA.fmtTime(t.in)}</td><td>${t.buy.toFixed(2)}</td><td>${t.sell.toFixed(2)}</td><td>${t.gross.toFixed(2)}</td><td>${t.charges.toFixed(2)}</td><td class="${t.net >= 0 ? "pos" : "neg"}">${t.net.toFixed(2)}</td><td>${t.why}</td></tr>`).join("")}
   </table></div></div>`;
 }
+
+const escapeHTML = value => String(value ?? "").replace(/[&<>"']/g, ch =>
+  ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch]));
 const dataFail = `<div class="note">Real market data could not load, so no test was run. This site never shows fake results. Please try again in a few minutes.</div>`;
 const IDEAS = { trend: "Going up — go with it", pullback: "Buy the dip", breakout: "Breakout", fade: "Calm market fade" };
 
@@ -166,7 +169,51 @@ const BIND = {
   autotester() { $("atBtn").onclick = () => runAll("atOut", ["safe", "normal", "bold"]); },
   scanner() { $("scBtn").onclick = () => runAll("scOut", ["normal"]); },
   research() { indicators("rsGrid", true); },
-  aiagent() { indicators("aiOut", false); },
+  aiagent() {
+    indicators("aiOut", false);
+    const q = $("aiQuestion"), btn = $("aiAskBtn"), out = $("aiAnswer"), count = $("aiCount");
+    const updateCount = () => { count.textContent = q.value.length + " / 800"; };
+    q.addEventListener("input", updateCount); updateCount();
+    btn.onclick = async () => {
+      const question = q.value.trim();
+      if (question.length < 3) {
+        out.innerHTML = `<div class="note">Pehle apna question likho bro.</div>`; q.focus(); return;
+      }
+      const D = window.TA_DATA, P = D.paper;
+      const shape = ($("aiOut").textContent || "").replace(/\s+/g, " ").trim().slice(0, 500);
+      const context = [
+        "Paper record: " + P.daysRecorded + "/" + P.daysTotal + " days, net ₹" + P.net +
+          " after charges, " + P.trades + " trades, " + P.winPct + "% won, last recorded " + P.lastRecorded + ".",
+        "Rules: daily max loss ₹" + D.rules.dailyMaxLoss + ", daily profit lock ₹" + D.rules.dailyProfitLock +
+          ", capital plan ₹" + D.capitalPlan + ", approx charges ₹" + D.chargePerTrade + "/trade.",
+        "Candidates tested: " + D.candidatesTested + ", none passed all gates yet.",
+        shape ? "Current rule-based market shape: " + shape : ""
+      ].filter(Boolean).join("\n").slice(0, 1200);
+      btn.disabled = true; btn.textContent = "AI soch raha hai…";
+      out.innerHTML = `<p class="sub" style="margin-top:14px">Loading AI answer…</p>`;
+      try {
+        const r = await fetch("/api/ai", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ question, context })
+        });
+        const j = await r.json().catch(() => ({}));
+        if (!r.ok) {
+          const msg = r.status === 503
+            ? "AI key abhi configured nahi hai. Owner ko Cloudflare me NVIDIA_API_KEY lagana hai — tab tak rule-based suggester upar chal raha hai."
+            : (j.error || "AI answer nahi aaya. Thodi der baad try karo.");
+          out.innerHTML = `<div class="note">${escapeHTML(msg)}</div>`;
+        } else {
+          out.innerHTML = `<div class="card" style="margin-top:14px"><span class="pill green">NVIDIA AI</span>
+            <p class="sub" style="font-size:15px;margin-top:10px">${escapeHTML(j.answer || "").replace(/\n/g, "<br>")}</p>
+            <p class="sub">Paper only · Not financial advice · Pehle test, phir paper trade.</p></div>`;
+        }
+      } catch (e) {
+        out.innerHTML = `<div class="note">AI se connect nahi ho paya. Internet check karke dobara try karo — koi fake answer nahi dikhaya gaya.</div>`;
+      }
+      btn.disabled = false; btn.textContent = "Ask AI";
+    };
+  },
   builder() {
     let idea = "trend";
     document.querySelectorAll("#ideaChoices .choice").forEach(b => b.onclick = () => {

@@ -15,6 +15,7 @@ Live: https://tradealgo.pages.dev · Paper trading only · Live orders OFF 🔒
 | `site/assets/app.js` | Buttons ka kaam, page routing | Naye page ke button jodne hon |
 | `site/_worker.js` | **Price feed API (`/api/nifty`)** + static files | Zip deploy par bhi chalta hai — yehi asal feed hai |
 | `site/functions/api/nifty.js` | Wahi API, Git/Wrangler deploy ke liye | `_worker.js` badlo toh ye bhi badlo |
+| `site/functions/api/ai.js` | Nvidia AI chat API (`/api/ai`), Git/Wrangler deploy ke liye | `_worker.js` ke AI hisse ke saath same rakho |
 
 **Golden rules:** fake number kabhi mat likho · Yahoo delayed data ko LIVE kabhi mat bolo — Delayed / last-session label ·
 live orders hamesha OFF · paper record sirf audit ledger se.
@@ -28,6 +29,25 @@ Ab teen parat hain, sab real Yahoo Finance delayed data:
    jo pehle sahi candles de wahi jeet-ta hai (`site/assets/engine.js`)
 3. Sab fail → last good real data browser cache se, saaf "Cached real data" label ke saath.
    Cache bhi na ho toh page saaf bolta hai "data could not load" — fake price kabhi nahi.
+
+
+## Nvidia AI chat setup (AI Strategy Agent page)
+AI chat ka code ready hai (`POST /api/ai`), lekin **key site/code me nahi hai**.
+Owner ko ek baar Cloudflare me key lagani hai:
+
+1. Cloudflare dashboard → Workers & Pages → `tradealgo` project → **Settings** →
+   **Environment variables**
+2. **Production** ke liye variable add karo: naam `NVIDIA_API_KEY`,
+   value apni Nvidia API key, aur **Encrypt / Secret** wala option on rakho
+3. (Optional) Model badalna ho toh `NVIDIA_MODEL` add karo;
+   na lagao toh default `meta/llama-3.1-8b-instruct` chalega
+4. Save karke site **redeploy** karo (Create deployment → zip upload → Deploy),
+   phir `#aiagent` page par question poochh kar test karo
+
+⚠️ Key **chat me, GitHub me, code me ya zip me kabhi mat daalo** — sirf Cloudflare
+ke encrypted environment variable me. Key na lagi ho toh page saaf bolta hai
+"AI key abhi configured nahi hai" aur rule-based suggester chalta rehta hai.
+AI sirf samjhata hai: profit guarantee nahi, live order advice nahi, paper only.
 
 ## Deploy karna (3 tareeke)
 
