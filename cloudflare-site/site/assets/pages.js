@@ -1,0 +1,205 @@
+/* TradeALGO pages — har page yahan hai. Text badalna ho toh yahi file edit karo.
+   Numbers assets/data.js se aate hain. */
+const D = window.TA_DATA, P = D.paper, TA = window.TA;
+const hero = (pill, title, text) => `<div class="hero"><span class="pill green">${pill}</span><h2>${title}</h2><p>${text}</p></div>`;
+const card = (h, big, sub, cls = "") => `<div class="card"><h3>${h}</h3><div class="big ${cls}">${big}</div><div class="sub">${sub}</div></div>`;
+const paperCards = () => `<div class="grid">
+ ${card("Days recorded", `${P.daysRecorded} / ${P.daysTotal}`, `Day 1: ${P.firstDay} · Last: ${P.lastRecorded}`)}
+ ${card("Net result", TA.signed(P.net), "After charges. Honest number, not hidden.", P.net >= 0 ? "pos" : "neg")}
+ ${card("Paper trades", P.trades, `${P.won} won · ${P.winPct}% win rate`)}
+ ${card("Best / worst day", `<span class="pos">${TA.signed(P.bestDay)}</span> <span style="font-size:18px">/</span> <span class="neg">${TA.signed(P.worstDay)}</span>`, `Best ${P.bestDayLabel} · Worst ${P.worstDayLabel}`)}
+</div>`;
+const locked = (pill, title, text) => hero(pill, title, text) +
+ `<div class="card" style="margin-top:16px"><span class="pill red">🔒 LOCKED</span>
+  <p class="sub" style="font-size:15px">This section needs the owner's broker login, so it stays locked on the public site. No visitor can see account data or place any order from here. Live orders are OFF.</p></div>`;
+
+window.TA_PAGES = {
+desk: () => hero("TRADING DESK", "Test first. Risk later.", "TradeALGO tests NIFTY strategies on real market data, with brokerage and charges counted, before any real rupee is risked.") + `
+ <div class="grid">
+  <div class="card"><h3>NIFTY last price</h3><div class="big" id="niftyPrice">—</div><div class="sub" id="niftyMeta">Loading real data…</div></div>
+  <div class="card"><h3>Market status</h3><div class="big" id="mktStatus" style="font-size:22px">Checking…</div><div class="sub">Yahoo data is delayed, so it is never labelled LIVE. Outside market hours this is last-session data.</div></div>
+  ${card("90-day paper record", TA.signed(P.net), `${P.daysRecorded} of ${P.daysTotal} days · ${P.trades} paper trades · ${P.winPct}% won. Last recorded ${P.lastRecorded}. Source: audit ledger.`, "neg")}
+  ${card("Live orders", "🔒 OFF", "This site cannot place real orders. Paper trading only.")}
+ </div>
+ <div class="card" style="margin-top:16px"><h3>NIFTY chart — real 5-minute candles</h3><canvas class="chart" id="deskChart"></canvas><div class="sub" id="chartMeta">Loading…</div></div>
+ <div class="note">Honest note: the paper record is negative so far. That is exactly why no real money is used yet — a strategy must prove itself on paper first.</div>`,
+
+how: () => hero("HOW TRADEALGO WORKS", "Paper first, proof first", "A simple system: record real market data every day, test ideas on that data with charges counted, paper-trade the best ones, and only think about real money after proof.") + `
+ <div class="grid">
+  ${card("1 · Record", "Real data", "NIFTY 5-minute candles are recorded every trading day. No invented prices, ever.")}
+  ${card("2 · Test", "Charges counted", "Every idea is tested bar by bar. Brokerage, STT, exchange charges and GST are subtracted before calling anything profit.")}
+  ${card("3 · Paper trade", "Fake money", "Ideas that survive testing run on paper with a ₹300 daily hard stop. The 90-day record is public on this site.")}
+  ${card("4 · Decide", "Owner approval", "Real money needs positive paper expectancy after charges plus the owner's explicit yes. No exceptions.")}
+ </div>
+ <div class="note">Tested so far: ${D.candidatesTested.toLocaleString("en-IN")} strategy candidates — none passed all gates yet. That is normal. Most ideas fail after charges, and finding that out on paper is the whole point.</div>`,
+
+build: () => hero("HOW TO BUILD A STRATEGY", "Anyone can do this", "Three steps, plain English. No coding needed to test an idea here.") + `
+ <div class="grid">
+  ${card("Step 1", "Pick an idea", "Going up — go with it · Buy the dip · Breakout · Calm market fade.")}
+  ${card("Step 2", "Money & risk", "Choose test money and how big a loss each trade may take before it closes.")}
+  ${card("Step 3", "Run the test", "The test runs on real NIFTY data. You see every trade, charges, and the final after-charges result.")}
+ </div>
+ <p style="margin-top:18px"><a class="btn" style="display:inline-block" href="#builder">▶ Open Strategy Builder</a></p>`,
+
+position: () => hero("POSITION SIZE", "How much can you safely buy?", "Position size = (Capital × Risk %) ÷ distance from entry to stop-loss. This keeps one bad trade from hurting the account.") + `
+ <div class="grid">
+  <div class="card"><label>Capital (₹)<input id="psCap" type="number" value="5000"></label></div>
+  <div class="card"><label>Risk per trade (%)<input id="psRisk" type="number" value="1" step="0.5"></label></div>
+  <div class="card"><label>Entry price (₹)<input id="psEntry" type="number" value="25800"></label></div>
+  <div class="card"><label>Stop-loss price (₹)<input id="psStop" type="number" value="25700"></label></div>
+ </div>
+ <button class="btn" id="psBtn">Calculate</button><div id="psOut"></div>
+ <div class="note">Rule used here: risk 0.5–1% of capital per trade, never above 2%. With ₹5,000 capital and 1% risk, one trade may lose at most ₹50 — smaller than typical option charges, which is why options stay paper-only at this size.</div>`,
+
+journal: () => hero("JOURNAL & REPORT", "Write every trade down", "Trades you add here are saved only in your own browser (localStorage). Nothing is uploaded.") + `
+ <div class="grid">
+  <div class="card"><label>Date<input id="jDate" type="date"></label></div>
+  <div class="card"><label>Instrument<input id="jInst" type="text" placeholder="NIFTY option / Reliance…"></label></div>
+  <div class="card"><label>Profit / loss (₹)<input id="jPnl" type="number" placeholder="-150"></label></div>
+  <div class="card"><label>Lesson<input id="jNote" type="text" placeholder="What did you learn?"></label></div>
+ </div>
+ <button class="btn" id="jAdd">Add to journal</button>
+ <div class="card" style="margin-top:16px"><h3>Your journal</h3><div id="jList"><p class="sub">No entries yet.</p></div></div>`,
+
+practice: () => hero("PRACTICE ROOM", "Practice with fake money", "Buy and sell NIFTY units at the real last price. Fake money only — charges of approx ₹${D.chargePerTrade} per round trip are counted so practice feels real.") + `
+ <div class="grid">
+  <div class="card"><h3>NIFTY price</h3><div class="big" id="prPrice">—</div><div class="sub" id="prMeta">Loading real data…</div></div>
+  <div class="card"><h3>Fake balance</h3><div class="big" id="prBal">₹10,000</div><div class="sub" id="prPos">No open position.</div></div>
+ </div>
+ <button class="btn" id="prBuy">Buy 1 unit (paper)</button>
+ <button class="btn ghost" id="prSell">Sell / close</button>
+ <div id="prOut"></div>`,
+
+breakeven: () => hero("OPTION BREAKEVEN & RUIN", "Know the maths before buying options", "An option buyer needs the market to move past the premium paid. Small capital plus daily time decay is how accounts reach zero.") + `
+ <div class="grid">
+  <div class="card"><label>Spot price<input id="beSpot" type="number" value="25800"></label></div>
+  <div class="card"><label>Strike price<input id="beStrike" type="number" value="25800"></label></div>
+  <div class="card"><label>Premium per share (₹)<input id="bePrem" type="number" value="90"></label></div>
+  <div class="card"><label>Lot size<input id="beLot" type="number" value="65"></label></div>
+ </div>
+ <button class="btn" id="beBtn">Calculate breakeven</button><div id="beOut"></div>
+ <div class="note">At ₹${D.capitalPlan.toLocaleString("en-IN")} capital, one ATM NIFTY lot costs roughly ₹5,054–8,947 in premium — more than the whole capital on most days. That is why this plan is paper-only until capital and proof grow.</div>`,
+
+backtest: () => hero("BACKTEST", "Check an idea on past real data", "Real NIFTY 5-minute candles, bar by bar, no look-ahead, charges included. Past results do not guarantee future profit.") + `
+ <div class="tabs" id="btTabs">
+  <button class="sel" data-t="ready">Tested & ready-made</button>
+  <button data-t="photo">AI photo-to-strategy</button>
+  <button data-t="yaml">Load from configs</button>
+ </div>
+ <div id="btBody"></div>`,
+
+dynamic: () => hero("DYNAMIC OPTIONS", "Option chain needs a broker feed", "Real option premiums need a broker API token (Upstox/Kotak). The free data source has no option expiries, so this page shows no invented premiums.") + `
+ <div class="card" style="margin-top:16px"><span class="pill">NO FAKE PREMIUMS</span>
+ <p class="sub" style="font-size:15px">When a broker data token is connected, the live option chain (ATM ± 5 strikes) will be recorded here every day for honest option backtests. Until then, use the Option Breakeven calculator for the maths.</p>
+ <p><a class="btn small" style="display:inline-block" href="#breakeven">Open breakeven calculator</a></p></div>`,
+
+reality: () => hero("REALITY CHECK", "Charges decide who survives", "Most small strategies die from charges, not from bad ideas. See what trading frequency really costs.") + `
+ <div class="grid">
+  <div class="card"><label>Trades per day<input id="rcTrades" type="number" value="1" min="1"></label></div>
+  <div class="card"><label>Charges per trade (₹)<input id="rcCharge" type="number" value="${D.chargePerTrade}"></label></div>
+  <div class="card"><label>Capital (₹)<input id="rcCap" type="number" value="${D.capitalPlan}"></label></div>
+ </div>
+ <button class="btn" id="rcBtn">Show the real cost</button><div id="rcOut"></div>
+ <div class="note">100 trades a day at approx ₹61 charges is about ₹6,100 a day in charges alone — more than the whole ₹${D.capitalPlan.toLocaleString("en-IN")} capital. High-frequency mode stays paper-only to measure charges.</div>`,
+
+testlab: () => hero("TEST LAB", "Is the result real, or luck?", "A strategy must survive out-of-sample testing: tuned on old data, judged on data it never saw. Fewer than 100 trades is an anecdote, not proof.") + `
+ <div class="grid">
+  ${card("Candidates tested", D.candidatesTested.toLocaleString("en-IN"), "Across trend, pullback, breakout, VWAP, expiry-week and more families.")}
+  ${card("Passed all gates", "0", "Positive expectancy after charges + enough trades + drawdown within limit. None yet — honestly reported.")}
+  ${card("Sealed holdout", "Unopened", "The final 20% of data stays sealed until a candidate passes. Opening it early would leak the answer.")}
+  ${card("Next retrain", "120+ days", "Retrain only after 120+ trading days of recorded data plus real option premiums.")}
+ </div>
+ <button class="btn" id="tlBtn">Run all 4 ideas on real data</button><div id="tlOut"></div>`,
+
+research: () => hero("MARKET RESEARCH", "What is NIFTY doing?", "Trend, momentum and volatility from real 5-minute candles. Facts first, opinion second.") + `
+ <div class="grid" id="rsGrid"><div class="card"><h3>Loading real data…</h3><div class="sub">If data cannot load, this page says so. No fake readings.</div></div></div>`,
+
+builder: () => hero("STRATEGY BUILDER", "Build a strategy in 3 easy steps", "Pick an idea, pick your test money and risk, then run the test on real NIFTY 5-minute data. Charges are counted. No fake results — if real data cannot load, no test runs.") + `
+ <h3 class="step">Step 1 — Pick an idea</h3>
+ <div class="choices" id="ideaChoices">
+  <button class="card choice sel" data-idea="trend"><b>Going up — go with it</b><span>Buy when the short trend is above the long trend. Sell when it turns down.</span></button>
+  <button class="card choice" data-idea="pullback"><b>Buy the dip</b><span>Buy when price falls too fast in an uptrend, sell when it recovers.</span></button>
+  <button class="card choice" data-idea="breakout"><b>Breakout</b><span>Buy when price breaks above the recent high with strength.</span></button>
+  <button class="card choice" data-idea="fade"><b>Calm market fade</b><span>Buy weakness when the market has fallen too fast and may bounce.</span></button>
+ </div>
+ <h3 class="step">Step 2 — Test money & risk</h3>
+ <div class="grid">
+  <div class="card"><label>Test money (₹)<input id="capital" type="number" value="10000" min="1000" step="500"></label></div>
+  <div class="card"><label>Risk style<select id="risk"><option value="safe">Safe — small stops</option><option value="normal" selected>Normal</option><option value="bold">Bold — bigger stops</option></select></label></div>
+ </div>
+ <h3 class="step">Step 3 — Run the test</h3>
+ <button class="btn" id="runBtn">▶ RUN THE TEST</button>
+ <div id="result"></div>`,
+
+aiagent: () => hero("AI STRATEGY AGENT", "Idea suggester + AI chat", "Honest label: the suggester uses fixed rules on real indicator readings. The chat below uses Nvidia AI to explain strategy, risk and charges — it cannot predict profit, and live orders stay OFF.") + `
+ <div class="card" style="margin-top:16px"><h3>Current market shape (rule-based)</h3><div id="aiOut"><p class="sub">Loading real data…</p></div></div>
+ <div class="card" style="margin-top:16px"><h3>Ask AI</h3>
+  <label>Your question<textarea id="aiQuestion" maxlength="800" rows="4" placeholder="Example: ₹5,000 capital me risk kitna rakhu? Charges kaise count hote hain?"></textarea></label>
+  <p class="sub" id="aiCount">0 / 800</p>
+  <button class="btn" id="aiAskBtn">Ask AI</button>
+  <div id="aiAnswer" aria-live="polite"></div>
+  <p class="sub" style="margin-top:12px">Nvidia AI · Paper only · Not financial advice. Market data here is delayed, not a live tick. AI galti kar sakta hai — pehle Strategy Builder me test karo, phir paper trade.</p>
+ </div>`,
+
+autotester: () => hero("AUTO TESTER", "Test every idea at once", "Runs all 4 ideas × 3 risk styles on the same real data and ranks them after charges. The winner of one month is not proof — check trade count too.") + `
+ <button class="btn" id="atBtn">▶ Run all 12 tests</button><div id="atOut"></div>`,
+
+scanner: () => hero("STRATEGY SCANNER", "Scan ideas for today's shape", "Compares the 4 ideas on recent real data: trend strength, momentum and how each idea would have done. Real data only — the old synthetic scanner was removed.") + `
+ <button class="btn" id="scBtn">▶ Scan now</button><div id="scOut"></div>`,
+
+paper: () => hero("PAPER TRADING", "90-day paper record", "Real recorded paper trades from the TradeALGO audit ledger. Fake money, real market prices, charges counted.") + paperCards() + `
+ <div class="card" style="margin-top:16px"><h3>Daily rules</h3>
+  <div class="tablewrap"><table>
+   <tr><th>Rule</th><th>Limit</th></tr>
+   <tr><td>Daily max loss (hard stop)</td><td>₹${D.rules.dailyMaxLoss}</td></tr>
+   <tr><td>Daily profit lock</td><td>+₹${D.rules.dailyProfitLock}, then stop</td></tr>
+   <tr><td>Expiry day trading</td><td>Never</td></tr>
+   <tr><td>Real money</td><td>Only after paper proof + owner approval</td></tr>
+  </table></div>
+  <p class="sub">Source: TradeALGO audit_logs, last recorded ${P.lastRecorded}. The record continues on trading days.</p></div>`,
+
+sandbox: () => locked("SANDBOX REHEARSAL", "Broker sandbox rehearsal", "Practice order placement in a broker sandbox environment."),
+upstox: () => locked("UPSTOX SANDBOX", "Upstox sandbox", "Sandbox orders with fake money on the broker's test environment."),
+alerts: () => locked("SIGNAL ALERTS", "Signal alerts", "Phone alerts when a tested strategy gives a signal."),
+openalgo: () => locked("OPENALGO EXECUTION", "OpenAlgo bridge", "Order routing bridge. Execution flag is OFF by default and stays off without proof."),
+live: () => locked("LIVE TRADING", "Live trading", "Real-money trading. Hard-locked in code until paper proof and owner approval."),
+
+markets: () => hero("LIVE MARKETS", "NIFTY right now", "Yahoo data is delayed, so it is never labelled LIVE. Outside market hours this is honest last-session data with its timestamp.") + `
+ <div class="grid">
+  <div class="card"><h3>NIFTY last price</h3><div class="big" id="lmPrice">—</div><div class="sub" id="lmMeta">Loading real data…</div></div>
+  <div class="card"><h3>Day high / low</h3><div class="big" id="lmHL" style="font-size:22px">—</div><div class="sub">From real 5-minute candles.</div></div>
+  <div class="card"><h3>Status</h3><div class="big" id="lmStatus" style="font-size:22px">Checking…</div><div class="sub">Market hours: Mon–Fri 09:15–15:30 IST.</div></div>
+ </div>
+ <div class="card" style="margin-top:16px"><h3>Chart — real 5-minute candles</h3><canvas class="chart" id="lmChart"></canvas><div class="sub" id="lmChartMeta">Loading…</div></div>
+ <button class="btn small ghost" id="lmRefresh">↻ Refresh data</button>`,
+
+profile: () => hero("MY PROFILE", "Guest · Paper account", "You are browsing as a guest. Nothing here can place a real order or touch real money.") + `
+ <div class="grid">
+  ${card("Owner paper result", TA.signed(P.net), `${P.daysRecorded}/${P.daysTotal} days · ${P.trades} trades · ${P.winPct}% won`, "neg")}
+  ${card("Strategies in repo", D.strategiesInRepo, `Tested candidates: ${D.candidatesTested.toLocaleString("en-IN")} — none passed all gates yet.`)}
+  ${card("Capital plan", TA.fmtINR(D.capitalPlan), "Paper only at this size. Options need proven expectancy first.")}
+  ${card("Safety", "Capital first", "No profit is guaranteed by any strategy. Losses are part of trading.")}
+ </div>
+ <div class="note">Educational tool, not financial advice. Trading involves risk of loss. For personal decisions, consult a SEBI-registered adviser.</div>`,
+
+feedback: () => hero("FEEDBACK", "Tell us what is broken", "Feedback is saved in your browser and can be copied as a message. No account needed.") + `
+ <div class="grid">
+  <div class="card"><label>Page<select id="fbPage"><option>Trading Desk</option><option>Strategy Builder</option><option>Backtest</option><option>Paper Trading</option><option>Live Markets</option><option>Other</option></select></label></div>
+  <div class="card"><label>Kind<select id="fbKind"><option>Something is wrong</option><option>Idea / improvement</option><option>Question</option></select></label></div>
+ </div>
+ <div class="card" style="margin-top:14px"><label>Your message<textarea id="fbMsg" rows="4" placeholder="Write simply — what happened, on which page?"></textarea></label></div>
+ <button class="btn" id="fbBtn">Save feedback</button><div id="fbOut"></div>`,
+
+tick: () => hero("TICK ENGINE", "Practice tick simulation", "Clearly labelled simulation: ticks are generated around the real last price for practice only. This is NOT live market data and never claims to be.") + `
+ <div class="grid">
+  <div class="card"><h3>Simulated price</h3><div class="big" id="tkPrice">—</div><div class="sub" id="tkMeta">Loading real last price as the starting point…</div></div>
+  <div class="card"><h3>Ticks</h3><div class="big" id="tkCount">0</div><div class="sub">Simulation only. Real feed needs a broker token.</div></div>
+ </div>
+ <button class="btn" id="tkBtn">▶ Start simulation</button>`,
+
+agentlab: () => hero("AGENT SIMULATION LAB", "How agents behave", "A labelled simulation of trader behaviour profiles (cautious, balanced, aggressive) on real past candles. Simulation results are for learning, not proof of profit.") + `
+ <button class="btn" id="agBtn">▶ Run simulation on real data</button><div id="agOut"></div>`,
+
+swarm: () => hero("SWARM SIMULATION LAB", "Many small agents, one market", "Labelled simulation: many simple agents vote on the real trend. Majority mood is shown for learning only — crowds are often wrong at turning points.") + `
+ <button class="btn" id="swBtn">▶ Run swarm on real data</button><div id="swOut"></div>`
+};

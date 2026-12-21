@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TradeALGO — Paper Trading &amp; Strategy Testing</title>
+<meta name="description" content="TradeALGO: test NIFTY strategies on real market data with charges included. Paper trading only. Live orders OFF.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><defs><linearGradient id='g' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-color='%232563eb'/><stop offset='1' stop-color='%2320d9a0'/></linearGradient></defs><rect width='100' height='100' rx='22' fill='url(%23g)'/><path d='M22 70 L42 48 L56 58 L80 28' stroke='white' stroke-width='8' fill='none' stroke-linecap='round'/></svg>">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<button id="sideToggle" type="button" aria-label="Close sidebar" title="Sidebar">‹</button>
+<div class="layout">
+
+  <!-- ============ SIDEBAR (purani Streamlit website jaisa) ============ -->
+  <aside id="side">
+    <div class="brand-card">
+      <div class="brand-row">
+        <svg class="logo-svg" viewBox="0 0 64 64" aria-hidden="true">
+          <defs><linearGradient id="lg1" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stop-color="#2563eb"/><stop offset="1" stop-color="#20d9a0"/>
+          </linearGradient></defs>
+          <rect x="2" y="2" width="60" height="60" rx="15" fill="url(#lg1)"/>
+          <g stroke="#fff" stroke-width="3.4" stroke-linecap="round">
+            <path d="M18 20v24M32 14v30M46 24v20"/>
+          </g>
+          <g fill="#fff"><rect x="13" y="27" width="10" height="12" rx="2"/>
+          <rect x="27" y="20" width="10" height="16" rx="2"/>
+          <rect x="41" y="30" width="10" height="10" rx="2"/></g>
+          <path d="M12 48 L28 36 L38 41 L53 24" stroke="#eafff6" stroke-width="3.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M45 23h8v8" stroke="#eafff6" stroke-width="3.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <div class="brand-text">
+          <div class="brand-name">Trade<span>ALGO</span></div>
+          <div class="brand-tag">TEST · ANALYZE · IMPROVE</div>
+        </div>
+      </div>
+      <div class="guest-pill">👤 Guest · Paper account</div>
+    </div>
+
+    <nav id="nav" aria-label="TradeALGO pages">
+      <div class="grp">Start Here</div>
+      <a href="#how" data-p="how"><span class="ic">🗺️</span>How TradeALGO Works</a>
+      <a href="#build" data-p="build"><span class="ic">🧭</span>How to Build a Strategy</a>
+
+      <div class="grp">Trade Desk</div>
+      <a href="#desk" data-p="desk"><span class="ic">🏠</span>Trading Desk</a>
+      <a href="#position" data-p="position"><span class="ic">🧮</span>Position Size</a>
+      <a href="#journal" data-p="journal"><span class="ic">📒</span>Journal &amp; Report</a>
+
+      <div class="grp">Practice</div>
+      <a href="#practice" data-p="practice"><span class="ic">🎯</span>Practice Room</a>
+      <a href="#breakeven" data-p="breakeven"><span class="ic">⏳</span>Option Breakeven &amp; Ruin</a>
+
+      <div class="grp">Research</div>
+      <a href="#backtest" data-p="backtest"><span class="ic">📊</span>Backtest</a>
+      <a href="#dynamic" data-p="dynamic"><span class="ic">🎛️</span>Dynamic Options</a>
+      <a href="#reality" data-p="reality"><span class="ic">🛡️</span>Reality Check</a>
+      <a href="#testlab" data-p="testlab"><span class="ic">🧪</span>Test Lab</a>
+      <a href="#research" data-p="research"><span class="ic">🔎</span>Market Research Agent</a>
+
+      <div class="grp">Automation</div>
+      <a href="#builder" data-p="builder"><span class="ic">🧠</span>Strategy Builder</a>
+      <a href="#aiagent" data-p="aiagent"><span class="ic">🤖</span>AI Strategy Agent</a>
+      <a href="#autotester" data-p="autotester"><span class="ic">⚙️</span>Auto Tester</a>
+      <a href="#scanner" data-p="scanner"><span class="ic">🔬</span>Strategy Scanner</a>
+      <a href="#paper" data-p="paper"><span class="ic">📝</span>Paper Trading</a>
+      <a href="#sandbox" data-p="sandbox"><span class="ic">🎬</span>Sandbox Rehearsal</a>
+      <a href="#upstox" data-p="upstox"><span class="ic">🏦</span>Upstox Sandbox</a>
+      <a href="#alerts" data-p="alerts"><span class="ic">📲</span>Signal Alerts</a>
+      <a href="#markets" data-p="markets"><span class="ic">📈</span>Live Markets</a>
+
+      <div class="grp">More</div>
+      <a href="#profile" data-p="profile"><span class="ic">👤</span>My Profile</a>
+      <a href="#feedback" data-p="feedback"><span class="ic">💬</span>Feedback</a>
+
+      <div class="grp">Advanced</div>
+      <a href="#tick" data-p="tick"><span class="ic">⚡</span>Tick Engine</a>
+      <a href="#agentlab" data-p="agentlab"><span class="ic">🧬</span>Agent Simulation Lab</a>
+      <a href="#swarm" data-p="swarm"><span class="ic">🐝</span>Swarm Simulation Lab</a>
+      <a href="#openalgo" data-p="openalgo"><span class="ic">🔌</span>OpenAlgo Execution</a>
+      <a href="#live" data-p="live"><span class="ic">🔒</span>Live Trading (locked)</a>
+    </nav>
+
+    <div class="side-note">
+      <span class="pill">PAPER ONLY</span>
+      <p>🔒 Live orders are locked · fake money only.<br>
+      No visitor can place a real order from this site.</p>
+    </div>
+  </aside>
+
+  <!-- ============ MAIN ============ -->
+  <main>
+    <header class="topbar">
+      <div class="top-brand">
+        <svg class="logo-svg big" viewBox="0 0 64 64" aria-hidden="true">
+          <defs><linearGradient id="lg2" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stop-color="#2563eb"/><stop offset="1" stop-color="#20d9a0"/>
+          </linearGradient></defs>
+          <rect x="2" y="2" width="60" height="60" rx="15" fill="url(#lg2)"/>
+          <g stroke="#fff" stroke-width="3.4" stroke-linecap="round">
+            <path d="M18 20v24M32 14v30M46 24v20"/>
+          </g>
+          <g fill="#fff"><rect x="13" y="27" width="10" height="12" rx="2"/>
+          <rect x="27" y="20" width="10" height="16" rx="2"/>
+          <rect x="41" y="30" width="10" height="10" rx="2"/></g>
+          <path d="M12 48 L28 36 L38 41 L53 24" stroke="#eafff6" stroke-width="3.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M45 23h8v8" stroke="#eafff6" stroke-width="3.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <div>
+          <div class="top-name">Trade<span>ALGO</span></div>
+          <div class="top-tag">GUEST · PAPER ACCOUNT</div>
+        </div>
+      </div>
+      <div class="top-actions">
+        <a class="top-link" href="#desk">Home</a>
+        <a class="top-link" href="#profile">Profile</a>
+        <a class="top-link" href="#feedback">Feedback</a>
+        <span class="pill green">PAPER ONLY</span>
+        <span class="pill red">🔒 Live orders OFF</span>
+      </div>
+    </header>
+
+    <div class="paper-strip">
+      <span>📄 <b>Paper only</b> — fake money, real market data</span>
+      <span class="strip-sep">·</span>
+      <span>Charges counted in every test</span>
+      <span class="strip-sep">·</span>
+      <span>No fake numbers — data na mile toh site saaf bolti hai</span>
+    </div>
+
+    <div id="page"></div>
+
+    <footer>
+      <div class="foot-brand">Trade<span>ALGO</span></div>
+      Paper trading &amp; strategy testing · Live orders OFF 🔒<br>
+      Data: Yahoo Finance delayed/last-session where shown, with timestamp.
+      Paper record source: TradeALGO audit ledger. No number on this site is invented —
+      if real data cannot load, the site says so.<br>
+      Educational tool, not financial advice. Trading involves risk of loss.
+    </footer>
+  </main>
+</div>
+<script src="assets/data.js"></script>
+<script src="assets/engine.js"></script>
+<script src="assets/pages.js"></script>
+<script src="assets/content.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>
