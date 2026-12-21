@@ -8,8 +8,12 @@
   const sec = (title, sub, inner) =>
     `<div class="section"><div class="section-head"><h3>${title}</h3>${sub ? `<p>${sub}</p>` : ""}</div>${inner}</div>`;
   const checks = items =>
-    `<ul class="checklist">${items.map(i =>
-      `<li class="${i[0] === "!" ? "warn" : i[0] === "x" ? "no" : ""}"><span>${i.slice(1)}</span></li>`).join("")}</ul>`;
+    `<ul class="checklist">${items.map(i => {
+      const s = Array.isArray(i) ? String(i[0] ?? "") : String(i ?? "");
+      const marker = s[0];
+      const text = marker === "✓" || marker === "!" || marker === "x" ? s.slice(1) : s;
+      return `<li class="${marker === "!" ? "warn" : marker === "x" ? "no" : ""}"><span>${text}</span></li>`;
+    }).join("")}</ul>`;
   const cards = list =>
     `<div class="grid three">${list.map(c =>
       `<div class="card"><h4>${c[0]}</h4><div class="sub" style="font-size:14.5px">${c[1]}</div></div>`).join("")}</div>`;
