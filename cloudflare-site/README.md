@@ -40,9 +40,11 @@ Owner ko ek baar Cloudflare me key lagani hai:
 2. **Production** ke liye variable add karo: naam `NVIDIA_API_KEY`,
    value apni Nvidia API key, aur **Encrypt / Secret** wala option on rakho
 3. (Optional) Model badalna ho toh `NVIDIA_MODEL` add karo; na lagao toh
-   fallback chain chalegi (`nvidia/nemotron-3.5-lightning-30b-a3b` →
-   `z-ai/glm-5.3-flash` → `minimaxai/minimax-m3.1-flash` →
-   `moonshotai/kimi-k3.1-pro` → `nvidia/nemotron-3.5-bolt-e4b`).
+   fallback chain chalegi (`z-ai/glm-5.3-flash` →
+   `minimaxai/minimax-m3.1-flash` → `nvidia/nemotron-3.5-bolt-e4b` →
+   `nvidia/nemotron-3.5-lightning-30b-a3b` → `moonshotai/kimi-k3.1-pro`).
+   Model 200 dekar bhi khaali content bheje toh code reasoning/text
+   variants padh kar agla model try karta hai.
    ⚠️ Purana default `meta/llama-3.1-8b-instruct` Aug 2026 me deprecated
    ho gaya tha — wahi 502 ki jad thi. Free models badalte rehte hain,
    isliye ek model fail ho toh code khud agla try karta hai

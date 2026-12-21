@@ -79,6 +79,35 @@ function aiRateLimited(request) {
   return false;
 }
 
+function textFromAiValue(v) {
+  if (!v) return "";
+  if (typeof v === "string") return v.trim();
+  if (Array.isArray(v)) return v.map(textFromAiValue).filter(Boolean).join("\n").trim();
+  if (typeof v === "object")
+    return textFromAiValue(v.text || v.content || v.value || v.output_text || "");
+  return "";
+}
+
+function extractAiAnswer(j) {
+  const choice = j && j.choices && j.choices[0];
+  const msg = choice && choice.message;
+  const candidates = [
+    msg && msg.content,
+    msg && msg.reasoning_content,
+    msg && msg.reasoning,
+    msg && msg.text,
+    choice && choice.text,
+    j && j.output_text,
+    j && j.response,
+    j && j.answer
+  ];
+  for (const c of candidates) {
+    const t = textFromAiValue(c);
+    if (t) return t;
+  }
+  return "";
+}
+
 async function aiApi(request, env) {
   if (request.method !== "POST") return aiJson({ error: "Method not allowed" }, 405);
   const url = new URL(request.url);
@@ -111,16 +140,16 @@ async function aiApi(request, env) {
   // de toh agla try karo. NVIDIA_MODEL set ho toh wo sabse pehle.
   const models = [...new Set([
     env.NVIDIA_MODEL,
-    "nvidia/nemotron-3.5-lightning-30b-a3b",
     "z-ai/glm-5.3-flash",
     "minimaxai/minimax-m3.1-flash",
-    "moonshotai/kimi-k3.1-pro",
-    "nvidia/nemotron-3.5-bolt-e4b"
+    "nvidia/nemotron-3.5-bolt-e4b",
+    "nvidia/nemotron-3.5-lightning-30b-a3b",
+    "moonshotai/kimi-k3.1-pro"
   ].filter(Boolean))];
   let upstreamStatus = 0;
   for (const model of models) {
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 20000);
+    const timer = setTimeout(() => controller.abort(), 25000);
     try {
       const r = await fetch("https://integrate.api.nvidia.com/v1/chat/completions", {
         method: "POST",
@@ -137,7 +166,7 @@ async function aiApi(request, env) {
             { role: "user", content: userText }
           ],
           temperature: 0.4,
-          max_tokens: 500,
+          max_tokens: 800,
           stream: false
         })
       });
@@ -149,9 +178,11 @@ async function aiApi(request, env) {
         break;
       }
       const j = await r.json().catch(() => null);
-      const answer = j && j.choices && j.choices[0] && j.choices[0].message &&
-        String(j.choices[0].message.content || "").trim();
+      const answer = extractAiAnswer(j);
       if (answer) return aiJson({ answer: answer.slice(0, 6000), source: "Nvidia AI", model });
+      // 200 but empty content (reasoning models kabhi sirf reasoning bhej
+      // dete hain ya content khaali) — agla model try karo.
+      continue;
     } catch { upstreamStatus = upstreamStatus || 0; }
     finally { clearTimeout(timer); }
   }
