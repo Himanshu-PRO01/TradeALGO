@@ -316,18 +316,18 @@
         ])),
 
     aiagent:
-      sec("Ye page asal me kya karta hai", "Honest label, koi magic nahi",
+      sec("What this page actually does", "Honest label, no magic",
         `<div class="card" style="margin-top:14px">${checks([
-          ["✓Real candles par <b>fixed rules</b> chalte hain: trend (20/50 average) + RSI padhkar idea sujhaya jata hai. Neeche <b>Nvidia AI chat</b> strategy, risk aur charges samjhata hai."],
-          ["xYe <b>profit predict nahi</b> karta aur live order ki salah nahi deta. Koi AI market ka bhavishya nahi jaanta."],
-          ["✓Sujhav ke baad kaam tumhara hai: Builder me test karo, charges dekho, paper par chalao."],
+          ["✓<b>Fixed rules</b> run on real candles: trend (20/50 averages) + RSI are read to suggest an idea. The <b>Nvidia AI chat</b> below explains strategy, risk and charges."],
+          ["xIt does <b>not predict profit</b> and does not advise live orders. No AI knows the market's future."],
+          ["✓After a suggestion, the work is yours: test it in the Builder, check charges, then run it on paper."],
         ])}</div>`) +
-      sec("Sujhav ka logic", "",
-        table(["Market shape", "Sujhaya idea", "Kyun"], [
-          ["Uptrend + RSI thanda (&lt;40)", "Buy the dip", "Trend upar hai, price thoda gira hai"],
-          ["Uptrend + RSI normal", "Going up — go with it", "Trend ke saath chalna sabse saaf hai"],
-          ["Downtrend + RSI bahut thanda (&lt;30)", "Calm market fade", "Bounce mumkin, par stop-loss sakht"],
-          ["Koi saaf shape nahi", "Wait karo", "Setup na ho toh trade na karna hi sahi hai"],
+      sec("How the suggestion logic works", "",
+        table(["Market shape", "Suggested idea", "Why"], [
+          ["Uptrend + cold RSI (&lt;40)", "Buy the dip", "Trend is up, price has fallen a little"],
+          ["Uptrend + normal RSI", "Going up — go with it", "Moving with the trend is the cleanest option"],
+          ["Downtrend + very cold RSI (&lt;30)", "Calm market fade", "A bounce is possible, but keep the stop-loss strict"],
+          ["No clear shape", "Wait", "With no setup, not trading is the right call"],
         ])),
 
     autotester:
@@ -541,11 +541,11 @@
 
   /* Halke pages ke liye dusri parat — taaki har page bharpur lage. */
   const MORE = {
-    aiagent: sec("Agent ke faisle ki seema", "",
+    aiagent: sec("Limits of the agent's decisions", "",
       cards([
-        ["Sujhav ≠ signal", "Agent idea sujhata hai, entry ka signal nahi deta. Signal tested strategy ke rules se aata hai."],
-        ["Data purana ho toh", "Market band ho toh sujhav last session par banta hai — page timestamp dikhata hai, chhupata nahi."],
-        ["Galat sujhav", "Agent galat bhi ho sakta hai. Isiliye test aur paper trading beech me hain — seedha paisa kabhi nahi."],
+        ["Suggestion ≠ signal", "The agent suggests an idea, not an entry signal. Signals come from a tested strategy's rules."],
+        ["If data is old", "When the market is closed, the suggestion uses the last session — the page shows the timestamp, it does not hide it."],
+        ["Wrong suggestions", "The agent can be wrong. That is why testing and paper trading come first — never straight to real money."],
       ])),
     autotester: sec("12 test ka matlab", "4 ideas × 3 risk styles",
       table(["Idea", "Safe", "Normal", "Bold"], [

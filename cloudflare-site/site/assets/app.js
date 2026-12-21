@@ -177,7 +177,7 @@ const BIND = {
     btn.onclick = async () => {
       const question = q.value.trim();
       if (question.length < 3) {
-        out.innerHTML = `<div class="note">Pehle apna question likho bro.</div>`; q.focus(); return;
+        out.innerHTML = `<div class="note">Please write your question first.</div>`; q.focus(); return;
       }
       const D = window.TA_DATA, P = D.paper;
       const shape = ($("aiOut").textContent || "").replace(/\s+/g, " ").trim().slice(0, 500);
@@ -189,7 +189,7 @@ const BIND = {
         "Candidates tested: " + D.candidatesTested + ", none passed all gates yet.",
         shape ? "Current rule-based market shape: " + shape : ""
       ].filter(Boolean).join("\n").slice(0, 1200);
-      btn.disabled = true; btn.textContent = "AI soch raha hai…";
+      btn.disabled = true; btn.textContent = "AI is thinking…";
       out.innerHTML = `<p class="sub" style="margin-top:14px">Loading AI answer…</p>`;
       try {
         const r = await fetch("/api/ai", {
@@ -200,16 +200,16 @@ const BIND = {
         const j = await r.json().catch(() => ({}));
         if (!r.ok) {
           const msg = r.status === 503
-            ? "AI key abhi configured nahi hai. Owner ko Cloudflare me NVIDIA_API_KEY lagana hai — tab tak rule-based suggester upar chal raha hai."
-            : (j.error || "AI answer nahi aaya. Thodi der baad try karo.");
+            ? "The AI key is not configured yet. The owner needs to add NVIDIA_API_KEY in Cloudflare — until then, the rule-based suggester above still works."
+            : ({"Question likho pehle":"Please write your question first.","Too many AI requests. Thodi der baad try karo.":"Too many AI requests. Please try again in a few minutes."}[j.error] || j.error || "The AI answer did not arrive. Please try again in a few minutes.");
           out.innerHTML = `<div class="note">${escapeHTML(msg)}</div>`;
         } else {
           out.innerHTML = `<div class="card" style="margin-top:14px"><span class="pill green">NVIDIA AI</span>
             <p class="sub" style="font-size:15px;margin-top:10px">${escapeHTML(j.answer || "").replace(/\n/g, "<br>")}</p>
-            <p class="sub">Paper only · Not financial advice · Pehle test, phir paper trade.</p></div>`;
+            <p class="sub">Paper only · Not financial advice · Test first, then paper trade.</p></div>`;
         }
       } catch (e) {
-        out.innerHTML = `<div class="note">AI se connect nahi ho paya. Internet check karke dobara try karo — koi fake answer nahi dikhaya gaya.</div>`;
+        out.innerHTML = `<div class="note">Could not connect to the AI. Check your internet and try again — no fake answer was shown.</div>`;
       }
       btn.disabled = false; btn.textContent = "Ask AI";
     };
