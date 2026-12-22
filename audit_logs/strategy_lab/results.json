@@ -1,0 +1,819 @@
+{
+ "generated_at_ist": "2026-12-22 02:00 IST",
+ "mode": "PAPER ONLY - no live orders",
+ "capital_rs": 1000.0,
+ "risk_per_trade_rs": 10.0,
+ "daily_max_loss_rs": 30.0,
+ "charge_roundtrip_rs_est": 59.0,
+ "slippage_points": 2.0,
+ "breakeven_points_per_trade": 61.0,
+ "capital_fit": "FAIL: Rs 1,000 cannot buy one NIFTY option lot (lot 65); 1-unit paper simulation only. Live options need Rs 10,000+ and proven expectancy.",
+ "data": {
+  "source": "Yahoo Finance ^NSEI 5m (delayed) + recorded history",
+  "bars": 4573,
+  "trading_days": 61,
+  "from": "2026-09-22",
+  "to": "2026-12-21",
+  "train_days": 36,
+  "test_days": 25
+ },
+ "strategies": {
+  "orb_breakout": {
+   "label": "Opening-range breakout",
+   "train": {
+    "trades": 32,
+    "win_rate_pct": 37.5,
+    "gross_points_total": 422.9,
+    "gross_expectancy_pts": 13.21,
+    "charges_total_rs": 1952.0,
+    "net_rs_1unit": -1529.1,
+    "net_expectancy_rs": -47.78,
+    "worst_day_rs": -121.8,
+    "max_drawdown_rs": -1529.1
+   },
+   "test_out_of_sample": {
+    "trades": 24,
+    "win_rate_pct": 37.5,
+    "gross_points_total": 327.3,
+    "gross_expectancy_pts": 13.64,
+    "charges_total_rs": 1464.0,
+    "net_rs_1unit": -1136.7,
+    "net_expectancy_rs": -47.36,
+    "worst_day_rs": -189.2,
+    "max_drawdown_rs": -1136.7
+   },
+   "promotable": false,
+   "capital_scenarios_modelled": {
+    "1000": {
+     "fit": "NO TRADE: cannot afford one lot or a defined-risk spread",
+     "risk_per_trade_rs": 10.0,
+     "daily_max_loss_rs": 30.0,
+     "modelled_net_total_rs": null
+    },
+    "5000": {
+     "fit": "Spread only (modelled debit ~Rs1,500); naked lot unaffordable",
+     "risk_per_trade_rs": 50.0,
+     "daily_max_loss_rs": 150.0,
+     "modelled_net_total_rs": 7662.0,
+     "modelled_expectancy_rs": 319.0,
+     "modelled_worst_day_rs": -4292.0,
+     "worst_day_inside_cap": false
+    },
+    "10000": {
+     "fit": "1 lot / spread affordable on modelled premium",
+     "risk_per_trade_rs": 100.0,
+     "daily_max_loss_rs": 300.0,
+     "modelled_net_total_rs": 7662.0,
+     "modelled_expectancy_rs": 319.0,
+     "modelled_worst_day_rs": -4292.0,
+     "worst_day_inside_cap": false
+    },
+    "25000": {
+     "fit": "1 lot / spread affordable on modelled premium",
+     "risk_per_trade_rs": 250.0,
+     "daily_max_loss_rs": 750.0,
+     "modelled_net_total_rs": 7662.0,
+     "modelled_expectancy_rs": 319.0,
+     "modelled_worst_day_rs": -4292.0,
+     "worst_day_inside_cap": false
+    },
+    "50000": {
+     "fit": "1 lot / spread affordable on modelled premium",
+     "risk_per_trade_rs": 500.0,
+     "daily_max_loss_rs": 1500.0,
+     "modelled_net_total_rs": 7662.0,
+     "modelled_expectancy_rs": 319.0,
+     "modelled_worst_day_rs": -4292.0,
+     "worst_day_inside_cap": false
+    },
+    "100000": {
+     "fit": "1 lot / spread affordable on modelled premium",
+     "risk_per_trade_rs": 1000.0,
+     "daily_max_loss_rs": 3000.0,
+     "modelled_net_total_rs": 7662.0,
+     "modelled_expectancy_rs": 319.0,
+     "modelled_worst_day_rs": -4292.0,
+     "worst_day_inside_cap": false
+    }
+   },
+   "recent_test_trades": [
+    {
+     "date": "2026-12-15",
+     "side": -1,
+     "entry_time": "09:35",
+     "entry": 25938.95,
+     "exit": 25867.19,
+     "reason": "target",
+     "gross_points": 71.76,
+     "net_rs_1unit": 10.76
+    },
+    {
+     "date": "2026-12-16",
+     "side": -1,
+     "entry_time": "09:40",
+     "entry": 25750.55,
+     "exit": 25802.3,
+     "reason": "stop",
+     "gross_points": -51.75,
+     "net_rs_1unit": -112.75
+    },
+    {
+     "date": "2026-12-17",
+     "side": -1,
+     "entry_time": "09:35",
+     "entry": 25483.25,
+     "exit": 25552.42,
+     "reason": "stop",
+     "gross_points": -69.17,
+     "net_rs_1unit": -130.17
+    },
+    {
+     "date": "2026-12-18",
+     "side": 1,
+     "entry_time": "10:50",
+     "entry": 25727.55,
+     "exit": 25774.24,
+     "reason": "target",
+     "gross_points": 46.69,
+     "net_rs_1unit": -14.31
+    },
+    {
+     "date": "2026-12-21",
+     "side": -1,
+     "entry_time": "10:10",
+     "entry": 25582.25,
+     "exit": 25625.82,
+     "reason": "stop",
+     "gross_points": -43.57,
+     "net_rs_1unit": -104.57
+    }
+   ]
+  },
+  "vwap_reversion": {
+   "label": "Session-mean reversion",
+   "train": {
+    "trades": 31,
+    "win_rate_pct": 16.1,
+    "gross_points_total": 250.7,
+    "gross_expectancy_pts": 8.09,
+    "charges_total_rs": 1891.0,
+    "net_rs_1unit": -1640.3,
+    "net_expectancy_rs": -52.91,
+    "worst_day_rs": -110.4,
+    "max_drawdown_rs": -1640.3
+   },
+   "test_out_of_sample": {
+    "trades": 18,
+    "win_rate_pct": 5.6,
+    "gross_points_total": -90.1,
+    "gross_expectancy_pts": -5.01,
+    "charges_total_rs": 1098.0,
+    "net_rs_1unit": -1188.1,
+    "net_expectancy_rs": -66.01,
+    "worst_day_rs": -135.6,
+    "max_drawdown_rs": -1188.1
+   },
+   "promotable": false,
+   "capital_scenarios_modelled": {
+    "1000": {
+     "fit": "NO TRADE: cannot afford one lot or a defined-risk spread",
+     "risk_per_trade_rs": 10.0,
+     "daily_max_loss_rs": 30.0,
+     "modelled_net_total_rs": null
+    },
+    "5000": {
+     "fit": "Spread only (modelled debit ~Rs1,500); naked lot unaffordable",
+     "risk_per_trade_rs": 50.0,
+     "daily_max_loss_rs": 150.0,
+     "modelled_net_total_rs": -5162.0,
+     "modelled_expectancy_rs": -287.0,
+     "modelled_worst_day_rs": -2549.0,
+     "worst_day_inside_cap": false
+    },
+    "10000": {
+     "fit": "1 lot / spread affordable on modelled premium",
+     "risk_per_trade_rs": 100.0,
+     "daily_max_loss_rs": 300.0,
+     "modelled_net_total_rs": -5162.0,
+     "modelled_expectancy_rs": -287.0,
+     "modelled_worst_day_rs": -2549.0,
+     "worst_day_inside_cap": false
+    },
+    "25000": {
+     "fit": "1 lot / spread affordable on modelled premium",
+     "risk_per_trade_rs": 250.0,
+     "daily_max_loss_rs": 750.0,
+     "modelled_net_total_rs": -5162.0,
+     "modelled_expectancy_rs": -287.0,
+     "modelled_worst_day_rs": -2549.0,
+     "worst_day_inside_cap": false
+    },
+    "50000": {
+     "fit": "1 lot / spread affordable on modelled premium",
+     "risk_per_trade_rs": 500.0,
+     "daily_max_loss_rs": 1500.0,
+     "modelled_net_total_rs": -5162.0,
+     "modelled_expectancy_rs": -287.0,
+     "modelled_worst_day_rs": -2549.0,
+     "worst_day_inside_cap": false
+    },
+    "100000": {
+     "fit": "1 lot / spread affordable on modelled premium",
+     "risk_per_trade_rs": 1000.0,
+     "daily_max_loss_rs": 3000.0,
+     "modelled_net_total_rs": -5162.0,
+     "modelled_expectancy_rs": -287.0,
+     "modelled_worst_day_rs": -2549.0,
+     "worst_day_inside_cap": true
+    }
+   },
+   "recent_test_trades": [
+    {
+     "date": "2026-12-14",
+     "side": 1,
+     "entry_time": "12:15",
+     "entry": 25806.4,
+     "exit": 25839.85,
+     "reason": "target",
+     "gross_points": 33.45,
+     "net_rs_1unit": -27.55
+    },
+    {
+     "date": "2026-12-15",
+     "side": -1,
+     "entry_time": "13:20",
+     "entry": 25995.4,
+     "exit": 25956.08,
+     "reason": "target",
+     "gross_points": 39.32,
+     "net_rs_1unit": -21.68
+    },
+    {
+     "date": "2026-12-16",
+     "side": 1,
+     "entry_time": "12:35",
+     "entry": 25665.75,
+     "exit": 25702.0,
+     "reason": "target",
+     "gross_points": 36.25,
+     "net_rs_1unit": -24.75
+    },
+    {
+     "date": "2026-12-17",
+     "side": -1,
+     "entry_time": "12:10",
+     "entry": 25653.4,
+     "exit": 25619.26,
+     "reason": "target",
+     "gross_points": 34.14,
+     "net_rs_1unit": -26.86
+    },
+    {
+     "date": "2026-12-18",
+     "side": -1,
+     "entry_time": "10:50",
+     "entry": 25727.55,
+     "exit": 25758.68,
+     "reason": "stop",
+     "gross_points": -31.13,
+     "net_rs_1unit": -92.13
+    }
+   ]
+  },
+  "ema_cross": {
+   "label": "EMA 9/21 crossover",
+   "train": {
+    "trades": 32,
+    "win_rate_pct": 0.0,
+    "gross_points_total": 49.5,
+    "gross_expectancy_pts": 1.55,
+    "charges_total_rs": 1952.0,
+    "net_rs_1unit": -1902.5,
+    "net_expectancy_rs": -59.45,
+    "worst_day_rs": -100.6,
+    "max_drawdown_rs": -1902.5
+   },
+   "test_out_of_sample": {
+    "trades": 17,
+    "win_rate_pct": 0.0,
+    "gross_points_total": 74.1,
+    "gross_expectancy_pts": 4.36,
+    "charges_total_rs": 1037.0,
+    "net_rs_1unit": -962.9,
+    "net_expectancy_rs": -56.64,
+    "worst_day_rs": -91.0,
+    "max_drawdown_rs": -962.9
+   },
+   "promotable": false,
+   "capital_scenarios_modelled": {
+    "1000": {
+     "fit": "NO TRADE: cannot afford one lot or a defined-risk spread",
+     "risk_per_trade_rs": 10.0,
+     "daily_max_loss_rs": 30.0,
+     "modelled_net_total_rs": null
+    },
+    "5000": {
+     "fit": "Spread only (modelled debit ~Rs1,500); naked lot unaffordable",
+     "risk_per_trade_rs": 50.0,
+     "daily_max_loss_rs": 150.0,
+     "modelled_net_total_rs": 300.0,
+     "modelled_expectancy_rs": 18.0,
+     "modelled_worst_day_rs": -1098.0,
+     "worst_day_inside_cap": false
+    },
+    "10000": {
+     "fit": "1 lot / spread affordable on modelled premium",
+     "risk_per_trade_rs": 100.0,
+     "daily_max_loss_rs": 300.0,
+     "modelled_net_total_rs": 300.0,
+     "modelled_expectancy_rs": 18.0,
+     "modelled_worst_day_rs": -1098.0,
+     "worst_day_inside_cap": false
+    },
+    "25000": {
+     "fit": "1 lot / spread affordable on modelled premium",
+     "risk_per_trade_rs": 250.0,
+     "daily_max_loss_rs": 750.0,
+     "modelled_net_total_rs": 300.0,
+     "modelled_expectancy_rs": 18.0,
+     "modelled_worst_day_rs": -1098.0,
+     "worst_day_inside_cap": false
+    },
+    "50000": {
+     "fit": "1 lot / spread affordable on modelled premium",
+     "risk_per_trade_rs": 500.0,
+     "daily_max_loss_rs": 1500.0,
+     "modelled_net_total_rs": 300.0,
+     "modelled_expectancy_rs": 18.0,
+     "modelled_worst_day_rs": -1098.0,
+     "worst_day_inside_cap": true
+    },
+    "100000": {
+     "fit": "1 lot / spread affordable on modelled premium",
+     "risk_per_trade_rs": 1000.0,
+     "daily_max_loss_rs": 3000.0,
+     "modelled_net_total_rs": 300.0,
+     "modelled_expectancy_rs": 18.0,
+     "modelled_worst_day_rs": -1098.0,
+     "worst_day_inside_cap": true
+    }
+   },
+   "recent_test_trades": [
+    {
+     "date": "2026-12-11",
+     "side": 1,
+     "entry_time": "11:50",
+     "entry": 25689.7,
+     "exit": 25728.46,
+     "reason": "target",
+     "gross_points": 38.76,
+     "net_rs_1unit": -22.24
+    },
+    {
+     "date": "2026-12-14",
+     "side": 1,
+     "entry_time": "13:45",
+     "entry": 25872.45,
+     "exit": 25850.77,
+     "reason": "stop",
+     "gross_points": -21.68,
+     "net_rs_1unit": -82.68
+    },
+    {
+     "date": "2026-12-15",
+     "side": 1,
+     "entry_time": "12:15",
+     "entry": 25891.65,
+     "exit": 25924.54,
+     "reason": "target",
+     "gross_points": 32.89,
+     "net_rs_1unit": -28.11
+    },
+    {
+     "date": "2026-12-17",
+     "side": -1,
+     "entry_time": "13:40",
+     "entry": 25604.9,
+     "exit": 25626.24,
+     "reason": "stop",
+     "gross_points": -21.34,
+     "net_rs_1unit": -82.34
+    },
+    {
+     "date": "2026-12-21",
+     "side": -1,
+     "entry_time": "11:35",
+     "entry": 25594.2,
+     "exit": 25562.0,
+     "reason": "target",
+     "gross_points": 32.2,
+     "net_rs_1unit": -28.8
+    }
+   ]
+  },
+  "rsi_reversion": {
+   "label": "RSI extreme reversion",
+   "train": {
+    "trades": 36,
+    "win_rate_pct": 11.1,
+    "gross_points_total": 161.6,
+    "gross_expectancy_pts": 4.49,
+    "charges_total_rs": 2196.0,
+    "net_rs_1unit": -2034.4,
+    "net_expectancy_rs": -56.51,
+    "worst_day_rs": -107.4,
+    "max_drawdown_rs": -2034.4
+   },
+   "test_out_of_sample": {
+    "trades": 25,
+    "win_rate_pct": 4.0,
+    "gross_points_total": -26.8,
+    "gross_expectancy_pts": -1.07,
+    "charges_total_rs": 1525.0,
+    "net_rs_1unit": -1551.8,
+    "net_expectancy_rs": -62.07,
+    "worst_day_rs": -103.3,
+    "max_drawdown_rs": -1551.8
+   },
+   "promotable": false,
+   "capital_scenarios_modelled": {
+    "1000": {
+     "fit": "NO TRADE: cannot afford one lot or a defined-risk spread",
+     "risk_per_trade_rs": 10.0,
+     "daily_max_loss_rs": 30.0,
+     "modelled_net_total_rs": null
+    },
+    "5000": {
+     "fit": "Spread only (modelled debit ~Rs1,500); naked lot unaffordable",
+     "risk_per_trade_rs": 50.0,
+     "daily_max_loss_rs": 150.0,
+     "modelled_net_total_rs": -3971.0,
+     "modelled_expectancy_rs": -159.0,
+     "modelled_worst_day_rs": -1498.0,
+     "worst_day_inside_cap": false
+    },
+    "10000": {
+     "fit": "1 lot / spread affordable on modelled premium",
+     "risk_per_trade_rs": 100.0,
+     "daily_max_loss_rs": 300.0,
+     "modelled_net_total_rs": -3971.0,
+     "modelled_expectancy_rs": -159.0,
+     "modelled_worst_day_rs": -1498.0,
+     "worst_day_inside_cap": false
+    },
+    "25000": {
+     "fit": "1 lot / spread affordable on modelled premium",
+     "risk_per_trade_rs": 250.0,
+     "daily_max_loss_rs": 750.0,
+     "modelled_net_total_rs": -3971.0,
+     "modelled_expectancy_rs": -159.0,
+     "modelled_worst_day_rs": -1498.0,
+     "worst_day_inside_cap": false
+    },
+    "50000": {
+     "fit": "1 lot / spread affordable on modelled premium",
+     "risk_per_trade_rs": 500.0,
+     "daily_max_loss_rs": 1500.0,
+     "modelled_net_total_rs": -3971.0,
+     "modelled_expectancy_rs": -159.0,
+     "modelled_worst_day_rs": -1498.0,
+     "worst_day_inside_cap": true
+    },
+    "100000": {
+     "fit": "1 lot / spread affordable on modelled premium",
+     "risk_per_trade_rs": 1000.0,
+     "daily_max_loss_rs": 3000.0,
+     "modelled_net_total_rs": -3971.0,
+     "modelled_expectancy_rs": -159.0,
+     "modelled_worst_day_rs": -1498.0,
+     "worst_day_inside_cap": true
+    }
+   },
+   "recent_test_trades": [
+    {
+     "date": "2026-12-15",
+     "side": 1,
+     "entry_time": "10:35",
+     "entry": 25837.4,
+     "exit": 25892.16,
+     "reason": "target",
+     "gross_points": 54.76,
+     "net_rs_1unit": -6.24
+    },
+    {
+     "date": "2026-12-16",
+     "side": 1,
+     "entry_time": "12:15",
+     "entry": 25712.95,
+     "exit": 25691.31,
+     "reason": "stop",
+     "gross_points": -21.64,
+     "net_rs_1unit": -82.64
+    },
+    {
+     "date": "2026-12-17",
+     "side": -1,
+     "entry_time": "12:10",
+     "entry": 25653.4,
+     "exit": 25619.26,
+     "reason": "target",
+     "gross_points": 34.14,
+     "net_rs_1unit": -26.86
+    },
+    {
+     "date": "2026-12-18",
+     "side": -1,
+     "entry_time": "10:45",
+     "entry": 25704.9,
+     "exit": 25735.33,
+     "reason": "stop",
+     "gross_points": -30.42,
+     "net_rs_1unit": -91.42
+    },
+    {
+     "date": "2026-12-21",
+     "side": 1,
+     "entry_time": "12:10",
+     "entry": 25584.9,
+     "exit": 25568.4,
+     "reason": "stop",
+     "gross_points": -16.5,
+     "net_rs_1unit": -77.5
+    }
+   ]
+  },
+  "momentum_1h": {
+   "label": "1-hour momentum",
+   "train": {
+    "trades": 35,
+    "win_rate_pct": 14.3,
+    "gross_points_total": -198.7,
+    "gross_expectancy_pts": -5.68,
+    "charges_total_rs": 2135.0,
+    "net_rs_1unit": -2333.7,
+    "net_expectancy_rs": -66.68,
+    "worst_day_rs": -123.7,
+    "max_drawdown_rs": -2333.7
+   },
+   "test_out_of_sample": {
+    "trades": 24,
+    "win_rate_pct": 25.0,
+    "gross_points_total": 465.1,
+    "gross_expectancy_pts": 19.38,
+    "charges_total_rs": 1464.0,
+    "net_rs_1unit": -998.9,
+    "net_expectancy_rs": -41.62,
+    "worst_day_rs": -135.6,
+    "max_drawdown_rs": -1008.7
+   },
+   "promotable": false,
+   "capital_scenarios_modelled": {
+    "1000": {
+     "fit": "NO TRADE: cannot afford one lot or a defined-risk spread",
+     "risk_per_trade_rs": 10.0,
+     "daily_max_loss_rs": 30.0,
+     "modelled_net_total_rs": null
+    },
+    "5000": {
+     "fit": "Spread only (modelled debit ~Rs1,500); naked lot unaffordable",
+     "risk_per_trade_rs": 50.0,
+     "daily_max_loss_rs": 150.0,
+     "modelled_net_total_rs": 12140.0,
+     "modelled_expectancy_rs": 506.0,
+     "modelled_worst_day_rs": -2549.0,
+     "worst_day_inside_cap": false
+    },
+    "10000": {
+     "fit": "1 lot / spread affordable on modelled premium",
+     "risk_per_trade_rs": 100.0,
+     "daily_max_loss_rs": 300.0,
+     "modelled_net_total_rs": 12140.0,
+     "modelled_expectancy_rs": 506.0,
+     "modelled_worst_day_rs": -2549.0,
+     "worst_day_inside_cap": false
+    },
+    "25000": {
+     "fit": "1 lot / spread affordable on modelled premium",
+     "risk_per_trade_rs": 250.0,
+     "daily_max_loss_rs": 750.0,
+     "modelled_net_total_rs": 12140.0,
+     "modelled_expectancy_rs": 506.0,
+     "modelled_worst_day_rs": -2549.0,
+     "worst_day_inside_cap": false
+    },
+    "50000": {
+     "fit": "1 lot / spread affordable on modelled premium",
+     "risk_per_trade_rs": 500.0,
+     "daily_max_loss_rs": 1500.0,
+     "modelled_net_total_rs": 12140.0,
+     "modelled_expectancy_rs": 506.0,
+     "modelled_worst_day_rs": -2549.0,
+     "worst_day_inside_cap": false
+    },
+    "100000": {
+     "fit": "1 lot / spread affordable on modelled premium",
+     "risk_per_trade_rs": 1000.0,
+     "daily_max_loss_rs": 3000.0,
+     "modelled_net_total_rs": 12140.0,
+     "modelled_expectancy_rs": 506.0,
+     "modelled_worst_day_rs": -2549.0,
+     "worst_day_inside_cap": true
+    }
+   },
+   "recent_test_trades": [
+    {
+     "date": "2026-12-14",
+     "side": -1,
+     "entry_time": "12:10",
+     "entry": 25825.55,
+     "exit": 25846.95,
+     "reason": "stop",
+     "gross_points": -21.4,
+     "net_rs_1unit": -82.4
+    },
+    {
+     "date": "2026-12-15",
+     "side": -1,
+     "entry_time": "10:20",
+     "entry": 25875.45,
+     "exit": 25918.46,
+     "reason": "stop",
+     "gross_points": -43.01,
+     "net_rs_1unit": -104.01
+    },
+    {
+     "date": "2026-12-16",
+     "side": 1,
+     "entry_time": "10:50",
+     "entry": 25804.1,
+     "exit": 25774.33,
+     "reason": "stop",
+     "gross_points": -29.77,
+     "net_rs_1unit": -90.77
+    },
+    {
+     "date": "2026-12-17",
+     "side": 1,
+     "entry_time": "10:35",
+     "entry": 25580.85,
+     "exit": 25650.03,
+     "reason": "target",
+     "gross_points": 69.18,
+     "net_rs_1unit": 8.18
+    },
+    {
+     "date": "2026-12-18",
+     "side": 1,
+     "entry_time": "10:25",
+     "entry": 25669.8,
+     "exit": 25732.48,
+     "reason": "target",
+     "gross_points": 62.68,
+     "net_rs_1unit": 1.68
+    }
+   ]
+  },
+  "range_fade_pm": {
+   "label": "Afternoon range fade",
+   "train": {
+    "trades": 19,
+    "win_rate_pct": 0.0,
+    "gross_points_total": 30.0,
+    "gross_expectancy_pts": 1.58,
+    "charges_total_rs": 1159.0,
+    "net_rs_1unit": -1129.0,
+    "net_expectancy_rs": -59.42,
+    "worst_day_rs": -89.6,
+    "max_drawdown_rs": -1129.0
+   },
+   "test_out_of_sample": {
+    "trades": 7,
+    "win_rate_pct": 0.0,
+    "gross_points_total": -116.1,
+    "gross_expectancy_pts": -16.58,
+    "charges_total_rs": 427.0,
+    "net_rs_1unit": -543.1,
+    "net_expectancy_rs": -77.58,
+    "worst_day_rs": -89.7,
+    "max_drawdown_rs": -543.1
+   },
+   "promotable": false,
+   "capital_scenarios_modelled": {
+    "1000": {
+     "fit": "NO TRADE: cannot afford one lot or a defined-risk spread",
+     "risk_per_trade_rs": 10.0,
+     "daily_max_loss_rs": 30.0,
+     "modelled_net_total_rs": null
+    },
+    "5000": {
+     "fit": "Spread only (modelled debit ~Rs1,500); naked lot unaffordable",
+     "risk_per_trade_rs": 50.0,
+     "daily_max_loss_rs": 150.0,
+     "modelled_net_total_rs": -4641.0,
+     "modelled_expectancy_rs": -663.0,
+     "modelled_worst_day_rs": -1056.0,
+     "worst_day_inside_cap": false
+    },
+    "10000": {
+     "fit": "1 lot / spread affordable on modelled premium",
+     "risk_per_trade_rs": 100.0,
+     "daily_max_loss_rs": 300.0,
+     "modelled_net_total_rs": -4641.0,
+     "modelled_expectancy_rs": -663.0,
+     "modelled_worst_day_rs": -1056.0,
+     "worst_day_inside_cap": false
+    },
+    "25000": {
+     "fit": "1 lot / spread affordable on modelled premium",
+     "risk_per_trade_rs": 250.0,
+     "daily_max_loss_rs": 750.0,
+     "modelled_net_total_rs": -4641.0,
+     "modelled_expectancy_rs": -663.0,
+     "modelled_worst_day_rs": -1056.0,
+     "worst_day_inside_cap": false
+    },
+    "50000": {
+     "fit": "1 lot / spread affordable on modelled premium",
+     "risk_per_trade_rs": 500.0,
+     "daily_max_loss_rs": 1500.0,
+     "modelled_net_total_rs": -4641.0,
+     "modelled_expectancy_rs": -663.0,
+     "modelled_worst_day_rs": -1056.0,
+     "worst_day_inside_cap": true
+    },
+    "100000": {
+     "fit": "1 lot / spread affordable on modelled premium",
+     "risk_per_trade_rs": 1000.0,
+     "daily_max_loss_rs": 3000.0,
+     "modelled_net_total_rs": -4641.0,
+     "modelled_expectancy_rs": -663.0,
+     "modelled_worst_day_rs": -1056.0,
+     "worst_day_inside_cap": true
+    }
+   },
+   "recent_test_trades": [
+    {
+     "date": "2026-11-27",
+     "side": 1,
+     "entry_time": "13:20",
+     "entry": 25668.65,
+     "exit": 25639.97,
+     "reason": "stop",
+     "gross_points": -28.68,
+     "net_rs_1unit": -89.68
+    },
+    {
+     "date": "2026-11-30",
+     "side": -1,
+     "entry_time": "13:50",
+     "entry": 25952.35,
+     "exit": 25927.22,
+     "reason": "target",
+     "gross_points": 25.13,
+     "net_rs_1unit": -35.87
+    },
+    {
+     "date": "2026-12-09",
+     "side": 1,
+     "entry_time": "13:50",
+     "entry": 25868.6,
+     "exit": 25846.1,
+     "reason": "stop",
+     "gross_points": -22.5,
+     "net_rs_1unit": -83.5
+    },
+    {
+     "date": "2026-12-10",
+     "side": 1,
+     "entry_time": "13:40",
+     "entry": 25807.2,
+     "exit": 25789.07,
+     "reason": "stop",
+     "gross_points": -18.12,
+     "net_rs_1unit": -79.12
+    },
+    {
+     "date": "2026-12-11",
+     "side": -1,
+     "entry_time": "13:45",
+     "entry": 25891.5,
+     "exit": 25916.73,
+     "reason": "stop",
+     "gross_points": -25.23,
+     "net_rs_1unit": -86.23
+    }
+   ]
+  }
+ },
+ "ranking_by_oos_gross_expectancy": [
+  "momentum_1h",
+  "orb_breakout",
+  "ema_cross",
+  "rsi_reversion",
+  "vwap_reversion",
+  "range_fade_pm"
+ ],
+ "champion": null,
+ "verdict": "No strategy is promotable unless it passes >=30 OOS trades, positive net expectancy after charges, worst day inside Rs 30. Daily data is appended and re-tested; rules are not auto-tuned on single days.",
+ "fetched_bars_this_run": 4498
+}

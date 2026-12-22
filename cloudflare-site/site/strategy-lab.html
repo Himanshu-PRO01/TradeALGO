@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TradeALGO Strategy Lab — Paper Only</title>
+<style>
+  body{font-family:system-ui,sans-serif;background:#0b1220;color:#e8eef7;margin:0;padding:20px}
+  .wrap{max-width:900px;margin:auto}
+  .badge{display:inline-block;background:#7c2d12;color:#fed7aa;padding:4px 10px;border-radius:999px;font-size:13px}
+  .card{background:#111c30;border:1px solid #24344f;border-radius:14px;padding:16px;margin:14px 0;overflow-x:auto}
+  table{border-collapse:collapse;width:100%;font-size:14px;min-width:640px}
+  th,td{padding:8px;text-align:right;border-bottom:1px solid #24344f;white-space:nowrap}
+  th:first-child,td:first-child{text-align:left}
+  .neg{color:#f87171}.pos{color:#4ade80}.muted{color:#94a3b8;font-size:14px;line-height:1.5}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <span class="badge">PAPER ONLY · Live orders OFF</span>
+  <h1>Strategy Lab — ₹1,000 capital, real NIFTY data</h1>
+  <p class="muted" id="meta">Loading results…</p>
+  <div class="card"><table id="tbl">
+    <thead><tr><th>Strategy</th><th>OOS trades</th><th>Gross pts/trade</th>
+    <th>Charges ₹</th><th>Net ₹ (1 unit)</th><th>Worst day ₹</th><th>Promotable?</th></tr></thead>
+    <tbody></tbody>
+  </table></div>
+  <p class="muted" id="verdict"></p>
+  <p class="muted">Updated every weekday after market close from real (delayed)
+  NIFTY 5-minute data. Backtested/paper numbers are not profit. ₹1,000 cannot
+  buy one NIFTY option lot, so this lab only measures signal quality.</p>
+</div>
+<script>
+fetch("assets/strategy-lab-results.json").then(r=>r.json()).then(d=>{
+  document.getElementById("meta").textContent =
+    `Data: ${d.data.from} to ${d.data.to} · ${d.data.trading_days} trading days · ` +
+    `train ${d.data.train_days} / out-of-sample ${d.data.test_days} · updated ${d.generated_at_ist}`;
+  const tb=document.querySelector("#tbl tbody");
+  for(const k of d.ranking_by_oos_gross_expectancy){
+    const s=d.strategies[k], t=s.test_out_of_sample, tr=document.createElement("tr");
+    const cls=v=>v>=0?"pos":"neg";
+    tr.innerHTML=`<td>${s.label}</td><td>${t.trades??0}</td>`+
+      `<td class="${cls(t.gross_expectancy_pts??0)}">${t.gross_expectancy_pts??"—"}</td>`+
+      `<td>${t.charges_total_rs??"—"}</td>`+
+      `<td class="${cls(t.net_rs_1unit??0)}">${t.net_rs_1unit??"—"}</td>`+
+      `<td class="${cls(t.worst_day_rs??0)}">${t.worst_day_rs??"—"}</td>`+
+      `<td>${s.promotable?"YES":"No"}</td>`;
+    tb.appendChild(tr);
+  }
+  document.getElementById("verdict").textContent = d.capital_fit + " " + d.verdict;
+}).catch(()=>{document.getElementById("meta").textContent="Results not available yet.";});
+</script>
+</body>
+</html>
