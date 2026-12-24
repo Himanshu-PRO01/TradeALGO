@@ -85,8 +85,25 @@ window.TA = (() => {
 
   /* Bar-by-bar test, no look-ahead: signal bar i par, entry usi close par
      (simple model, page par likha hai). Charges har trade par. */
+  /* Causal local-linear-trend Kalman filter (level+slope), q=0.01, R=25.
+     Uses only bars up to i — no look-ahead. Research version was 1h
+     long/short; this website preset is long-only on 5m builder data. */
+  function kalmanSlopes(closes) {
+    let level = closes[0], slope = 0, p00 = 100, p01 = 0, p11 = 10;
+    const q = 0.01, R = 25, out = [0];
+    for (let i = 1; i < closes.length; i++) {
+      const predLevel = level + slope;
+      const a00 = p00 + 2 * p01 + p11 + q, a01 = p01 + p11, a11 = p11 + q;
+      const S = a00 + R, k0 = a00 / S, k1 = a01 / S, err = closes[i] - predLevel;
+      level = predLevel + k0 * err; slope = slope + k1 * err;
+      p00 = (1 - k0) * a00; p01 = (1 - k0) * a01; p11 = a11 - k1 * a01;
+      out.push(slope);
+    }
+    return out;
+  }
   function backtest(cs, idea, risk) {
     const closes = cs.map(x => x.c);
+    const slopes = idea === "kalman" ? kalmanSlopes(closes) : null;
     const stopPct = risk === "safe" ? 0.0015 : risk === "bold" ? 0.004 : 0.0025;
     const charge = window.TA_DATA.chargePerTrade;
     let pos = null, trades = [], dayKey = "";
@@ -101,12 +118,14 @@ window.TA = (() => {
         else if (idea === "trend" && s20 < s50) close(cs[i], "Trend turned down");
         else if (idea === "pullback" && r > 65) close(cs[i], "Recovered");
         else if (idea === "fade" && r > 55) close(cs[i], "Back to normal");
+        else if (idea === "kalman" && slopes[i] < 0 && slopes[i - 1] >= 0) close(cs[i], "Kalman slope flipped down");
       } else {
         let enter = false;
         if (idea === "trend") enter = s20 > s50 && r > 50 && r < 75;
         if (idea === "pullback") enter = s20 > s50 && r < 40;
         if (idea === "breakout") { const hi = Math.max(...closes.slice(i - 24, i)); enter = p > hi && r > 55; }
         if (idea === "fade") enter = r < 30;
+        if (idea === "kalman") enter = slopes[i] > 0 && slopes[i - 1] <= 0;
         if (enter) pos = { entry: p, t: cs[i].t };
       }
     }
