@@ -32,7 +32,11 @@ def fetch(url):
 
 def main():
     ap = argparse.ArgumentParser(description="Check the deployed TradeALGO site.")
-    ap.add_argument("url", nargs="?", default=os.environ.get("SITE_URL") or DEFAULT_URL)
+    env_url = os.environ.get("SITE_URL") or ""
+    if "streamlit.app" in env_url:  # stale secret from the deleted Streamlit app
+        print(f"Ignoring stale SITE_URL ({env_url}); site lives on Cloudflare now.")
+        env_url = ""
+    ap.add_argument("url", nargs="?", default=env_url or DEFAULT_URL)
     args = ap.parse_args()
     base = args.url.rstrip("/")
     print(f"\nChecking {base}\n" + "-" * 60)
