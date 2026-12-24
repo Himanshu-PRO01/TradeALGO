@@ -88,11 +88,6 @@ backtest: () => hero("BACKTEST", "Check an idea on past real data", "Real NIFTY 
  </div>
  <div id="btBody"></div>`,
 
-dynamic: () => hero("DYNAMIC OPTIONS", "Option chain needs a broker feed", "Real option premiums need a broker API token (Upstox/Kotak). The free data source has no option expiries, so this page shows no invented premiums.") + `
- <div class="card" style="margin-top:16px"><span class="pill">NO FAKE PREMIUMS</span>
- <p class="sub" style="font-size:15px">When a broker data token is connected, the live option chain (ATM ± 5 strikes) will be recorded here every day for honest option backtests. Until then, use the Option Breakeven calculator for the maths.</p>
- <p><a class="btn small" style="display:inline-block" href="#breakeven">Open breakeven calculator</a></p></div>`,
-
 reality: () => hero("REALITY CHECK", "Charges decide who survives", "Most small strategies die from charges, not from bad ideas. See what trading frequency really costs.") + `
  <div class="grid">
   <div class="card"><label>Trades per day<input id="rcTrades" type="number" value="1" min="1"></label></div>
@@ -141,12 +136,6 @@ aiagent: () => hero("AI STRATEGY AGENT", "Idea suggester + AI chat", "Honest lab
   <p class="sub" style="margin-top:12px">Nvidia AI · Paper only · Not financial advice. Market data here is delayed, not a live tick. The AI can make mistakes — test in Strategy Builder first, then paper trade. Answers may be in Hinglish if you ask in Hinglish.</p>
  </div>`,
 
-autotester: () => hero("AUTO TESTER", "Test every idea at once", "Runs all 4 ideas × 3 risk styles on the same real data and ranks them after charges. The winner of one month is not proof — check trade count too.") + `
- <button class="btn" id="atBtn">▶ Run all 12 tests</button><div id="atOut"></div>`,
-
-scanner: () => hero("STRATEGY SCANNER", "Scan ideas for today's shape", "Compares the 4 ideas on recent real data: trend strength, momentum and how each idea would have done. Real data only — the old synthetic scanner was removed.") + `
- <button class="btn" id="scBtn">▶ Scan now</button><div id="scOut"></div>`,
-
 paper: () => hero("PAPER TRADING", "90-day paper record", "Real recorded paper trades from the TradeALGO audit ledger. Fake money, real market prices, charges counted.") + paperCards() + `
  <div class="card" style="margin-top:16px"><h3>Daily rules</h3>
   <div class="tablewrap"><table>
@@ -158,10 +147,6 @@ paper: () => hero("PAPER TRADING", "90-day paper record", "Real recorded paper t
   </table></div>
   <p class="sub">Source: TradeALGO audit_logs, last recorded ${P.lastRecorded}. The record continues on trading days.</p></div>`,
 
-sandbox: () => locked("SANDBOX REHEARSAL", "Broker sandbox rehearsal", "Practice order placement in a broker sandbox environment."),
-upstox: () => locked("UPSTOX SANDBOX", "Upstox sandbox", "Sandbox orders with fake money on the broker's test environment."),
-alerts: () => locked("SIGNAL ALERTS", "Signal alerts", "Phone alerts when a tested strategy gives a signal."),
-openalgo: () => locked("OPENALGO EXECUTION", "OpenAlgo bridge", "Order routing bridge. Execution flag is OFF by default and stays off without proof."),
 live: () => locked("LIVE TRADING", "Live trading", "Real-money trading. Hard-locked in code until paper proof and owner approval."),
 
 markets: () => hero("LIVE MARKETS", "NIFTY right now", "Yahoo data is delayed, so it is never labelled LIVE. Outside market hours this is honest last-session data with its timestamp.") + `
@@ -189,13 +174,6 @@ feedback: () => hero("FEEDBACK", "Tell us what is broken", "Feedback is saved in
  </div>
  <div class="card" style="margin-top:14px"><label>Your message<textarea id="fbMsg" rows="4" placeholder="Write simply — what happened, on which page?"></textarea></label></div>
  <button class="btn" id="fbBtn">Save feedback</button><div id="fbOut"></div>`,
-
-tick: () => hero("TICK ENGINE", "Practice tick simulation", "Clearly labelled simulation: ticks are generated around the real last price for practice only. This is NOT live market data and never claims to be.") + `
- <div class="grid">
-  <div class="card"><h3>Simulated price</h3><div class="big" id="tkPrice">—</div><div class="sub" id="tkMeta">Loading real last price as the starting point…</div></div>
-  <div class="card"><h3>Ticks</h3><div class="big" id="tkCount">0</div><div class="sub">Simulation only. Real feed needs a broker token.</div></div>
- </div>
- <button class="btn" id="tkBtn">▶ Start simulation</button>`,
 
 memebot: () => `
  <div class="mb-top"><span class="mb-sim">● SIMULATION - PAPER ONLY</span><span class="mb-bal">PAPER BALANCE <b>$30.00</b><small>Sample data · UI preview</small></span></div>
@@ -229,12 +207,5 @@ memebot: () => `
   <tr><td>20:42:18</td><td>🐸 SAMPLE / SOL</td><td><span class="pill green">BUY</span></td><td>0.50 SOL</td><td class="up">+$3.42</td><td>CLOSED</td></tr>
   <tr><td>20:31:05</td><td>🐸 PEPE / SOL</td><td><span class="pill">SELL</span></td><td>250K</td><td class="up">+$1.18</td><td>CLOSED</td></tr>
   <tr><td>19:37:10</td><td>🐱 POPCAT / SOL</td><td><span class="pill">SELL</span></td><td>18.2K</td><td class="down">-$0.28</td><td>CLOSED</td></tr></table></div>
-  <p class="sub">UI preview only — bot functionality is not built yet. Sample numbers are not real trades or profit.</p></section>`,
-
-
-agentlab: () => hero("AGENT SIMULATION LAB", "How agents behave", "A labelled simulation of trader behaviour profiles (cautious, balanced, aggressive) on real past candles. Simulation results are for learning, not proof of profit.") + `
- <button class="btn" id="agBtn">▶ Run simulation on real data</button><div id="agOut"></div>`,
-
-swarm: () => hero("SWARM SIMULATION LAB", "Many small agents, one market", "Labelled simulation: many simple agents vote on the real trend. Majority mood is shown for learning only — crowds are often wrong at turning points.") + `
- <button class="btn" id="swBtn">▶ Run swarm on real data</button><div id="swOut"></div>`
+  <p class="sub">UI preview only — bot functionality is not built yet. Sample numbers are not real trades or profit.</p></section>`
 };
