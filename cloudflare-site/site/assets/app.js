@@ -1,9 +1,8 @@
 /* TradeALGO app — router + page buttons. Naya page jodna ho:
    1) index.html sidebar me link, 2) pages.js me page, 3) yahan bind (agar button hai). */
 const $ = id => document.getElementById(id);
-const NAV = ["how","build","desk","position","journal","practice","breakeven","backtest","dynamic","reality","testlab","research","builder","aiagent","autotester","scanner","memebot","paper","sandbox","upstox","alerts","markets","profile","feedback","tick","agentlab","swarm","openalgo","live"];
-let tickTimer = null;
-const INFO_PAGES = ["how","build","dynamic","paper","sandbox","upstox","alerts","profile","openalgo","live","memebot"];
+const NAV = ["how","build","desk","position","journal","practice","breakeven","backtest","reality","testlab","research","builder","aiagent","memebot","paper","markets","profile","feedback","live"];
+const INFO_PAGES = ["how","build","paper","profile","live","memebot"];
 const DO_THIS = {
  desk:"Start here: <b>1)</b> Test an idea in Strategy Builder <b>2)</b> See the Paper Trading record <b>3)</b> Ask the AI Agent a question. The price and chart below are for viewing only.",
  how:"Info page — just read. There is nothing to run here.",
@@ -13,26 +12,16 @@ const DO_THIS = {
  practice:"Press <b>Buy</b> to open a paper position, press <b>Sell</b> to close it.",
  breakeven:"Enter the numbers, then press <b>Calculate breakeven</b>.",
  backtest:"Pick a tab, then press <b>run all 4</b> — the result is shown after charges.",
- dynamic:"Info page — understand the truth about option premiums. No trading happens here.",
  reality:"Enter trades per day, then press the button — see the true cost of charges.",
  testlab:"Press the button — every idea is tested on real data.",
  research:"Nothing to do — the market condition loads by itself. Just read.",
  builder:"<b>Step 1</b> pick an idea, <b>Step 2</b> money and risk, <b>Step 3</b> press <b>RUN THE TEST</b>.",
  aiagent:"Write your question, then press <b>Ask AI</b>. Answers may be in Hinglish if you ask in Hinglish.",
- autotester:"Press the button — every idea is tested at every risk level.",
- scanner:"Press the button — ideas are shown ranked.",
  memebot:"Info / UI preview — the bot is not built yet, so the buttons are disabled.",
  paper:"Info page — read the 90-day paper record. No trading happens here.",
- sandbox:"Locked info page — owner login is required. You do not need to do anything.",
- upstox:"Locked info page — owner login is required. You do not need to do anything.",
- alerts:"Locked info page — owner login is required. You do not need to do anything.",
  markets:"Nothing to do — the price and chart load by themselves. Press Refresh for the latest data.",
  profile:"Info page — read your paper record and plan.",
  feedback:"Pick a page, write your message, then press the button.",
- tick:"Press <b>Start simulation</b> — these are practice ticks, not real prices.",
- agentlab:"Press the button — 3 agents are tested on real data.",
- swarm:"Press the button — see the market mood. This is not a prediction.",
- openalgo:"Locked info page — a live order can never be sent from here.",
  live:"Locked — live trading is off. Paper trading only."
 };
 document.querySelectorAll("#nav a").forEach(a=>{
@@ -44,7 +33,6 @@ document.querySelectorAll("#nav a").forEach(a=>{
 function route() {
   let h = (location.hash || "#desk").slice(1);
   if (!NAV.includes(h)) h = "desk";
-  if (tickTimer) { clearInterval(tickTimer); tickTimer = null; }
   $("page").innerHTML = `<div class="do-this"><span class="nav-badge ${INFO_PAGES.includes(h)?"info":"work"}">${INFO_PAGES.includes(h)?"INFO PAGE":"WORKING TOOL"}</span><span>${DO_THIS[h]||""}</span></div>`
     + `<div class="page-video"><div class="pv-head">▶ Watch: how this page works <span>(16 sec, English voice)</span></div><video id="pageVideo" controls preload="none" playsinline></video></div>`
     + window.TA_PAGES[h]();
@@ -220,8 +208,6 @@ const BIND = {
     };
   },
   testlab() { $("tlBtn").onclick = () => runAll("tlOut", ["normal"]); },
-  autotester() { $("atBtn").onclick = () => runAll("atOut", ["safe", "normal", "bold"]); },
-  scanner() { $("scBtn").onclick = () => runAll("scOut", ["normal"]); },
   memebot() {},
   research() { indicators("rsGrid", true); },
   aiagent() {
@@ -292,87 +278,6 @@ const BIND = {
       $("fbOut").innerHTML = `<div class="note">Saved in this browser (${rows.length} total). Copy this to send it: <b>[${escapeHTML($("fbPage").value)}] ${escapeHTML($("fbKind").value)}: ${escapeHTML($("fbMsg").value)}</b></div>`;
     };
   },
-  tick() {
-    let base = null, n = 0, running = false;
-    TA.loadData().then(cs => { base = cs[cs.length-1].c; $("tkPrice").textContent = TA.fmtINR(base,2);
-      $("tkMeta").textContent = "Simulation starting point: real last price " + TA.fmtTime(cs[cs.length-1].t) + " IST. Ticks after this are simulated.";
-    }).catch(() => { $("tkMeta").textContent = "Real starting price could not load, so simulation will not start. No fake price."; });
-    $("tkBtn").onclick = () => {
-      if (!base) return;
-      running = !running; $("tkBtn").textContent = running ? "⏸ Stop simulation" : "▶ Start simulation";
-      if (running) { let p = base; tickTimer = setInterval(() => { p += (Math.random() - 0.5) * 4; n++;
-        $("tkPrice").textContent = TA.fmtINR(p,2); $("tkCount").textContent = n; }, 700); }
-      else if (tickTimer) { clearInterval(tickTimer); tickTimer = null; }
-    };
-  },
-  agentlab() {
-    $("agBtn").onclick = async () => {
-      $("agOut").innerHTML = `<p class="sub" style="margin-top:14px">Loading real data…</p>`;
-      try {
-        const cs = await TA.loadData();
-        const profiles = [["Cautious agent", "trend", "safe"], ["Balanced agent", "pullback", "normal"], ["Aggressive agent", "breakout", "bold"]];
-        $("agOut").innerHTML = `<div class="card" style="margin-top:16px"><span class="pill">SIMULATION ON REAL DATA</span>
-         <div class="tablewrap"><table><tr><th>Agent</th><th>Idea</th><th>Trades</th><th>Won</th><th>Final after charges</th></tr>
-         ${profiles.map(([name, idea, risk]) => { const r = TA.backtest(cs, idea, risk);
-           return `<tr><td>${name}</td><td>${IDEAS[idea]}</td><td>${r.trades.length}</td><td>${r.won}</td><td class="${r.net>=0?"pos":"neg"}"><b>${TA.signed(r.net)}</b></td></tr>`; }).join("")}
-         </table></div><p class="sub">${TA.source} · ${TA.fmtDate(cs[0].t)} to ${TA.fmtDate(cs[cs.length-1].t)}. Learning simulation, not proof.</p></div>`;
-      } catch (e) { $("agOut").innerHTML = dataFail; }
-    };
-  },
-  swarm() {
-    $("swBtn").onclick = async () => {
-      $("swOut").innerHTML = `<p class="sub" style="margin-top:14px">Loading real data…</p>`;
-      try {
-        const cs = await TA.loadData(), closes = cs.map(c => c.c), i = closes.length - 1;
-        let bull = 0, bear = 0;
-        [5,10,20,30,50].forEach(n => { TA.sma(closes, n, i) < closes[i] ? bull++ : bear++; });
-        [7,14,21].forEach(n => { const r = TA.rsi(closes, n, i); r > 55 ? bull++ : r < 45 ? bear++ : 0; });
-        const total = bull + bear;
-        $("swOut").innerHTML = `<div class="grid">
-         <div class="card"><h3>Bullish agents</h3><div class="big pos">${bull}</div><div class="sub">Price above their average / strong momentum</div></div>
-         <div class="card"><h3>Bearish agents</h3><div class="big neg">${bear}</div><div class="sub">Price below their average / weak momentum</div></div>
-         <div class="card"><h3>Swarm mood</h3><div class="big" style="font-size:22px">${bull > bear ? "Mostly bullish" : bear > bull ? "Mostly bearish" : "Mixed"}</div>
-         <div class="sub">${total} indicator agents on real data, last candle ${TA.fmtTime(cs[i].t)} IST. Mood is not a prediction.</div></div></div>`;
-      } catch (e) { $("swOut").innerHTML = dataFail; }
-    };
-  }
-};
-
-async function indicators(outId, grid) {
-  try {
-    const cs = await TA.loadData(), closes = cs.map(c => c.c), i = closes.length - 1;
-    const s20 = TA.sma(closes, 20, i), s50 = TA.sma(closes, 50, i), r = TA.rsi(closes, 14, i);
-    const day = cs.filter(c => new Date(c.t*1000).toLocaleDateString("en-CA",{timeZone:"Asia/Kolkata"}) ===
-      new Date(cs[i].t*1000).toLocaleDateString("en-CA",{timeZone:"Asia/Kolkata"}));
-    const range = Math.max(...day.map(c=>c.h)) - Math.min(...day.map(c=>c.l));
-    const trend = s20 > s50 ? "Up (short average above long)" : "Down (short average below long)";
-    const fit = s20 > s50 && r < 40 ? "Buy the dip" : s20 > s50 ? "Going up — go with it" : r < 30 ? "Calm market fade" : "No clear fit — waiting is also a position";
-    const cards = `
-     <div class="card"><h3>NIFTY last price</h3><div class="big">${TA.fmtINR(closes[i],2)}</div><div class="sub">${TA.fmtTime(cs[i].t)} IST · ${TA.source}</div></div>
-     <div class="card"><h3>Trend</h3><div class="big" style="font-size:20px">${trend}</div><div class="sub">20-candle avg ${TA.fmtINR(s20,2)} · 50-candle avg ${TA.fmtINR(s50,2)}</div></div>
-     <div class="card"><h3>Momentum (RSI 14)</h3><div class="big">${r.toFixed(0)}</div><div class="sub">${r > 70 ? "Hot — stretched up" : r < 30 ? "Cold — stretched down" : "Normal zone"}</div></div>
-     <div class="card"><h3>Last session range</h3><div class="big">${range.toFixed(0)} pts</div><div class="sub">High minus low of the last session.</div></div>`;
-    $(outId).innerHTML = grid ? cards :
-      `<p class="sub" style="font-size:15px">Trend: <b>${trend}</b> · RSI <b>${r.toFixed(0)}</b> · Last price <b>${TA.fmtINR(closes[i],2)}</b> (${TA.fmtTime(cs[i].t)} IST, ${TA.source}).</p>
-       <p class="sub" style="font-size:16px">Suggested idea to test: <b>${fit}</b></p>
-       <p><a class="btn small" style="display:inline-block" href="#builder">Test it in Strategy Builder</a></p>`;
-  } catch (e) {
-    $(outId).innerHTML = `<div class="card"><h3>Real data could not load</h3><div class="sub">No fake readings are shown. Try again in a few minutes.</div></div>`;
-  }
-}
-/* Sidebar toggle — purani website jaisa: khula ho toh button sidebar ke
-   andar top-right, band ho toh bahar top-left. Phone par drawer khulta hai. */
-$("sideToggle").onclick = () => {
-  const btn = $("sideToggle");
-  if (window.innerWidth <= 900) {
-    const open = document.body.classList.toggle("side-open");
-    btn.textContent = open ? "‹" : "›";
-    btn.setAttribute("aria-label", open ? "Close sidebar" : "Open sidebar");
-  } else {
-    const closed = document.body.classList.toggle("side-closed");
-    btn.textContent = closed ? "›" : "‹";
-    btn.setAttribute("aria-label", closed ? "Open sidebar" : "Close sidebar");
-  }
 };
 if (window.innerWidth <= 900) $("sideToggle").textContent = "›";
 route();
