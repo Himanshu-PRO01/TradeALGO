@@ -87,7 +87,7 @@ function resultHTML(r, cs, capital) {
 const escapeHTML = value => String(value ?? "").replace(/[&<>"']/g, ch =>
   ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch]));
 const dataFail = `<div class="note">Real market data could not load, so no test was run. This site never shows fake results. Please try again in a few minutes.</div>`;
-const IDEAS = { trend: "Going up — go with it", pullback: "Buy the dip", breakout: "Breakout", fade: "Calm market fade" };
+const IDEAS = { trend: "Going up — go with it", pullback: "Buy the dip", breakout: "Breakout", fade: "Calm market fade", kalman: "Kalman slope flip (research)" };
 
 async function runAll(outId, risks) {
   const out = $(outId); out.innerHTML = `<p class="sub" style="margin-top:14px">Loading real data…</p>`;
@@ -185,13 +185,13 @@ const BIND = {
     const show = t => {
       document.querySelectorAll("#btTabs button").forEach(b => b.classList.toggle("sel", b.dataset.t === t));
       if (t === "ready") body.innerHTML = `<div class="card" style="margin-top:16px"><h3>Ready-made ideas</h3>
-        <p class="sub" style="font-size:15px">The 4 tested ideas live in the Strategy Builder with the same engine.</p>
+        <p class="sub" style="font-size:15px">The 5 tested ideas live in the Strategy Builder with the same engine.</p>
         <p><a class="btn small" style="display:inline-block" href="#builder">Open Strategy Builder</a></p>
-        <button class="btn small ghost" id="btAll">Or run all 4 here</button><div id="btOut"></div></div>`,
+        <button class="btn small ghost" id="btAll">Or run all 5 here</button><div id="btOut"></div></div>`,
         $("btAll").onclick = () => runAll("btOut", ["normal"]);
       if (t === "photo") body.innerHTML = `<div class="note">Photo-to-strategy needs the owner's AI key, so it is off on the public site. No fake AI result is shown. Pick a ready-made idea instead — same honest engine.</div>`;
       if (t === "yaml") body.innerHTML = `<div class="card" style="margin-top:16px"><h3>Config strategies</h3>
-        <p class="sub" style="font-size:15px">${window.TA_DATA.strategiesInRepo} strategies live in the TradeALGO GitHub repo as YAML configs. They run in the Python platform; this web version tests the 4 core ideas in your browser on real data.</p></div>`;
+        <p class="sub" style="font-size:15px">${window.TA_DATA.strategiesInRepo} strategies live in the TradeALGO GitHub repo as YAML configs. They run in the Python platform; this web version tests the 5 core ideas in your browser on real data.</p></div>`;
     };
     document.querySelectorAll("#btTabs button").forEach(b => b.onclick = () => show(b.dataset.t));
     show("ready");

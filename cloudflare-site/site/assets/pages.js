@@ -104,7 +104,7 @@ testlab: () => hero("TEST LAB", "Is the result real, or luck?", "A strategy must
   ${card("Sealed holdout", "Unopened", "The final 20% of data stays sealed until a candidate passes. Opening it early would leak the answer.")}
   ${card("Next retrain", "120+ days", "Retrain only after 120+ trading days of recorded data plus real option premiums.")}
  </div>
- <button class="btn" id="tlBtn">Run all 4 ideas on real data</button><div id="tlOut"></div>`,
+ <button class="btn" id="tlBtn">Run all 5 ideas on real data</button><div id="tlOut"></div>`,
 
 research: () => hero("MARKET RESEARCH", "What is NIFTY doing?", "Trend, momentum and volatility from real 5-minute candles. Facts first, opinion second.") + `
  <div class="grid" id="rsGrid"><div class="card"><h3>Loading real data…</h3><div class="sub">If data cannot load, this page says so. No fake readings.</div></div></div>`,
@@ -116,7 +116,9 @@ builder: () => hero("STRATEGY BUILDER", "Build a strategy in 3 easy steps", "Pic
   <button class="card choice" data-idea="pullback"><b>Buy the dip</b><span>Buy when price falls too fast in an uptrend, sell when it recovers.</span></button>
   <button class="card choice" data-idea="breakout"><b>Breakout</b><span>Buy when price breaks above the recent high with strength.</span></button>
   <button class="card choice" data-idea="fade"><b>Calm market fade</b><span>Buy weakness when the market has fallen too fast and may bounce.</span></button>
+  <button class="card choice" data-idea="kalman"><b>Kalman slope flip (research)</b><span>Buy when the Kalman trend slope flips up, sell when it flips down. Unproven challenger — paper only, needs large capital in research sizing (~₹6–7 lakh at 1% risk), not for small capital.</span></button>
  </div>
+ <div class="note">Kalman note: research test was 1-hour long/short (95 trades, not proven, 30+ forward paper signals still needed). This website preset is a long-only 5-minute version on the same real delayed data, charges counted. No profit guarantee.</div>
  <h3 class="step">Step 2 — Test money & risk</h3>
  <div class="grid">
   <div class="card"><label>Test money (₹)<input id="capital" type="number" value="10000" min="1000" step="500"></label></div>
