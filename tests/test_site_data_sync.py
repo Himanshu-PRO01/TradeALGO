@@ -1,8 +1,11 @@
 """Auto-sync: audit ledger -> site data.js paper numbers.
 
 Day 29 (21 Dec 2026) ke asli ledger numbers se test: site par
-29/90 din aur net -456 aana chahiye, trades/won/winPct aur baaki
-field untouched rehne chahiye.
+29/90 din, net -456, aur ledger rows se derived trades/won/winPct
+aana chahiye. Fixture me sirf 2 trade rows hain (Day 15 loss,
+Day 23 win), isliye derived 2 trades / 1 won / 50%. Asli ledger
+me kul 8/5 hai; site ke purane haath-likhe 21/13 ka koi ledger
+row nahi, isliye wo mismatch preview me saaf likha hai.
 """
 from pathlib import Path
 
@@ -56,6 +59,9 @@ def test_day29_stats_from_ledger(tmp_path):
     assert stats["worstDayLabel"] == "28 Oct 2026"
     assert stats["firstDay"] == "7 Oct 2026"
     assert stats["lastRecorded"] == "21 Dec 2026"
+    assert stats["trades"] == 2
+    assert stats["won"] == 1
+    assert stats["winPct"] == 50
 
 
 def test_sync_updates_data_js_and_preserves_rest(tmp_path):
@@ -66,10 +72,10 @@ def test_sync_updates_data_js_and_preserves_rest(tmp_path):
     assert "net: -456" in text
     assert "daysRecorded: 29" in text
     assert 'lastRecorded: "21 Dec 2026"' in text
-    # Ledger trade_count adhura hai (kul 8), site ke 21/13/62 nahi badalne.
-    assert "trades: 21" in text
-    assert "won: 13" in text
-    assert "winPct: 62" in text
+    # Derived counts ledger rows se: purane haath-likhe 21/13/62 hat-te hain.
+    assert "trades: 2" in text
+    assert "won: 1" in text
+    assert "winPct: 50" in text
     # Baaki field untouched.
     assert "capitalPlan: 5000" in text
     assert "candidatesTested: 1277" in text
