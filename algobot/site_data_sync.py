@@ -6,16 +6,20 @@ kar deta hai, taaki site par purane number na dikhen aur haath se update
 na karna pade. Workflow usi commit me data.js bhi add karta hai, phir
 Cloudflare auto-deploy site fresh kar deta hai.
 
-Sirf ledger se sach me nikalne wale number badalte hain:
+Ledger se sach me nikalne wale number badalte hain:
   net (cumulative), daysRecorded, bestDay/worstDay + labels,
-  firstDay, lastRecorded.
+  firstDay, lastRecorded, aur trades / won / winPct
+  (har din ke trade_count / win_count ka jod).
 
-trades / won / winPct ledger se NAHI badalte: ledger ka trade_count
-sirf us din finalize hue trades ginata hai (Day 29 par kul 8), jabki
-site par paper record ke kul 21 trades / 13 won hain. Ledger se
-overwrite karne par site par galat girawat dikhegi, isliye wo teen
-field jaise hain waise rehte hain jab tak unka bharosemand source
-na mile. Baaki saare field (rules, capitalPlan, ...) bhi untouched.
+MISMATCH NOTE (26 Dec 2026 preview): site par pehle haath se
+21 trades / 13 won likhe the, lekin ledger me sirf 8 finalized
+trades / 5 won ke rows hain (Day 5, 10, 11, 13, 15, 19, 23, 25;
+Day 29 tak bhi kul 8/5, cumulative -455.68). Baaki 13 trades /
+8 won ka koi ledger row repo me nahi mila, isliye derived count
+8/5 dikhega. Ye girawat nahi, unsupported hand-entered number
+ka hatna hai. Agar wo trades asal hain toh unke rows ledger me
+aane chahiye, haath se number nahi. Baaki saare field (rules,
+capitalPlan, ...) untouched.
 
 Fake number kabhi nahi: ledger khaali/garab ho toh kuch nahi badalta.
 """
@@ -47,7 +51,12 @@ def ledger_stats(ledger_path: Path = LEDGER_CSV) -> dict | None:
     last = rows[-1]
     best = max(rows, key=lambda r: float(r["daily_net_pnl"]))
     worst = min(rows, key=lambda r: float(r["daily_net_pnl"]))
+    trades = sum(int(float(r.get("trade_count") or 0)) for r in rows)
+    won = sum(int(float(r.get("win_count") or 0)) for r in rows)
     return {
+        "trades": trades,
+        "won": won,
+        "winPct": round(100 * won / trades) if trades else 0,
         "net": round(float(last["cumulative_net_pnl"])),
         "daysRecorded": int(last.get("day_index") or len(rows)),
         "bestDay": round(float(best["daily_net_pnl"])),
