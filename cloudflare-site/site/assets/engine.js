@@ -83,8 +83,9 @@ window.TA = (() => {
   function sma(a, n, i) { if (i < n - 1) return null; let s = 0; for (let k = i - n + 1; k <= i; k++) s += a[k]; return s / n; }
   function rsi(c, n, i) { if (i < n) return null; let g = 0, l = 0; for (let k = i - n + 1; k <= i; k++) { const d = c[k] - c[k - 1]; if (d > 0) g += d; else l -= d; } return l === 0 ? 100 : 100 - 100 / (1 + g / l); }
 
-  /* Bar-by-bar test, no look-ahead: signal bar i par, entry usi close par
-     (simple model, page par likha hai). Charges har trade par. */
+  /* Bar-by-bar test, no look-ahead: signal on bar i, entry at the NEXT
+     bar's open. 2 bps slippage each side plus flat charges per trade. */
+  const SLIPPAGE = 0.0002; // 2 bps per side
   /* Causal local-linear-trend Kalman filter (level+slope), q=0.01, R=25.
      Uses only bars up to i — no look-ahead. Research version was 1h
      long/short; this website preset is long-only on 5m builder data. */
@@ -106,11 +107,12 @@ window.TA = (() => {
     const slopes = idea === "kalman" ? kalmanSlopes(closes) : null;
     const stopPct = risk === "safe" ? 0.0015 : risk === "bold" ? 0.004 : 0.0025;
     const charge = window.TA_DATA.chargePerTrade;
-    let pos = null, trades = [], dayKey = "";
-    const close = (bar, why) => { const gross = bar.c - pos.entry; trades.push({ in: pos.t, out: bar.t, buy: pos.entry, sell: bar.c, gross, charges: charge, net: gross - charge, why }); pos = null; };
+    let pos = null, pending = false, trades = [], dayKey = "";
+    const close = (bar, why) => { const sell = bar.c * (1 - SLIPPAGE); const gross = sell - pos.entry; const slip = pos.rawEntry * SLIPPAGE + bar.c * SLIPPAGE; trades.push({ in: pos.t, out: bar.t, buy: pos.entry, sell, gross, charges: charge, slippage: slip, net: gross - charge, why }); pos = null; };
     for (let i = 50; i < cs.length; i++) {
       const d = new Date(cs[i].t * 1000).toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
-      if (d !== dayKey) { if (pos) close(cs[i - 1], "Day end"); dayKey = d; }
+      if (d !== dayKey) { if (pos) close(cs[i - 1], "Day end"); pending = false; dayKey = d; }
+      if (pending && !pos) { pos = { entry: cs[i].o * (1 + SLIPPAGE), rawEntry: cs[i].o, t: cs[i].t }; pending = false; }
       const s20 = sma(closes, 20, i), s50 = sma(closes, 50, i), r = rsi(closes, 14, i), p = closes[i];
       if (pos) {
         if (p <= pos.entry * (1 - stopPct)) close(cs[i], "Stop-loss hit");
@@ -126,14 +128,14 @@ window.TA = (() => {
         if (idea === "breakout") { const hi = Math.max(...closes.slice(i - 24, i)); enter = p > hi && r > 55; }
         if (idea === "fade") enter = r < 30;
         if (idea === "kalman") enter = slopes[i] > 0 && slopes[i - 1] <= 0;
-        if (enter) pos = { entry: p, t: cs[i].t };
+        if (enter && i + 1 < cs.length) pending = true; // fill next bar open, never signal close
       }
     }
     if (pos) close(cs[cs.length - 1], "Test ended");
     const net = trades.reduce((a, t) => a + t.net, 0), gross = trades.reduce((a, t) => a + t.gross, 0);
     const won = trades.filter(t => t.net > 0).length;
     let eq = 0, peak = 0, worst = 0; trades.forEach(t => { eq += t.net; peak = Math.max(peak, eq); worst = Math.min(worst, eq - peak); });
-    return { trades, net, gross, won, worst, charges: trades.length * charge };
+    return { trades, net, gross, won, worst, charges: trades.length * charge, slippage: trades.reduce((a, t) => a + t.slippage, 0) };
   }
 
   function drawChart(canvas, cs) {
