@@ -80,7 +80,7 @@ breakeven: () => hero("OPTION BREAKEVEN & RUIN", "Know the maths before buying o
  <button class="btn" id="beBtn">Calculate breakeven</button><div id="beOut"></div>
  <div class="note">At ₹${D.capitalPlan.toLocaleString("en-IN")} capital, one ATM NIFTY lot costs roughly ₹5,054–8,947 in premium — more than the whole capital on most days. That is why this plan is paper-only until capital and proof grow.</div>`,
 
-backtest: () => hero("BACKTEST", "Check an idea on past real data", "Real NIFTY 5-minute candles, bar by bar, no look-ahead, charges included. Past results do not guarantee future profit.") + `
+backtest: () => hero("BACKTEST", "Check an idea on past real data", "Real NIFTY 5-minute candles, bar by bar, next-bar entry, no look-ahead, charges and slippage included. Past results do not guarantee future profit.") + `
  <div class="tabs" id="btTabs">
   <button class="sel" data-t="ready">Tested & ready-made</button>
   <button data-t="photo">AI photo-to-strategy</button>
@@ -109,7 +109,7 @@ testlab: () => hero("TEST LAB", "Is the result real, or luck?", "A strategy must
 research: () => hero("MARKET RESEARCH", "What is NIFTY doing?", "Trend, momentum and volatility from real 5-minute candles. Facts first, opinion second.") + `
  <div class="grid" id="rsGrid"><div class="card"><h3>Loading real data…</h3><div class="sub">If data cannot load, this page says so. No fake readings.</div></div></div>`,
 
-builder: () => hero("STRATEGY BUILDER", "Build a strategy in 3 easy steps", "Pick an idea, pick your test money and risk, then run the test on real NIFTY 5-minute data. Charges are counted. No fake results — if real data cannot load, no test runs.") + `
+builder: () => hero("STRATEGY BUILDER", "Build a strategy in 3 easy steps", "Pick an idea, pick your test money and risk, then run the test on real NIFTY 5-minute data. Charges and 2 bps slippage are counted; entry fills at the next bar open, never the signal close. No fake results — if real data cannot load, no test runs.") + `
  <h3 class="step">Step 1 — Pick an idea</h3>
  <div class="choices" id="ideaChoices">
   <button class="card choice sel" data-idea="trend"><b>Going up — go with it</b><span>Buy when the short trend is above the long trend. Sell when it turns down.</span></button>
@@ -138,7 +138,7 @@ aiagent: () => hero("AI STRATEGY AGENT", "Idea suggester + AI chat", "Honest lab
   <p class="sub" style="margin-top:12px">Nvidia AI · Paper only · Not financial advice. Market data here is delayed, not a live tick. The AI can make mistakes — test in Strategy Builder first, then paper trade. Answers may be in Hinglish if you ask in Hinglish.</p>
  </div>`,
 
-paper: () => hero("PAPER TRADING", "90-day paper record", "Real recorded paper trades from the TradeALGO audit ledger. Fake money, real market prices, charges counted.") + paperCards() + `
+paper: () => hero("PAPER TRADING", "90-day paper record", "Real recorded paper trades from the TradeALGO audit ledger. Fake money, real market prices, charges counted.") + paperCards() + `<div class="note">Last updated: ${P.lastRecorded} · Source: audit ledger. If this date is old, treat the record as stale — no newer result is claimed.</div>` + `
  <div class="card" style="margin-top:16px"><h3>Daily rules</h3>
   <div class="tablewrap"><table>
    <tr><th>Rule</th><th>Limit</th></tr>
