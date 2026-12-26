@@ -32,7 +32,7 @@ const complianceCard = (pre) => `
  </div>`;
 
 window.TA_PAGES = {
-desk: () => hero("TRADING DESK", "Test first. Risk later.", "TradeALGO tests NIFTY strategies on real market data, with brokerage and charges counted, before any real rupee is risked.") + `
+desk: () => hero("TRADING DESK", "The tool that tries to talk you OUT of bad trades.", "TradeALGO tests NIFTY strategies on real market data, with brokerage and charges counted, before any real rupee is risked. Most ideas fail after charges — finding that out on paper is the whole point.") + `
  <div class="grid">
   <div class="card"><h3>NIFTY last price</h3><div class="big" id="niftyPrice">—</div><div class="sub" id="niftyMeta">Loading real data…</div></div>
   <div class="card"><h3>Market status</h3><div class="big" id="mktStatus" style="font-size:22px">Checking…</div><div class="sub">Yahoo data is delayed, so it is never labelled LIVE. Outside market hours this is last-session data.</div></div>
@@ -40,7 +40,11 @@ desk: () => hero("TRADING DESK", "Test first. Risk later.", "TradeALGO tests NIF
   ${card("Live orders", "🔒 OFF", "This site cannot place real orders. Paper trading only.")}
  </div>
  <div class="card" style="margin-top:16px"><h3>NIFTY chart — real 5-minute candles</h3><canvas class="chart" id="deskChart"></canvas><div class="sub" id="chartMeta">Loading…</div></div>
- <div class="note">Honest note: the paper record is negative so far. That is exactly why no real money is used yet — a strategy must prove itself on paper first.</div>`,
+ <div class="note">Honest note: the paper record is negative so far. That is exactly why no real money is used yet — a strategy must prove itself on paper first.</div>
+ <div class="card" style="margin-top:16px"><h3>Why this site exists — the honest numbers</h3>
+  <p class="sub" style="font-size:15px"><b>${D.candidatesTested.toLocaleString("en-IN")} strategy candidates</b> tested in the repo record — <b>0 passed all gates</b>. Separately, the half-hourly simulator has swept about <b>${(D.variantsTested/100000).toFixed(1)} lakh parameter variants</b> (as of ${D.variantsAsOf}) — those are parameter combinations of ideas, not distinct strategies, and still <b>0 sellable edge</b>. The paper record above (${TA.signed(P.net)} over ${P.trades} trades) is shown, not hidden.</p>
+  <p class="sub" style="font-size:15px">So this site does not sell signals or winning strategies. It gives you the tools to reject bad ones: a backtester with charges counted, a statistical validator, a pre-trade rule check, and a credit-spread guard. Safety tools stay free. Educational tool, not financial advice; we are not SEBI-registered. Paper only, live orders OFF, no profit guarantee.</p>
+  <p style="margin-top:12px"><a class="btn" style="display:inline-block" href="#builder">▶ Test an idea, then validate it</a></p></div>`,
 
 how: () => hero("HOW TRADEALGO WORKS", "Paper first, proof first", "A simple system: record real market data every day, test ideas on that data with charges counted, paper-trade the best ones, and only think about real money after proof.") + `
  <div class="grid">
@@ -49,7 +53,7 @@ how: () => hero("HOW TRADEALGO WORKS", "Paper first, proof first", "A simple sys
   ${card("3 · Paper trade", "Fake money", "Ideas that survive testing run on paper with a ₹300 daily hard stop. The 90-day record is public on this site.")}
   ${card("4 · Decide", "Owner approval", "Real money needs positive paper expectancy after charges plus the owner's explicit yes. No exceptions.")}
  </div>
- <div class="note">Tested so far: ${D.candidatesTested.toLocaleString("en-IN")} strategy candidates — none passed all gates yet. That is normal. Most ideas fail after charges, and finding that out on paper is the whole point.</div>`,
+ <div class="note">Tested so far: ${D.candidatesTested.toLocaleString("en-IN")} strategy candidates — none passed all gates yet. The simulator has also swept about ${(D.variantsTested/100000).toFixed(1)} lakh parameter variants (as of ${D.variantsAsOf}); variants are parameter combinations, not distinct strategies — the honest headline stays ${D.candidatesTested.toLocaleString("en-IN")} candidates, 0 passed.</div>`,
 
 build: () => hero("HOW TO BUILD A STRATEGY", "Anyone can do this", "Three steps, plain English. No coding needed to test an idea here.") + `
  <div class="grid">
