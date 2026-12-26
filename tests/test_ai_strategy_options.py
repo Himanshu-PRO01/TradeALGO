@@ -57,11 +57,21 @@ def test_next_expiry_lot_no_hardcoded_date():
     for f in ['cloudflare-site/site/assets/engine.js','cloudflare-site/site/assets/app.js']:
         assert '2027-01-07' not in (ROOT/f).read_text()
 
-def test_ai_json_extraction_not_greedy():
+def test_ai_json_extraction_balanced_brace():
+    # Codex #93: non-greedy regex truncated strategy when rationale had
+    # a brace pair like {1,2}. Balanced scan must parse the whole object.
     for f in ['cloudflare-site/site/functions/api/ai.js','cloudflare-site/site/_worker.js']:
         s=(ROOT/f).read_text()
-        assert 'fenced' in s and '[\\s\\S]*?' in s
+        assert 'extractBalancedJson(answer)' in s, f
         assert 'answer.match(/\\{[\\s\\S]*\\}/)' not in s
+        assert '\\{[\\s\\S]*?\\}' not in s, f
+        fn=s[s.index('function extractBalancedJson'):s.index('async function aiApi')]
+        script=(fn+"\nconst a='Here: {\"name\":\"x\",\"rationale\":\"use {1,2} lots, stop {fast}\"} done';"
+                "\nconsole.log(JSON.stringify(JSON.parse(extractBalancedJson(a))));")
+        out=subprocess.run(['node','-e',script],capture_output=True,text=True,timeout=30)
+        assert out.returncode==0, out.stderr
+        import json as _j; r=_j.loads(out.stdout)
+        assert r['name']=='x' and '{1,2}' in r['rationale'], r
 
 def test_practice_hero_renders_charge_not_literal_template():
     # B8: hero text was double-quoted, so ${D.chargePerTrade} rendered literally.
