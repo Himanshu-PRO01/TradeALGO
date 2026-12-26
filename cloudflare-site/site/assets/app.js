@@ -39,6 +39,7 @@ function route() {
   loadPageVideo(h);
   document.querySelectorAll("#nav a").forEach(a => a.classList.toggle("active", a.dataset.p === h));
   document.body.classList.remove("side-open");
+  if (window.innerWidth <= 900) $("sideToggle").textContent = "›";
   window.scrollTo(0, 0);
   (BIND[h] || (() => {}))();
 }
@@ -384,4 +385,19 @@ const BIND = {
   },
 };
 if (window.innerWidth <= 900) $("sideToggle").textContent = "›";
+
+// Sidebar toggle. Mobile (≤900px): side-open drawer on/off.
+// Desktop (≥900px): side-closed column collapse on/off.
+$("sideToggle").onclick = () => {
+  const b = document.body, t = $("sideToggle");
+  if (window.innerWidth <= 900) {
+    b.classList.remove("side-closed");
+    b.classList.toggle("side-open");
+    t.textContent = b.classList.contains("side-open") ? "‹" : "›";
+  } else {
+    b.classList.remove("side-open");
+    b.classList.toggle("side-closed");
+    t.textContent = b.classList.contains("side-closed") ? "›" : "‹";
+  }
+};
 route();

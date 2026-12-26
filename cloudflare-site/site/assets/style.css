@@ -147,7 +147,7 @@ aside{
 }
 /* toggle ke liye right jagah reserved; tagline poori width par neeche,
    warna 260px sidebar me logo+name+tagline+toggle ek row me clip hota hai */
-.brand-row{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;padding-right:52px;min-width:0}
+.brand-row{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;padding-right:64px;min-width:0}
 .brand-text{display:contents}
 .logo-svg{width:47px;height:47px;flex:0 0 47px;filter:drop-shadow(0 10px 20px rgba(32,217,160,.34))}
 .logo-svg.big{width:57px;height:57px;flex-basis:57px}
