@@ -118,6 +118,12 @@ breakeven: () => hero("OPTION BREAKEVEN & RUIN", "Know the maths before buying o
  <label style="display:block;margin:10px 0"><input type="checkbox" id="csPlanning" style="width:auto;height:auto;vertical-align:middle"> Ignore session checks (planning only, paper) — market hours, entry window and expiry-day checks are skipped; recheck in market hours</label>
  <div id="csFit"></div>
  <button class="btn" id="csBtn">Check spread (paper)</button><div id="csOut"></div>
+ <h3 class="step">Rationale check — AI reviews your reason vs the data</h3>
+ <p class="sub" style="font-size:15px">Write in your own words <b>why</b> you want this trade. The AI checks whether your stated reason matches the actual NIFTY indicators (SMA20/50, RSI14, day range, last-24-bar trend). It does <b>not</b> predict and does <b>not</b> advise — it just flags when the reason and the data disagree. <b>NIFTY only for now</b> (SENSEX has no candle data here).</p>
+ <div class="card" style="margin-top:8px"><label>Why are you taking this trade?<textarea id="csRationale" rows="3" maxlength="400" placeholder="Example: Trend is up (SMA20 &gt; SMA50) and RSI is cooling off — I want to sell a put. Or: feels like it should bounce."></textarea></label>
+ <p class="sub" id="csRationaleCount" style="margin-top:6px;font-size:13px">0 / 400</p></div>
+ <button class="btn ghost" id="csReasonBtn">Check rationale + rules</button>
+ <div id="csReasonOut"></div>
  <h3 class="step">Options spread backtest — modelled premiums</h3>
  <p class="sub" style="font-size:15px"><b>Synthetic/modelled, not real premiums:</b> no historical option price data is available, so premiums are Black-Scholes estimates from real NIFTY spot candles + your IV guess. Estimated costs and slippage counted (cost model is an estimate), entry next bar, out-of-sample = last 40% of trades. A green result here is NOT proof — real premiums differ.</p>
  <div class="grid">
