@@ -267,8 +267,10 @@ async function aiApi(request, env) {
       const answer = parsed.streamed || extractAiAnswer(parsed.json);
       attempts.push({ model, status: r.status, ...aiDebugShape(parsed.json, raw, parsed.kind) });
       if (answer && strategyMode) {
-        const m = answer.match(/\{[\s\S]*\}/);
-        let strat = null; try { strat = m && JSON.parse(m[0]); } catch {}
+        const fenced = answer.match(/```(?:json)?\s*(\{[\s\S]*?\})\s*```/);
+        const bare = answer.match(/\{[\s\S]*?\}/);
+        const jsonText = fenced ? fenced[1] : (bare ? bare[0] : null);
+        let strat = null; try { strat = jsonText && JSON.parse(jsonText); } catch {}
         if (strat && strat.name) return aiJson({ strategy: strat, source: "Nvidia AI", model, label: "AI-generated, unproven — paper only, no profit guarantee" });
         break; // bad JSON: agla model
       }
