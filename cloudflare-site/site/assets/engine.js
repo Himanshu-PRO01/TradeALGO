@@ -416,17 +416,23 @@ window.TA = (() => {
       note: others.map((r, i) => r + ": ₹" + otherResults[i].net).join(" · ")
     });
 
-    // 5. Trade concentration — biggest win shouldn't dominate the total
-    const biggestWin = full.trades.reduce((m, t) => Math.max(m, t.net), 0);
-    const denom = full.net > 0 ? full.net : 1;
-    const conc = biggestWin / denom;
-    checks.push({
-      id: "concentration",
-      pass: conc <= 0.5,
-      level: conc <= 0.5 ? "green" : "yellow",
-      note: "Biggest win is " + Math.round(conc * 100) + "% of net profit" +
-            (conc > 0.5 ? " — result depends on one trade" : "")
-    });
+    // 5. Trade concentration — biggest win shouldn't dominate the total.
+    // Only meaningful when net is positive; on a losing strategy the
+    // ratio is nonsense (and all-losses would fake a green pass).
+    if (full.net <= 0) {
+      checks.push({ id: "concentration", pass: false, level: "yellow",
+        note: "Not meaningful — strategy is losing overall (net ₹" + full.net + ")" });
+    } else {
+      const biggestWin = full.trades.reduce((m, t) => Math.max(m, t.net), 0);
+      const conc = biggestWin / full.net;
+      checks.push({
+        id: "concentration",
+        pass: conc <= 0.5,
+        level: conc <= 0.5 ? "green" : "yellow",
+        note: "Biggest win is " + Math.round(conc * 100) + "% of net profit" +
+              (conc > 0.5 ? " — result depends on one trade" : "")
+      });
+    }
 
     return {
       strategy,

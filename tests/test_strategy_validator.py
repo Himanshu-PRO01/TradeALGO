@@ -91,3 +91,17 @@ def test_parse_validation_shape():
     assert run_js("window.TA.parseValidation({verdict:'good',explanation:'x',nextSteps:[]})") is None
     assert run_js("window.TA.parseValidation({verdict:'reject',explanation:'',nextSteps:[]})") is None
     assert run_js("window.TA.parseValidation({verdict:'reject',explanation:'x'})") is None
+
+def test_validate_concentration_not_meaningful_when_losing():
+    # Flat data: no trades, net <= 0. Concentration must not fake a green
+    # pass ("biggest win is 0% of net profit") on a non-winning strategy.
+    r = run_js(
+        "(()=>{const cs=Array.from({length:200},(_,i)=>({t:1732000000+i*300,o:24000,h:24010,l:23990,c:24000}));"
+        "const v=window.TA.validateStrategy(cs,{idea:'trend',risk:'normal'});"
+        "const cc=v.checks.find(c=>c.id==='concentration');"
+        "return{net:v.full.net,pass:cc.pass,level:cc.level,note:cc.note};})()"
+    )
+    assert r['net'] <= 0, r
+    assert r['pass'] == False, r
+    assert r['level'] == 'yellow', r
+    assert 'Not meaningful' in r['note'], r
