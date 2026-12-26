@@ -34,7 +34,7 @@ def test_content_length_precheck_both_deploy_files():
     # Behavioural: oversized Content-Length -> 413 before body is read
     # (text() throws if called). Both deploy paths.
     script = """
-const h={'Origin':'https://x.dev','Content-Type':'application/json','Content-Length':'9999'};
+const h={'Origin':'https://x.dev','Content-Type':'application/json','Content-Length':'99999'};
 const req={method:'POST',url:'https://x.dev/api/ai',headers:{get:k=>h[k]??null},
   text:async()=>{throw new Error('body read')}};
 const env={NVIDIA_API_KEY:'dummy'};
@@ -48,4 +48,4 @@ console.log(JSON.stringify({ai:a.status,worker:w.status}));
     assert json.loads(out.stdout) == {'ai': 413, 'worker': 413}
     for f in ['cloudflare-site/site/functions/api/ai.js', 'cloudflare-site/site/_worker.js']:
         s = (ROOT / f).read_text()
-        assert 'Number(request.headers.get("Content-Length")) > 4000' in s, f
+        assert 'Number(request.headers.get("Content-Length")) > 16000' in s, f
