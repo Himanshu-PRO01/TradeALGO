@@ -91,7 +91,14 @@ breakeven: () => hero("OPTION BREAKEVEN & RUIN", "Know the maths before buying o
   <div class="card"><label>Short premium (pts, manual)<input id="csShortP" type="number" value="120"></label></div>
   <div class="card"><label>Long premium (pts, manual)<input id="csLongP" type="number" value="70"></label></div>
   <div class="card"><label>Expiry date<input id="csExpiry" type="date"></label></div>
+  <div class="card"><label>Broker (options brokerage preset, estimate)<select id="csBroker"><option value="zerodha">Zerodha — ₹20/order</option><option value="angel">Angel One — ₹20/order</option><option value="fyers">Fyers standard — ₹20/order</option><option value="fyers_prime">Fyers Prime — ₹15/order</option><option value="upstox">Upstox — ₹20/order</option><option value="custom">Custom per-order ₹</option></select></label></div>
+  <div class="card"><label>Custom brokerage per order (₹)<input id="csBrokerCustom" type="number" value="20" min="0"></label></div>
+  <div class="card"><label>Spot for strike suggestion (delayed/manual, not live)<input id="csSpot" type="number" placeholder="Use delayed spot button"></label></div>
  </div>
+ <button class="btn ghost" id="csSpotBtn">Use delayed spot → fill strikes</button>
+ <div class="sub" id="csSpotMeta" style="margin:8px 0">Spot is delayed (Yahoo) or typed by you — never live. Premiums stay manual.</div>
+ <label style="display:block;margin:10px 0"><input type="checkbox" id="csPlanning" style="width:auto;height:auto;vertical-align:middle"> Ignore session checks (planning only, paper) — market hours, entry window and expiry-day checks are skipped; recheck in market hours</label>
+ <div id="csFit"></div>
  <button class="btn" id="csBtn">Check spread (paper)</button><div id="csOut"></div>
  <div class="note">Costs are estimates (brokerage, STT, exchange, SEBI, stamp, GST, slippage) — your broker's actual charges may differ. Max profit is before costs. No profit is guaranteed; a credit spread can still lose its full max loss.</div>`,
 
