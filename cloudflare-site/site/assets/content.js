@@ -50,6 +50,7 @@
       sec("Risk rules", "These rules apply on every page", riskTable) +
       sec("Start quickly", "",
         quick([
+          ["guide", "📖", "How to use this site", "Page-by-page guide — which page for which task."],
           ["builder", "🧠", "Strategy Builder", "Run your first test in 3 easy steps — no coding needed."],
           ["paper", "📝", "Paper Trading", `${P.daysRecorded}/${P.daysTotal} days of real record — ${P.net < 0 ? "still negative, not hidden" : "the truth after charges"}.`],
           ["markets", "📈", "Live Markets", "NIFTY price and chart, with an honest Delayed / last-session label."],
@@ -110,6 +111,79 @@
           ["x<b>Small sample:</b> the result of 10–20 trades can be luck, not proof. 100+ trades are needed."],
           ["✓<b>The right way:</b> one idea, clear rules, real data, charges, an out-of-sample test, then paper."],
         ])}</div>`),
+
+    guide:
+      sec("First visit — 3 steps", "Start here",
+        quick([
+          ["desk", "🏠", "1 · See the market", "Trading Desk — NIFTY price, market status, 5-min chart. Context, not a signal."],
+          ["builder", "🧠", "2 · Test + validate", "Strategy Builder — pick idea + risk + capital → RUN THE TEST → 🔬 Validate."],
+          ["paper", "📝", "3 · Paper trade it", "Paper Trading — the 90-day record + pre-trade rule check before any trade."],
+        ])) +
+      sec("Workflow A — I want to plan a trade", "5 steps, in this order",
+        steps([
+          ["Market Research", "Open Market Research. Is NIFTY trending up, down, or unclear? Skip the trade on 'unclear'."],
+          ["Spread calculator", "Open Option Breakeven. Fill instrument, direction, capital, strikes, premiums (premiums from your broker — the site has no live premiums). Press CHECK SPREAD."],
+          ["Rationale check", "Below the calculator: type WHY you want this trade. Press CHECK RATIONALE + RULES. If it says CONTRADICTS DATA or UNCLEAR RATIONALE → rewrite or skip."],
+          ["Pre-trade rule check", "Open Paper Trading or Journal. Fill proposed trade + max loss + today's P/L + trades done. Press CHECK MY RULES."],
+          ["Log it (paper)", "If all 3 said pass → log the paper trade in Journal. Wait for outcome. Update P/L later."],
+        ])) +
+      sec("Workflow B — I want to test an idea", "From idea to validated strategy",
+        steps([
+          ["Pick idea + risk + money", "Open Strategy Builder. Choose idea (trend, pullback, breakout, fade, kalman), risk style (safe/normal/bold), test money."],
+          ["RUN THE TEST", "See: trades, won/lost, charges, net after charges, worst fall. Look at the full trade list — every trade's buy/sell/why."],
+          ["🔬 Validate", "Press Validate. 5 statistical checks: sample size (≥30 trades), OOS (70/30 split), cost sensitivity (2× charges still positive?), robustness (other risk styles also win?), concentration (biggest win ≤50% of net profit?). Plus AI coach verdict."],
+          ["If pass → paper trade", "A pass means paper-trade-ready, not real-money-ready. Log in Journal. Track the paper result."],
+          ["If fail → try again or move on", "Failure is the common outcome. Try a different idea, risk style, or accept that the idea doesn't work."],
+        ])) +
+      sec("Page-by-page — click any to open", "13 pages, one job each",
+        quick([
+          ["desk", "🏠", "Trading Desk", "Delayed price, market status, 5-min chart, 90-day paper record."],
+          ["research", "🔎", "Market Research", "SMA 20/50, RSI 14, day range — facts only, no prediction."],
+          ["builder", "🧠", "Strategy Builder", "Test an idea on real NIFTY data — charges and slippage counted."],
+          ["backtest", "📊", "Backtest", "Compare ready-made ideas. Config strategies. AI photo (off)."],
+          ["breakeven", "⏳", "Option Breakeven", "Spread calculator + rationale check + synthetic options backtest."],
+          ["paper", "📝", "Paper Trading", "90-day record + pre-trade rule check before any trade."],
+          ["journal", "📒", "Journal", "Log paper trades — saved in your browser only."],
+          ["aiagent", "🤖", "AI Strategy Agent", "Nvidia AI chat — coach, not oracle. Never predicts profit."],
+          ["position", "🧮", "Position Size", "Position size = (Capital × Risk%) ÷ stop distance."],
+          ["practice", "🎯", "Practice Room", "Buy/sell paper NIFTY units. ₹10,000 fake balance."],
+          ["reality", "🛡️", "Reality Check", "What 10 or 100 trades/day costs in charges."],
+          ["markets", "📈", "Markets (Delayed)", "Same as Desk — price + chart + auto-refresh."],
+          ["testlab", "🧪", "Test Lab", "Validation system — walk-forward, sealed holdout."],
+        ])) +
+      sec("What the numbers mean", "Short glossary",
+        table(["Term", "Meaning"], [
+          ["After charges", "Net result after brokerage, STT (0.15%), exchange, GST, slippage. The only number that counts."],
+          ["Sample size", "How many trades the test produced. Fewer than 30 = not proof, anecdote only."],
+          ["OOS (out-of-sample)", "Tune on 70% of data, test on 30% never seen. Negative OOS = overfit."],
+          ["Worst fall / drawdown", "Biggest peak-to-trough decline during the test."],
+          ["Win rate", "Fraction of trades closed positive. 40% can still profit at 2:1 reward."],
+          ["Cost % of profit", "Charges / max profit. Above 15% is rejected by the guard."],
+        ])) +
+      sec("What this site is NOT", "The honesty contract",
+        `<div class="card" style="margin-top:14px">${checks([
+          ["xNot a signal service."],
+          ["xNot a guarantee of profit. No strategy wins in every market."],
+          ["xNot live market data. Yahoo data is delayed — labels stay 'Delayed' everywhere."],
+          ["xNot SEBI-registered advice. Educational tool only."],
+          ["xNot an AI that finds winning strategies. " + D.candidatesTested.toLocaleString("en-IN") + " candidates tested — 0 passed all gates."],
+          ["xNot real money. Live orders are hard-locked OFF."],
+        ])}</div>`) +
+      sec("Warning signs — stop and validate", "Catch bad trades before real money does",
+        `<div class="card" style="margin-top:14px">${checks([
+          ["!<b>'I'm sure about this trade'</b> — you're not. Validate."],
+          ["!<b>'5/5 checks passed, so it must work'</b> — 5/5 means paper-trade-ready, not real-money-ready. Log it in Journal."],
+          ["!<b>'I'll skip validation this once'</b> — that's the trade you'll regret."],
+          ["!<b>'The AI said promising'</b> — the AI is a coach, not an oracle. It can't predict."],
+        ])}</div>`) +
+      sec("Common questions", "",
+        faq([
+          ["Can I place real orders?", "No. Live orders are hard-locked OFF by design. Paper only."],
+          ["Is the data live?", "No — Yahoo data is delayed. Every page labels it 'Delayed', never 'LIVE'."],
+          ["Will the AI find a winning strategy?", "No. " + D.candidatesTested.toLocaleString("en-IN") + " candidates tested — 0 passed all gates. The AI is a coach (reviews your reason, validates checks) not an oracle."],
+          ["How much money do I need?", "Paper trading works at any capital. Real-money options need ₹5,000+ and a proven edge — no strategy on the site currently has one."],
+          ["Is this SEBI-registered advice?", "No. Educational tool. For personal advice, consult a SEBI-registered adviser."],
+        ])),
 
     position:
       sec("Understand the formula", "A one-line calculation that protects the whole account",

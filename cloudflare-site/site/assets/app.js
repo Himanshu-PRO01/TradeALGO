@@ -1,8 +1,8 @@
 /* TradeALGO app — router + page buttons. Naya page jodna ho:
    1) index.html sidebar me link, 2) pages.js me page, 3) yahan bind (agar button hai). */
 const $ = id => document.getElementById(id);
-const NAV = ["how","build","desk","position","journal","practice","breakeven","backtest","reality","testlab","research","builder","aiagent","paper","markets","profile","feedback","live"];
-const INFO_PAGES = ["how","build","profile","live"];
+const NAV = ["guide","how","build","desk","position","journal","practice","breakeven","backtest","reality","testlab","research","builder","aiagent","paper","markets","profile","feedback","live"];
+const INFO_PAGES = ["guide","how","build","profile","live"];
 let _chartResizeTO;
 window.addEventListener("resize", () => {
   clearTimeout(_chartResizeTO);
@@ -11,6 +11,7 @@ window.addEventListener("resize", () => {
   }, 150);
 });
 const DO_THIS = {
+ guide:"Info page — read this to know what each page does and in what order to use them.",
  desk:"Start here: <b>1)</b> Test an idea in Strategy Builder <b>2)</b> See the Paper Trading record <b>3)</b> Ask the AI Agent a question. The price and chart below are for viewing only.",
  how:"Info page — just read. There is nothing to run here.",
  build:"Info page — read this, then open Strategy Builder.",

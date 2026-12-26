@@ -63,6 +63,8 @@ build: () => hero("HOW TO BUILD A STRATEGY", "Anyone can do this", "Three steps,
  </div>
  <p style="margin-top:18px"><a class="btn" style="display:inline-block" href="#builder">▶ Open Strategy Builder</a></p>`,
 
+guide: () => hero("HOW TO USE", "Which page for which task", "Every page on TradeALGO does one job. This guide shows you the right page, in the right order, for the thing you want to do. Read it once — then just use the tools."),
+
 position: () => hero("POSITION SIZE", "How much can you safely buy?", "Position size = (Capital × Risk %) ÷ distance from entry to stop-loss. This keeps one bad trade from hurting the account.") + `
  <div class="grid">
   <div class="card"><label>Capital (₹)<input id="psCap" type="number" value="5000"></label></div>
