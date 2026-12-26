@@ -462,7 +462,21 @@ th{
   color:#ddd6fe;background:rgba(124,58,237,.14);
   font-size:12px;font-weight:600;letter-spacing:.065em;text-transform:uppercase;
 }
-th:first-child,td:first-child{text-align:left;white-space:normal;overflow-wrap:anywhere}
+th:first-child,td:first-child{text-align:left;white-space:normal;overflow-wrap:break-word;word-break:normal}
+/* iOS Safari: a long nowrap value cell squeezes the first column until
+   words break letter-by-letter (Daily Rules screenshot). Two-column
+   tables get fixed layout so both sides wrap; wider tables keep a
+   minimum width and scroll inside .tablewrap instead of squeezing. */
+@media(max-width:640px){
+  table:not(:has(tr>:nth-child(3))){table-layout:fixed}
+  table:not(:has(tr>:nth-child(3))) th,
+  table:not(:has(tr>:nth-child(3))) td{white-space:normal;overflow-wrap:break-word;word-break:normal}
+  table:not(:has(tr>:nth-child(3))) th:first-child,
+  table:not(:has(tr>:nth-child(3))) td:first-child{width:44%}
+  table:has(tr>:nth-child(3)){min-width:560px}
+  table:has(tr>:nth-child(3)) th:first-child,
+  table:has(tr>:nth-child(3)) td:first-child{min-width:140px}
+}
 tbody tr{transition:background .16s}
 tbody tr:hover td{background:rgba(168,85,247,.07)}
 tbody tr:last-child td{border-bottom:0}
