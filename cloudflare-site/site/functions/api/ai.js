@@ -199,6 +199,12 @@ function isRationaleCandidate(o) {
   if (typeof o.explanation !== "string" || !o.explanation.trim()) return false;
   return true;
 }
+function isValidatorCandidate(o) {
+  if (!o || typeof o !== "object" || Array.isArray(o)) return false;
+  if (!["otmSteps","widthSteps","ivPct","holdBars","stopPctOfMaxLoss","targetPctOfCredit"].includes(o.field)) return false;
+  if (typeof o.newValue !== "number" || !Number.isFinite(o.newValue)) return false;
+  return typeof o.reason === "string" && o.reason.trim().length > 0;
+}
 function extractBalancedJson(text, isValid) {
   const ok = s => { try { const o = JSON.parse(s); return !isValid || isValid(o); } catch { return false; } };
   let found = null;            // keep the LAST valid candidate, not the first
@@ -321,7 +327,8 @@ async function aiApi(request, env) {
 
   const strategyMode = body.mode === "strategy";
   const rationaleMode = body.mode === "rationale";
-  const jsonMode = strategyMode || complianceMode || rationaleMode;
+  const validatorMode = body.mode === "validate";
+  const jsonMode = strategyMode || complianceMode || rationaleMode || validatorMode;
   const complianceInput = complianceMode ? normalizeComplianceInput(body) : null;
   if (complianceMode && !complianceInput.trade.description)
     return aiJson({ error: "Describe the proposed paper trade first." }, 400);
@@ -341,11 +348,22 @@ async function aiApi(request, env) {
     "Reply ONLY this JSON, no markdown, no prose, no code fences: {\"verdict\":\"matches\"|\"mismatch\"|\"unclear\",\"explanation\":\"one sentence, max 40 words, Hinglish ok\"}",
     "Be specific — cite the actual indicator or value. Never guarantee profit or say 'sure-shot'."
   ].join(" ");
+  const validatorPrompt = [
+    "You are the TradeALGO strategy validator.",
+    "The context gives a defined-risk credit-spread strategy's parameters and its modelled backtest result with deterministic gate outcomes.",
+    "Suggest exactly ONE parameter change that might improve out-of-sample behaviour. Do NOT predict profit. Do NOT promise improvement — the site will re-backtest your suggestion and reject it if out-of-sample does not improve.",
+    "Reply ONLY this JSON, no markdown: {\"field\":\"otmSteps\"|\"widthSteps\"|\"ivPct\"|\"holdBars\"|\"stopPctOfMaxLoss\"|\"targetPctOfCredit\",\"newValue\":number,\"reason\":\"max 40 words, no profit promise\"}",
+    "Ranges: otmSteps 1-4, widthSteps 1-4, ivPct 8-30, holdBars 6-60, stopPctOfMaxLoss 20-80, targetPctOfCredit 30-90."
+  ].join(" ");
   let userText;
   if (complianceMode) {
     userText = compliancePrompt(complianceInput);
   } else if (strategyMode) {
     userText = stratPrompt;
+  } else if (validatorMode) {
+    userText = validatorPrompt +
+      "\n\nStrategy + backtest facts (only these may be used):\n" + context +
+      "\n\nUser request:\n" + question;
   } else if (rationaleMode) {
     userText = rationalePrompt +
       "\n\nTradeALGO context (only these facts may be used):\n" + context +
@@ -437,6 +455,12 @@ async function aiApi(request, env) {
         let rat = null; try { rat = jsonText && JSON.parse(jsonText); } catch {}
         if (rat) return aiJson({ rationale: rat, source: "Nvidia AI", model, label: "AI-generated review — paper only, no profit guarantee" });
         break; // bad JSON: agla model
+      }
+      if (answer && validatorMode) {
+        const jsonText = extractBalancedJson(answer, isValidatorCandidate);
+        let sug = null; try { sug = jsonText && JSON.parse(jsonText); } catch {}
+        if (sug) return aiJson({ suggestion: sug, source: "Nvidia AI", model, label: "AI-suggested tweak — re-backtested before acceptance, paper only, no profit guarantee" });
+        break;
       }
       if (answer) return aiJson({ answer: answer.slice(0, 1500), source: "Nvidia AI", model });
       // 200 but empty/leak-rejected — agla model try karo; debug attempts me hai.

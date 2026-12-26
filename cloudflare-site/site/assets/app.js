@@ -433,6 +433,45 @@ const BIND = {
       }catch(e){ gout.innerHTML=`<div class="note">AI connect nahi hua — dobara try karo, no fake strategy shown.</div>`; }
       gb.disabled=false; gb.textContent="Generate strategy with Nvidia AI";
     };
+    $("valBtn").onclick = async () => {
+      const vb=$("valBtn"), out=$("valOut"), cap=+$("aiGenCap").value||10000, inst=$("aiGenInst").value;
+      const params={instrument:"NIFTY",direction:$("valDir").value,otmSteps:+$("valOtm").value,widthSteps:+$("valWidth").value,
+        ivPct:+$("valIv").value,holdBars:+$("valHold").value,stopPctOfMaxLoss:+$("valStop").value,
+        targetPctOfCredit:+$("valTarget").value,capital:cap};
+      vb.disabled=true; vb.textContent="Validating…";
+      out.innerHTML=`<p class="sub" style="margin-top:14px">Backtest + gates chal rahe hain…</p>`;
+      try{
+        const cs=await TA.loadData();
+        const bt=TA.optionsSpreadBacktest(cs,params);
+        const lot=TA.INSTRUMENTS[inst].lotFor(TA.nextExpiryISO(inst));
+        const gross=params.widthSteps*TA.INSTRUMENTS[inst].step*lot;
+        const v=TA.validateStrategy(bt,cap,gross);
+        const gates=v.gates.map(g=>`<p class="sub" style="font-size:15px">${g.ok?"✅":"⛔"} ${escapeHTML(g.name)} — ${escapeHTML(g.detail)}</p>`).join("");
+        let html=`<div class="card" style="margin-top:14px"><span class="pill">${v.pass?"GATES PASS":"GATES FAIL"}</span>${gates}
+          <p class="sub">${bt.trades.length} spreads, net ${TA.signed(bt.net)} after charges · OOS ${bt.oos.trades} trades ${TA.signed(bt.oos.net)}. Modelled premiums, synthetic — not real fills.</p>`;
+        const context=["Strategy: "+inst+" "+params.direction+" otmSteps="+params.otmSteps+" widthSteps="+params.widthSteps+" ivPct="+params.ivPct+" holdBars="+params.holdBars+" stopPctOfMaxLoss="+params.stopPctOfMaxLoss+" targetPctOfCredit="+params.targetPctOfCredit+" capital=Rs"+cap,
+          "Backtest (modelled): trades="+bt.trades.length+" net=Rs"+Math.round(bt.net)+" charges=Rs"+Math.round(bt.charges)+" worstDrawdown=Rs"+Math.round(bt.worst)+" OOS trades="+bt.oos.trades+" OOS net=Rs"+Math.round(bt.oos.net),
+          "Gates: "+v.gates.map(g=>g.name+"="+(g.ok?"pass":"FAIL")+" ("+g.detail+")").join("; ")].join("\n").slice(0,1200);
+        try{
+          const r=await fetch("/api/ai",{method:"POST",headers:{"Content-Type":"application/json"},
+            body:JSON.stringify({mode:"validate",question:"Suggest one parameter tweak",context})});
+          const j=await r.json().catch(()=>({}));
+          const sug=TA.parseValidatorSuggestion(j.suggestion);
+          if(!r.ok||!sug){ html+=`<p class="sub">AI tweak unavailable — gates ka verdict upar hai, koi fake suggestion nahi dikhaya.</p>`; }
+          else if(sug.newValue===params[sug.field]){ html+=`<p class="sub">AI ne wahi value suggest ki jo already set hai (${escapeHTML(sug.field)}=${sug.newValue}) — koi change nahi.</p>`; }
+          else{
+            const variant={...params,[sug.field]:sug.newValue};
+            const bt2=TA.optionsSpreadBacktest(cs,variant);
+            const better=bt2.oos.net>bt.oos.net && bt2.net>=bt.net;
+            html+=`<p class="sub" style="font-size:15px">AI tweak: <b>${escapeHTML(sug.field)} ${params[sug.field]} → ${sug.newValue}</b> — ${escapeHTML(sug.reason)}<br>
+              Re-backtest: net ${TA.signed(bt2.net)} (was ${TA.signed(bt.net)}) · OOS ${TA.signed(bt2.oos.net)} (was ${TA.signed(bt.oos.net)})<br>
+              <b>${better?"✅ Accepted for paper testing — OOS improved on modelled data. Still unproven, no profit guarantee.":"⛔ Rejected — OOS did not improve, original settings rakho."}</b></p>`;
+          }
+        }catch(e){ html+=`<p class="sub">AI connect nahi hua — gates ka verdict upar hai.</p>`; }
+        out.innerHTML=html+`<p class="sub">Paper only · Live orders OFF · Modelled backtest is not proof of edge.</p></div>`;
+      }catch(e){ out.innerHTML=`<div class="note">Backtest data load nahi hua — koi fake verdict nahi dikhaya.</div>`; }
+      vb.disabled=false; vb.textContent="Validate strategy";
+    };
     btn.onclick = async () => {
       const question = q.value.trim();
       if (question.length < 3) {
