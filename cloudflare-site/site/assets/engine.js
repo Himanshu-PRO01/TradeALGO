@@ -138,22 +138,150 @@ window.TA = (() => {
     return { trades, net, gross, won, worst, charges: trades.length * charge, slippage: trades.reduce((a, t) => a + t.slippage, 0) };
   }
 
-  function drawChart(canvas, cs) {
-    const dpr = devicePixelRatio || 1, W = canvas.clientWidth, H = canvas.clientHeight;
-    canvas.width = W * dpr; canvas.height = H * dpr;
-    const x = canvas.getContext("2d"); x.scale(dpr, dpr);
-    const data = cs.slice(-150), closes = data.map(c => c.c);
-    const min = Math.min(...data.map(c => c.l)), max = Math.max(...data.map(c => c.h)), pad = (max - min) * 0.08 || 10;
+  function drawChart(canvas, cs, opts) {
+    if (!canvas || !cs || !cs.length) return;
+
+    // Retry if canvas has no dimensions yet (layout not complete)
+    const W = canvas.clientWidth, H = canvas.clientHeight;
+    if (W < 40 || H < 40) {
+      canvas._retry = (canvas._retry || 0) + 1;
+      if (canvas._retry < 30) {
+        requestAnimationFrame(() => drawChart(canvas, cs, opts));
+      }
+      return;
+    }
+    canvas._retry = 0;
+
+    const dpr = window.devicePixelRatio || 1;
+    const wantW = Math.round(W * dpr);
+    const wantH = Math.round(H * dpr);
+    // Reallocate only if size or DPR changed — avoids clear+repaint flicker
+    if (canvas.width !== wantW || canvas.height !== wantH) {
+      canvas.width = wantW;
+      canvas.height = wantH;
+    }
+    const x = canvas.getContext("2d");
+    x.setTransform(dpr, 0, 0, dpr, 0, 0); // reset + scale in one call
+
+    const data = cs.slice(-150);
+    const min = Math.min(...data.map(c => c.l));
+    const max = Math.max(...data.map(c => c.h));
+    const pad = (max - min) * 0.08 || 10;
     const Y = v => H - 24 - (v - min + pad) / (max - min + 2 * pad) * (H - 44);
-    x.strokeStyle = "rgba(148,180,255,.15)"; x.fillStyle = "#a9b8d8"; x.font = "11px system-ui";
-    for (let g = 0; g <= 4; g++) { const v = min + (max - min) * g / 4, y = Y(v); x.beginPath(); x.moveTo(52, y); x.lineTo(W - 8, y); x.stroke(); x.fillText(v.toFixed(0), 4, y + 4); }
-    const bw = Math.max(2, (W - 64) / data.length * 0.65), step = (W - 64) / data.length;
-    data.forEach((c, i) => { const cx = 56 + i * step; x.strokeStyle = x.fillStyle = c.c >= c.o ? "#20d9a0" : "#ff6b6b";
-      x.beginPath(); x.moveTo(cx, Y(c.h)); x.lineTo(cx, Y(c.l)); x.stroke();
-      x.fillRect(cx - bw / 2, Y(Math.max(c.o, c.c)), bw, Math.max(1, Math.abs(Y(c.o) - Y(c.c)))); });
-    x.fillStyle = "#a9b8d8";
-    x.fillText(fmtTime(data[0].t), 52, H - 6);
-    const lt = fmtTime(data[data.length - 1].t); x.fillText(lt, W - 8 - x.measureText(lt).width, H - 6);
+    const step = (W - 64) / data.length;
+    const bw = Math.max(2, step * 0.65);
+
+    // Draw the whole chart clipped to `clipWidth` (for animation reveal)
+    function paint(clipWidth) {
+      x.clearRect(0, 0, W, H);
+      x.save();
+      if (clipWidth < W) {
+        x.beginPath();
+        x.rect(0, 0, clipWidth, H);
+        x.clip();
+      }
+
+      // Grid + labels
+      x.strokeStyle = "rgba(148,180,255,.15)";
+      x.fillStyle = "#a9b8d8";
+      x.font = "11px system-ui";
+      for (let g = 0; g <= 4; g++) {
+        const v = min + (max - min) * g / 4, y = Y(v);
+        x.beginPath(); x.moveTo(52, y); x.lineTo(W - 8, y); x.stroke();
+        x.fillText(v.toFixed(0), 4, y + 4);
+      }
+
+      // Candles
+      data.forEach((c, i) => {
+        const cx = 56 + i * step;
+        x.strokeStyle = x.fillStyle = c.c >= c.o ? "#20d9a0" : "#ff6b6b";
+        x.beginPath(); x.moveTo(cx, Y(c.h)); x.lineTo(cx, Y(c.l)); x.stroke();
+        x.fillRect(cx - bw / 2, Y(Math.max(c.o, c.c)), bw, Math.max(1, Math.abs(Y(c.o) - Y(c.c))));
+      });
+
+      // Time labels
+      x.fillStyle = "#a9b8d8";
+      x.fillText(fmtTime(data[0].t), 52, H - 6);
+      const lt = fmtTime(data[data.length - 1].t);
+      x.fillText(lt, W - 8 - x.measureText(lt).width, H - 6);
+
+      x.restore();
+    }
+
+    // Store last-drawn state so hover tooltip + resize can reuse it
+    canvas._chartData = { data, step, bw, Y, W, H, x };
+    canvas._chartCs = cs;
+
+    if (opts && opts.animate) {
+      const start = performance.now();
+      const DURATION = 450;
+      const frame = now => {
+        const t = Math.min(1, (now - start) / DURATION);
+        // ease-out cubic for nicer feel
+        const eased = 1 - Math.pow(1 - t, 3);
+        paint(W * eased);
+        if (t < 1) requestAnimationFrame(frame);
+      };
+      requestAnimationFrame(frame);
+    } else {
+      paint(W);
+    }
+  }
+
+  /* Hover tooltip: show OHLC for the candle under the mouse. */
+  function attachChartHover(canvas) {
+    if (!canvas || canvas._hoverAttached) return;
+    canvas._hoverAttached = true;
+
+    const tip = document.createElement("div");
+    tip.className = "chart-tip";
+    tip.style.display = "none";
+    const wrap = canvas.closest(".chart-wrap") || canvas.parentElement;
+    if (wrap) { wrap.style.position = "relative"; wrap.appendChild(tip); }
+
+    canvas.addEventListener("mousemove", e => {
+      const st = canvas._chartData;
+      if (!st) return;
+      const rect = canvas.getBoundingClientRect();
+      const mx = e.clientX - rect.left;
+      const chartLeft = 56, chartRight = st.W - 8;
+      if (mx < chartLeft || mx > chartRight) { tip.style.display = "none"; return; }
+      const idx = Math.min(st.data.length - 1, Math.max(0, Math.floor((mx - chartLeft) / (chartRight - chartLeft) * st.data.length)));
+      const c = st.data[idx];
+      tip.innerHTML = `<b>${fmtTime(c.t)}</b><br>O ${c.o.toFixed(0)} · H ${c.h.toFixed(0)}<br>L ${c.l.toFixed(0)} · C <b class="${c.c >= c.o ? "pos" : "neg"}">${c.c.toFixed(0)}</b>`;
+      tip.style.display = "block";
+      tip.style.left = (mx + 14) + "px";
+      tip.style.top = "10px";
+    });
+    canvas.addEventListener("mouseleave", () => { tip.style.display = "none"; });
+  }
+
+  /* Resize handler: redraw any visible charts with the cached data. */
+  async function redrawVisibleCharts() {
+    const visible = [...document.querySelectorAll("canvas.chart")].filter(c => c.offsetParent !== null);
+    if (!visible.length) return;
+    try {
+      const cs = await loadData(); // cached, resolves fast
+      visible.forEach(c => drawChart(c, cs, { animate: false })); // no animation on resize
+    } catch (e) {}
+  }
+
+  /* Live pulse: green dot on the latest candle to show "current bar". */
+  function pulseLatestCandle(canvas) {
+    const st = canvas._chartData;
+    if (!st) return;
+    const last = st.data[st.data.length - 1];
+    const lx = 56 + (st.data.length - 1) * st.step + st.step / 2;
+    const ly = st.Y(last.c);
+    let el = canvas.parentElement.querySelector(".chart-pulse");
+    if (!el) {
+      el = document.createElement("div");
+      el.className = "chart-pulse";
+      const wrap = canvas.closest(".chart-wrap") || canvas.parentElement;
+      if (wrap) { wrap.style.position = "relative"; wrap.appendChild(el); }
+    }
+    el.style.left = (canvas.offsetLeft + lx) + "px";
+    el.style.top = (canvas.offsetTop + ly - 6) + "px";
   }
   /* Credit-spread guard (paper calculator only, manual premiums).
      Lot/expiry checked Dec 2026: NIFTY lot 65, weekly expiry Tuesday;
@@ -502,5 +630,5 @@ window.TA = (() => {
       instrument:o.instrument||"NIFTY",direction:dir,lot,capital,trades,net:all.net,won:all.won,worst,
       charges:trades.reduce((a,t)=>a+t.charges,0),oos,oosNote:trades.length>=5?"":"insufficient trades for OOS",inSample:agg(trades.slice(0,split))};
   }
-  return { loadData, bsPrice, nextExpiryISO, parseAiStrategy, parseRationaleCheck, parseValidation, marketSummary, validateStrategy, optionsSpreadBacktest, loadSpot, readPerOrderFee, spotAfterInstrumentChange, suggestStrikes, capitalFitExample, BROKERS, marketOpen, fmtINR, signed, fmtTime, fmtDate, sma, rsi, backtest, drawChart, creditSpread, INSTRUMENTS, get source() { return source; } };
+  return { loadData, bsPrice, nextExpiryISO, parseAiStrategy, parseRationaleCheck, parseValidation, marketSummary, validateStrategy, optionsSpreadBacktest, loadSpot, readPerOrderFee, spotAfterInstrumentChange, suggestStrikes, capitalFitExample, BROKERS, marketOpen, fmtINR, signed, fmtTime, fmtDate, sma, rsi, backtest, drawChart, creditSpread, INSTRUMENTS, attachChartHover, pulseLatestCandle, redrawVisibleCharts, get source() { return source; } };
 })();

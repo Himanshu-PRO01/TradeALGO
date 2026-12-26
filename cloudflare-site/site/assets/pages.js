@@ -34,12 +34,12 @@ const complianceCard = (pre) => `
 window.TA_PAGES = {
 desk: () => hero("TRADING DESK", "The tool that tries to talk you OUT of bad trades.", "TradeALGO tests NIFTY strategies on real market data, with brokerage and charges counted, before any real rupee is risked. Most ideas fail after charges — finding that out on paper is the whole point.") + `
  <div class="grid">
-  <div class="card"><h3>NIFTY last price</h3><div class="big" id="niftyPrice">—</div><div class="sub" id="niftyMeta">Loading real data…</div></div>
-  <div class="card"><h3>Market status</h3><div class="big" id="mktStatus" style="font-size:22px">Checking…</div><div class="sub">Yahoo data is delayed, so it is never labelled LIVE. Outside market hours this is last-session data.</div></div>
+  <div class="card"><h3>NIFTY last price</h3><div class="big" id="niftyPrice">—</div><div class="sub" id="niftyMeta"><span class="skeleton" style="display:inline-block;width:140px;height:14px;vertical-align:middle"></span></div></div>
+  <div class="card"><h3>Market status</h3><div class="big" id="mktStatus" style="font-size:22px"><span class="skeleton" style="display:inline-block;width:140px;height:14px;vertical-align:middle"></span></div><div class="sub">Yahoo data is delayed, so it is never labelled LIVE. Outside market hours this is last-session data.</div></div>
   ${card("90-day paper record", TA.signed(P.net), `${P.daysRecorded} of ${P.daysTotal} days · ${P.trades} paper trades · ${P.winPct}% won. Last recorded ${P.lastRecorded}. Source: audit ledger.`, "neg")}
   ${card("Live orders", "🔒 OFF", "This site cannot place real orders. Paper trading only.")}
  </div>
- <div class="card" style="margin-top:16px"><h3>NIFTY chart — real 5-minute candles</h3><canvas class="chart" id="deskChart"></canvas><div class="sub" id="chartMeta">Loading…</div></div>
+ <div class="card" style="margin-top:16px"><h3>NIFTY chart — real 5-minute candles</h3><div class="chart-wrap"><canvas class="chart" id="deskChart"></canvas></div><div class="sub" id="chartMeta">Loading…</div></div>
  <div class="note">Honest note: the paper record is negative so far. That is exactly why no real money is used yet — a strategy must prove itself on paper first.</div>
  <div class="card" style="margin-top:16px"><h3>Why this site exists — the honest numbers</h3>
   <p class="sub" style="font-size:15px"><b>${D.candidatesTested.toLocaleString("en-IN")} strategy candidates</b> tested in the repo record — <b>0 passed all gates</b>. Separately, the half-hourly simulator has swept about <b>${(D.variantsTested/100000).toFixed(1)} lakh parameter variants</b> (as of ${D.variantsAsOf}) — those are parameter combinations of ideas, not distinct strategies, and still <b>0 sellable edge</b>. The paper record above (${TA.signed(P.net)} over ${P.trades} trades) is shown, not hidden.</p>
@@ -221,11 +221,11 @@ live: () => locked("LIVE TRADING", "Live trading", "Real-money trading. Hard-loc
 
 markets: () => hero("LIVE MARKETS", "NIFTY right now", "Yahoo data is delayed, so it is never labelled LIVE. Outside market hours this is honest last-session data with its timestamp.") + `
  <div class="grid">
-  <div class="card"><h3>NIFTY last price</h3><div class="big" id="lmPrice">—</div><div class="sub" id="lmMeta">Loading real data…</div></div>
+  <div class="card"><h3>NIFTY last price</h3><div class="big" id="lmPrice">—</div><div class="sub" id="lmMeta"><span class="skeleton" style="display:inline-block;width:140px;height:14px;vertical-align:middle"></span></div></div>
   <div class="card"><h3>Day high / low</h3><div class="big" id="lmHL" style="font-size:22px">—</div><div class="sub">From real 5-minute candles.</div></div>
-  <div class="card"><h3>Status</h3><div class="big" id="lmStatus" style="font-size:22px">Checking…</div><div class="sub">Market hours: Mon–Fri 09:15–15:30 IST.</div></div>
+  <div class="card"><h3>Status</h3><div class="big" id="lmStatus" style="font-size:22px"><span class="skeleton" style="display:inline-block;width:140px;height:14px;vertical-align:middle"></span></div><div class="sub">Market hours: Mon–Fri 09:15–15:30 IST.</div></div>
  </div>
- <div class="card" style="margin-top:16px"><h3>Chart — real 5-minute candles</h3><canvas class="chart" id="lmChart"></canvas><div class="sub" id="lmChartMeta">Loading…</div></div>
+ <div class="card" style="margin-top:16px"><h3>Chart — real 5-minute candles</h3><div class="chart-wrap"><canvas class="chart" id="lmChart"></canvas></div><div class="sub" id="lmChartMeta">Loading…</div></div>
  <button class="btn small ghost" id="lmRefresh">↻ Refresh data</button>`,
 
 profile: () => hero("MY PROFILE", "Guest · Paper account", "You are browsing as a guest. Nothing here can place a real order or touch real money.") + `
