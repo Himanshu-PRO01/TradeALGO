@@ -296,6 +296,74 @@ const BIND = {
        </table></div></div>
        <div class="note">${r.deployable ? "✅ Passes all paper guards" + ($("csPlanning").checked ? " in planning mode (session checks ignored)" : " right now") + ". Paper only — this is not a trade recommendation. Broker preset: " + r.brokerName + " ₹" + r.perOrder + "/order (estimate)." : "⛔ Not deployable: " + r.reasons.join(" · ")}${r.notes && r.notes.length ? " · " + r.notes.join(" · ") : ""}</div>`;
     };
+    // Rationale check: guard first, then ask AI if the stated reason matches data.
+    const rat = $("csRationale"), ratCount = $("csRationaleCount");
+    if (rat && ratCount) {
+      const updateRatCount = () => { ratCount.textContent = rat.value.length + " / 400"; };
+      rat.addEventListener("input", updateRatCount); updateRatCount();
+    }
+    if ($("csReasonBtn")) $("csReasonBtn").onclick = async () => {
+      const out = $("csReasonOut");
+      const rationale = (($("csRationale") || {}).value || "").trim();
+      if (rationale.length < 10) {
+        out.innerHTML = `<div class="note">Write a bit more — at least 10 characters. Real reasons are specific.</div>`;
+        return;
+      }
+      const instrument = $("csInst").value;
+      const r = TA.creditSpread({
+        instrument, direction: $("csDir").value,
+        capital: +$("csCap").value, buffer: (+$("csBuf").value || 70) / 100,
+        shortStrike: +$("csShortK").value, longStrike: +$("csLongK").value,
+        shortPremium: +$("csShortP").value, longPremium: +$("csLongP").value,
+        expiryISO: $("csExpiry").value || "",
+        broker: $("csBroker").value, brokerPerOrder: $("csBrokerCustom").value,
+        planning: $("csPlanning").checked
+      });
+      if (!r.deployable) {
+        out.innerHTML = `<div class="note">⛔ Deterministic rules failed — fix these first: ${escapeHTML(r.reasons.join(" · "))}. The AI review will not run until rules pass.</div>`;
+        return;
+      }
+      if (instrument !== "NIFTY") {
+        out.innerHTML = `<div class="note">✅ Rules passed. AI rationale check is NIFTY-only for now — SENSEX has no candle data here. Consider reviewing your reason manually, or re-run with NIFTY selected.</div>`;
+        return;
+      }
+      const summary = await TA.marketSummary("NIFTY");
+      if (!summary) {
+        out.innerHTML = `<div class="note">✅ Rules passed, but the NIFTY indicator snapshot could not load — AI review skipped. Try again in a few minutes.</div>`;
+        return;
+      }
+      const context = [
+        "Trade: " + instrument + " " + $("csDir").value,
+        "Short " + $("csShortK").value + " / Long " + $("csLongK").value +
+          ", width " + r.width + " pts, credit " + r.credit + " pts",
+        "Max loss ₹" + Math.round(r.maxLoss) + " (lot " + r.lot + "), capital ₹" + (+$("csCap").value || 0),
+        "Expiry " + ($("csExpiry").value || ("next " + r.expiryName)) +
+          " · broker " + r.brokerName + " ₹" + r.perOrder + "/order",
+        "NIFTY indicators: " + summary
+      ].join("\n");
+      out.innerHTML = `<p class="sub" style="margin-top:14px">Rules passed. Asking Nvidia AI to compare your rationale with the actual NIFTY indicators…</p>`;
+      try {
+        const resp = await fetch("/api/ai", {
+          method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ mode: "rationale", question: rationale, context })
+        });
+        const j = await resp.json().catch(() => ({}));
+        if (!resp.ok) {
+          out.innerHTML = `<div class="note">✅ Rules passed. AI review unavailable right now: ${escapeHTML(j.error || "unknown")}. No fake review shown.</div>`;
+          return;
+        }
+        const parsed = TA.parseRationaleCheck(j.rationale);
+        if (!parsed) {
+          out.innerHTML = `<div class="note">✅ Rules passed. The AI response could not be parsed — treating as "no review". No fake answer shown.</div>`;
+          return;
+        }
+        const tone = parsed.verdict === "matches" ? "green" : parsed.verdict === "mismatch" ? "red" : "blue";
+        const label = parsed.verdict === "matches" ? "MATCHES DATA" : parsed.verdict === "mismatch" ? "CONTRADICTS DATA" : "UNCLEAR RATIONALE";
+        out.innerHTML = `<div class="note ${tone}"><b>Rules passed ✓</b> · AI review: <b>${label}</b><br>${escapeHTML(parsed.explanation)}<br><span style="font-size:13px;opacity:.8">AI-generated review · paper only · no profit guarantee</span></div>`;
+      } catch (e) {
+        out.innerHTML = `<div class="note">✅ Rules passed. Could not reach AI — no fake review shown.</div>`;
+      }
+    };
   },
   backtest() {
     const body = $("btBody");
