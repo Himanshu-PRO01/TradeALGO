@@ -303,17 +303,17 @@ const BIND = {
         const st=TA.parseAiStrategy(j.strategy);
         if(!r.ok||!st){ gout.innerHTML=`<div class="note">${escapeHTML(j.error||"AI strategy nahi bani — dobara try karo. No fake strategy shown.")}</div>`; }
         else{
-          const inst=$("aiGenInst").value, lot=TA.INSTRUMENTS[inst].lotFor("2027-01-07");
+          const inst=$("aiGenInst").value, lot=TA.INSTRUMENTS[inst].lotFor(TA.nextExpiryISO(inst));
           const width=st.widthSteps*TA.INSTRUMENTS[inst].step, grossMaxLoss=width*lot;
           let bt="";
           try{ const cs=await TA.loadData();
             const b=TA.optionsSpreadBacktest(cs,{instrument:"NIFTY",direction:st.direction,otmSteps:st.otmSteps,widthSteps:st.widthSteps,ivPct:st.ivPct,holdBars:st.holdBars,stopPctOfMaxLoss:st.stopPctOfMaxLoss,targetPctOfCredit:st.targetPctOfCredit,capital:+$("aiGenCap").value||10000});
-            bt=`<p class="sub" style="font-size:15px">Synthetic backtest (NIFTY spot, modelled premiums): ${b.trades.length} spreads, ${TA.signed(b.net)} after costs · out-of-sample ${b.oos.trades} trades ${TA.signed(b.oos.net)}. Modelled only, not real premiums.</p>`;
+            bt=`<p class="sub" style="font-size:15px">${inst==="SENSEX"?"SENSEX strategy — NIFTY reference backtest only (SENSEX spot candles not loaded), modelled premiums":"Synthetic backtest (NIFTY spot, modelled premiums)"}: ${b.trades.length} spreads, ${TA.signed(b.net)} after costs · out-of-sample ${b.oos.trades} trades ${TA.signed(b.oos.net)}. Modelled only, not real premiums.</p>`;
           }catch(e){ bt=`<p class="sub">Backtest data load nahi hua — koi fake result nahi dikhaya.</p>`; }
           gout.innerHTML=`<div class="card" style="margin-top:14px"><span class="pill">AI-GENERATED · UNPROVEN</span>
            <h3 style="margin-top:10px">${escapeHTML(st.name)}</h3>
            <p class="sub" style="font-size:15px">${inst} ${st.direction==="bull_put"?"bull put":"bear call"} · short ${st.otmSteps} steps OTM · width ${width} pts · IV guess ${st.ivPct}% · hold ${st.holdBars} bars · stop ${st.stopPctOfMaxLoss}% of max loss · target ${st.targetPctOfCredit}% of credit<br>
-           Gross max loss before credit ≈ ${TA.fmtINR(grossMaxLoss)} (lot ${lot}) vs capital ${TA.fmtINR(+$("aiGenCap").value||10000)} — ${grossMaxLoss<=(+$("aiGenCap").value||10000)*0.7?"fits 70% guard":"⛔ exceeds 70% guard, paper me bhi size ghatao"}<br>${escapeHTML(st.rationale)}</p>${bt}
+           Gross max loss before credit ≈ ${TA.fmtINR(grossMaxLoss)} (lot ${lot}) vs capital ${TA.fmtINR(+$("aiGenCap").value||10000)} — ${grossMaxLoss<=(+$("aiGenCap").value||10000)*0.7?"capital fit: fits 70% limit (full guard check premiums ke saath calculator me karo)":"⛔ capital fit: exceeds 70% limit, paper me bhi size ghatao"}<br>${escapeHTML(st.rationale)}</p>${bt}
            <p class="sub">Paper only · No profit guarantee · Live orders OFF. Guard calculator me premiums daal ke dobara check karo.</p></div>`;
         }
       }catch(e){ gout.innerHTML=`<div class="note">AI connect nahi hua — dobara try karo, no fake strategy shown.</div>`; }

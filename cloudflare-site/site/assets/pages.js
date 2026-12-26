@@ -80,7 +80,7 @@ breakeven: () => hero("OPTION BREAKEVEN & RUIN", "Know the maths before buying o
  <button class="btn" id="beBtn">Calculate breakeven</button><div id="beOut"></div>
  <div class="note">At ₹${D.capitalPlan.toLocaleString("en-IN")} capital, one ATM NIFTY lot costs roughly ₹5,054–8,947 in premium — more than the whole capital on most days. That is why this plan is paper-only until capital and proof grow.</div>
  <h3 class="step">Credit Spread Guard — paper calculator</h3>
- <p class="sub" style="font-size:15px">Defined-risk credit spreads only. Type the premiums yourself — they are <b>not live prices</b>. The guard checks capital fit, estimated costs, expiry day and the 10:15–11:30 IST entry window. It cannot place orders. Lot sizes checked Dec 2026: NIFTY 65 (Tuesday expiry), SENSEX 20 for Dec 2026 expiries / 25 from Jan 2027 (Thursday expiry) — exchanges revise these, so verify the contract first.</p>
+ <p class="sub" style="font-size:15px">Defined-risk credit spreads only. Type the premiums yourself — they are <b>not live prices</b>. The guard checks capital fit, estimated costs, expiry day and the 10:15–11:30 IST entry window. It cannot place orders. Lot sizes checked Dec 2026: NIFTY 65 (Tuesday expiry), SENSEX 20 for Dec 2026 expiries / 25 from Jan 2027 (Thursday expiry) — exchanges revise these, so verify the contract first. Small credit spreads are often rejected by the 15% cost guard — that is the point; try wider widths or a ₹0 brokerage preset to see the impact.</p>
  <div class="grid">
   <div class="card"><label>Instrument<select id="csInst"><option>SENSEX</option><option>NIFTY</option></select></label></div>
   <div class="card"><label>Direction<select id="csDir"><option value="bull_put">Bull put (neutral–bullish)</option><option value="bear_call">Bear call (neutral–bearish)</option></select></label></div>
@@ -101,7 +101,7 @@ breakeven: () => hero("OPTION BREAKEVEN & RUIN", "Know the maths before buying o
  <div id="csFit"></div>
  <button class="btn" id="csBtn">Check spread (paper)</button><div id="csOut"></div>
  <h3 class="step">Options spread backtest — modelled premiums</h3>
- <p class="sub" style="font-size:15px"><b>Synthetic/modelled, not real premiums:</b> no historical option price data is available, so premiums are Black-Scholes estimates from real NIFTY spot candles + your IV guess. Costs and slippage counted, entry next bar, out-of-sample = last 40% of trades. A green result here is NOT proof — real premiums differ.</p>
+ <p class="sub" style="font-size:15px"><b>Synthetic/modelled, not real premiums:</b> no historical option price data is available, so premiums are Black-Scholes estimates from real NIFTY spot candles + your IV guess. Estimated costs and slippage counted (cost model is an estimate), entry next bar, out-of-sample = last 40% of trades. A green result here is NOT proof — real premiums differ.</p>
  <div class="grid">
   <div class="card"><label>Direction<select id="obDir"><option value="bull_put">Bull put</option><option value="bear_call">Bear call</option></select></label></div>
   <div class="card"><label>IV guess (%)<input id="obIv" type="number" value="13" min="8" max="30"></label></div>
@@ -162,7 +162,7 @@ builder: () => hero("STRATEGY BUILDER", "Build a strategy in 3 easy steps", "Pic
 aiagent: () => hero("AI STRATEGY AGENT", "Idea suggester + AI chat", "Honest label: the suggester uses fixed rules on real indicator readings. The chat below uses Nvidia AI to explain strategy, risk and charges — it cannot predict profit, and live orders stay OFF.") + `
  <div class="card" style="margin-top:16px"><h3>Current market shape (rule-based)</h3><div id="aiOut"><p class="sub">Loading real data…</p></div></div>
  <div class="card" style="margin-top:16px"><h3>Auto-generate strategy (Nvidia AI)</h3>
-  <p class="sub" style="font-size:15px">AI ek defined-risk credit-spread idea banayega, phir guard check + synthetic (modelled-premium) backtest chalega. <b>AI-generated, unproven</b> — paper only, no profit guarantee, live orders OFF.</p>
+  <p class="sub" style="font-size:15px">AI ek defined-risk credit-spread idea banayega, phir capital-fit check + synthetic (modelled-premium) backtest chalega. <b>AI-generated, unproven</b> — paper only, no profit guarantee, live orders OFF.</p>
   <div class="grid">
    <div class="card"><label>Capital (₹)<input id="aiGenCap" type="number" value="10000" min="1000" step="500"></label></div>
    <div class="card"><label>Instrument<select id="aiGenInst"><option>SENSEX</option><option>NIFTY</option></select></label></div>

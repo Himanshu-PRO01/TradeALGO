@@ -34,3 +34,31 @@ def test_ai_endpoint_deadline_strategy_no_key_leak():
     pages=(ROOT/'cloudflare-site/site/assets/pages.js').read_text()
     assert 'Synthetic/modelled, not real premiums' in pages
     assert 'AI-generated, unproven' in pages
+
+def test_options_backtest_stt_on_gross_sell_legs():
+    # Flat spot, one spread: charges must include STT on gross sell legs
+    # (short entry + long exit), not net credit. Brokerage alone is 80;
+    # buggy net-spread version charged ~85 total, fixed version >95.
+    candles="Array.from({length:400},(_,i)=>{const d=new Date(Date.UTC(2026,11,1+Math.floor(i/75),4,0)+(i%75)*300000);return{t:d.getTime()/1000,o:24000,h:24010,l:23990,c:24000}})"
+    r=run_js(f"window.TA.optionsSpreadBacktest({candles},{{instrument:'NIFTY',direction:'bull_put',ivPct:13,otmSteps:2,widthSteps:2,holdBars:10,stopPctOfMaxLoss:100,targetPctOfCredit:100,capital:100000}})")
+    assert r['trades'], "expected at least one synthetic trade"
+    t=r['trades'][0]
+    assert t['charges']>95, f"gross-leg STT missing, charges={t['charges']}"
+    assert t['charges']<160
+    assert r['inSample']['trades']+r['oos']['trades']==len(r['trades'])
+
+def test_parse_ai_strategy_whitespace_name_rejected():
+    assert run_js("window.TA.parseAiStrategy({name:'   ',direction:'bull_put'})") is None
+
+def test_next_expiry_lot_no_hardcoded_date():
+    # Dec 2026: SENSEX next expiry is in Dec (lot 20) before Jan 2027 (25)
+    r=run_js("window.TA.nextExpiryISO('SENSEX', Date.UTC(2026,11,26,6,0))")
+    assert r>="2026-12-26" and r<="2027-01-07"
+    for f in ['cloudflare-site/site/assets/engine.js','cloudflare-site/site/assets/app.js']:
+        assert '2027-01-07' not in (ROOT/f).read_text()
+
+def test_ai_json_extraction_not_greedy():
+    for f in ['cloudflare-site/site/functions/api/ai.js','cloudflare-site/site/_worker.js']:
+        s=(ROOT/f).read_text()
+        assert 'fenced' in s and '[\\s\\S]*?' in s
+        assert 'answer.match(/\\{[\\s\\S]*\\}/)' not in s
