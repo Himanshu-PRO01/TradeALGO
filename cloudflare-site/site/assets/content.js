@@ -215,26 +215,6 @@
           ["Load from configs", D.strategiesInRepo + " YAML strategies in the GitHub repo", "They run in the Python platform"],
         ])),
 
-    dynamic:
-      sec("Why the option chain is not showing", "The truth, not an excuse",
-        `<div class="card" style="margin-top:14px">${checks([
-          ["✓The free data source (Yahoo) simply <b>does not have</b> NIFTY option expiries/premiums."],
-          ["xMaking a premium from a model (a Black-Scholes estimate) is not the actual premium — especially wrong at expiry."],
-          ["✓That is why this page shows <b>empty truth</b>, not a filled lie."],
-        ])}</div>`) +
-      sec("What will happen when a token is connected", "",
-        steps([
-          ["Broker token", "Upstox Analytics Token (free, read-only, 1 year) or Kotak Neo API — the owner will connect it personally, and the token never goes in chat."],
-          ["Daily recording", "The option chain for ATM ± 5 strikes will be recorded every day — actual premium, actual time."],
-          ["Honest option backtest", "The test will run on recorded premium, not a model estimate. Only then will the truth of an option strategy be known."],
-        ])) +
-      sec("What to do until then", "",
-        quick([
-          ["breakeven", "⏳", "Option Breakeven", "Learn premium, breakeven and lot maths now."],
-          ["builder", "🧠", "Strategy Builder", "Test index ideas on real candles."],
-          ["paper", "📝", "Paper Trading", "See the record of the expiry-week paper challenger."],
-        ])),
-
     reality:
       sec("Where charges are deducted", "The real bill for every trade",
         table(["Charge", "On what", "Note"], [
@@ -311,7 +291,7 @@
       sec("Help choosing an idea", "",
         quick([
           ["research", "🔎", "Market Research", "First see whether the market is trending or in a range — then pick an idea."],
-          ["autotester", "⚙️", "Auto Tester", "4 ideas × 3 risk styles = 12 tests together, with ranking."],
+          ["backtest", "⚙️", "Backtest", "Compare the ready-made ideas on real data, charges counted."],
           ["paper", "📝", "Paper Trading", "The next step after a test — the actual paper record."],
         ])),
 
@@ -328,38 +308,6 @@
           ["Uptrend + normal RSI", "Going up — go with it", "Moving with the trend is the cleanest option"],
           ["Downtrend + very cold RSI (&lt;30)", "Calm market fade", "A bounce is possible, but keep the stop-loss strict"],
           ["No clear shape", "Wait", "With no setup, not trading is the right call"],
-        ])),
-
-    autotester:
-      sec("How to read the ranking", "The top one is not always the best",
-        `<div class="card" style="margin-top:14px">${checks([
-          ["✓Look at <b>Final (after charges)</b> and <b>trade count</b> together. Big profit in 3 trades = luck."],
-          ["✓Look at the <b>worst fall</b> — how far even a winning strategy can fall in between."],
-          ["!<b>Multiple testing:</b> picking the best of 12 tests is easy, but that same best losing next month is also easy."],
-          ["✓Put the winner into <b>paper trading</b>. That is the real test."],
-        ])}</div>`) +
-      sec("Scorecard thinking", "Not only profit, all of this",
-        table(["Criterion", "Weight", "Meaning"], [
-          ["Out-of-sample expectancy", "30", "Expected real earning after charges"],
-          ["Max drawdown", "20", "Is the worst fall within what you can bear?"],
-          ["Robustness", "20", "Does the result survive when parameter/regime changes?"],
-          ["Sample size", "10", "Are there enough trades to trust the number?"],
-          ["Cost sensitivity", "10", "Does the edge survive if charges rise a little?"],
-          ["Simplicity", "10", "Will you actually be able to run it every day or not?"],
-        ])),
-
-    scanner:
-      sec("What the scanner does", "And what it does not do",
-        cards([
-          ["Does", "Runs 4 ideas on the same real data and ranks them — with trend, momentum and the after-charges result."],
-          ["Does not", "Does not predict tomorrow's price. “Today's best” need not be tomorrow's best."],
-          ["Old scanner", "It ran on synthetic (made-up) data while claiming it was real — that is why it was removed."],
-        ])) +
-      sec("After a scan", "",
-        steps([
-          ["Pick the top idea", "But only after looking at trade count and worst fall."],
-          ["Deeper test in the Builder", "Try changing the risk style and see how stable the result is."],
-          ["Keep it on paper", "A scan winner does not get real money directly — paper first."],
         ])),
 
     paper:
@@ -380,49 +328,6 @@
           ["✓Real option premium recording begins (through a broker token)"],
           ["✓Debit + charges + buffer fit within the capital"],
           ["✓Owner's <b>explicit approval</b> — nothing without it"],
-        ])}</div>`),
-
-    sandbox:
-      sec("What is a sandbox rehearsal", "Practice in the broker's test environment",
-        cards([
-          ["Purpose", "Place, modify and cancel orders — without real money, on the broker's test system."],
-          ["Why it is locked", "It needs the owner's broker login. Account data or orders will never show on the public site."],
-          ["Until then", "Practice with fake money in the Practice Room — the same discipline, without a login."],
-        ])) +
-      sec("Rehearsal checklist", "When the owner runs it, this is verified",
-        `<div class="card" style="margin-top:14px">${checks([
-          ["✓Did the order go with the correct quantity/price?"],
-          ["✓Were the stop-loss and target set correctly?"],
-          ["✓Does the kill switch work — everything stops in one click?"],
-          ["✓Is a wrong order rejected, or does it go through silently?"],
-        ])}</div>`),
-
-    upstox:
-      sec("The two Upstox routes", "Data is separate, orders are separate",
-        table(["Route", "What you get", "Can an order be placed?"], [
-          ["Analytics Token", "Live data, option chain — free, read-only, valid 1 year", "No — data only, and that is safe"],
-          ["Sandbox", "Fake-money order practice", "Only in the sandbox, not real"],
-          ["Live API", "Real orders", "🔒 Off — will not open without proof + owner approval"],
-        ])) +
-      sec("Token safety", "",
-        `<div class="card" style="margin-top:14px">${checks([
-          ["x<b>Never send the token in chat</b> — not here, not anywhere."],
-          ["✓The token goes only into the server's secret store; it never shows on the page."],
-          ["!One account has one Analytics Token — if a new one is created, the old one stops working."],
-        ])}</div>`),
-
-    alerts:
-      sec("The signal alerts plan", "News on the phone, without staring at the chart",
-        cards([
-          ["When an alert will come", "When a tested strategy's signal forms — the entry condition is met. Not on every tick, only on a real signal."],
-          ["Why it is locked", "An alert needs the owner's phone number and a live feed. Personal information is not kept on the public site."],
-          ["What is needed first", "A strategy that passes on paper. Without proof, an alert is only noise."],
-        ])) +
-      sec("Alert rules", "",
-        `<div class="card" style="margin-top:14px">${checks([
-          ["✓Limited alerts in a day — too many alerts and you will learn to ignore them."],
-          ["✓Every alert includes entry, stop, target and max loss — half information is dangerous."],
-          ["xAn alert is not an order. The decision is always a human's, especially with real money."],
         ])}</div>`),
 
     markets:
@@ -468,59 +373,6 @@
       `<div class="note">Feedback is saved in your browser and can be copied and sent.
        No account is needed, and no personal data is asked for.</div>`,
 
-    tick:
-      sec("The difference between simulation and a real feed", "The label is clear, no deception",
-        table(["", "This page (simulation)", "Real live feed"], [
-          ["Price", "Starts from the real last price, then generated ticks", "Every tick from the exchange"],
-          ["Use", "Practice, UI testing, learning", "Signal and order decisions"],
-          ["Label", "It says SIMULATION", "Delayed data is not called LIVE"],
-        ])) +
-      sec("What the tick engine will actually do", "",
-        cards([
-          ["Record every tick", "Every price change from the broker websocket will be saved with the time."],
-          ["Signal check", "The strategy condition is checked on every tick — no waiting for the candle to close."],
-          ["Risk guard", "If the daily cap is hit, the engine will stop by itself. The kill switch is always in hand."],
-        ])),
-
-    agentlab:
-      sec("Three agent profiles", "The same data, three temperaments",
-        table(["Agent", "Idea", "Risk", "Temperament"], [
-          ["Cautious", "Going up — go with it", "Safe", "Small stop, exit quickly, capital first"],
-          ["Balanced", "Buy the dip", "Normal", "The middle path"],
-          ["Aggressive", "Breakout", "Bold", "Large stop, big hope, big fall too"],
-        ])) +
-      sec("What to learn from the simulation", "",
-        `<div class="card" style="margin-top:14px">${checks([
-          ["✓Which temperament survived in this market shape — and which faced the biggest fall."],
-          ["!A simulation winner is <b>not a real winner</b>. This is a learning toy, not evidence."],
-          ["✓Real evidence: Builder test + paper record + sealed holdout."],
-        ])}</div>`),
-
-    swarm:
-      sec("How the swarm votes", "8 small agents, one mood",
-        cards([
-          ["Trend agents (5)", "5, 10, 20, 30, 50 candle averages — a bullish vote if price is above."],
-          ["Momentum agents (3)", "RSI 7, 14, 21 — bullish above 55, bearish below 45."],
-          ["Mood", "The side with more votes is the mood. If equal, mixed — meaning no clear signal."],
-        ])) +
-      `<div class="note">The crowd is often wrong at a turning point. Swarm mood is information, not a prediction.
-       A trade decision comes from a tested strategy, not from a vote.</div>`,
-
-    openalgo:
-      sec("What the OpenAlgo bridge is", "The door for order routing — closed for now",
-        cards([
-          ["Job", "To take a strategy's signal to the broker — many brokers through one interface."],
-          ["Safety", "The execution flag is OFF by default. Turning the flag on is the owner's decision, only after proof."],
-          ["For guests", "Nothing. No order goes anywhere from the public site."],
-        ])) +
-      sec("Conditions for the door to open", "",
-        `<div class="card" style="margin-top:14px">${checks([
-          ["✓Paper record has positive expectancy, after charges"],
-          ["✓Sandbox rehearsal passes — order, modify, cancel, kill switch all verified"],
-          ["✓Check of static IP / SEBI algo rules (for API orders)"],
-          ["✓Owner's explicit approval, in writing"],
-        ])}</div>`),
-
     live:
       sec("Why live trading is locked", "This is not a weakness, it is the design",
         `<div class="card" style="margin-top:14px">${checks([
@@ -531,12 +383,20 @@
         ])}</div>`) +
       sec("The path to unlock", "Step by step, no jumps",
         steps([
-          ["Collect data", "120+ trading days of real data + real option premium recording."],
+          ["Collect data", "120+ trading days of real data + real option premium recording. Upstox Analytics Token (free, read-only, 1 year) or Kotak Neo API — the owner connects it, the token never appears in chat or on the page."],
           ["Prove the edge", "Walk-forward + sealed holdout pass, positive expectancy after charges."],
           ["Win on paper", "30+ paper trades, within the cap, with discipline."],
+          ["Sandbox rehearsal", "Before any real order: place, modify, cancel, kill-switch in the broker's test environment. Wrong orders must reject, kill switch must work."],
           ["Start small", "When capital grows and proof is there, a defined-risk spread, small size, a daily cap."],
-          ["Owner approval", "The last door is always opened by a human, not code."],
-        ])),
+          ["Owner approval", "The last door is always opened by a human, not code. Alerts never place orders — the decision stays with you."],
+        ])) +
+      sec("The two Upstox routes", "Data is separate, orders are separate",
+        table(["Route", "What you get", "Can an order be placed?"], [
+          ["Analytics Token", "Live data, option chain — free, read-only, valid 1 year", "No — data only, and that is safe"],
+          ["Sandbox", "Fake-money order practice", "Only in the sandbox, not real"],
+          ["Live API", "Real orders", "🔒 Off — will not open without proof + owner approval"],
+        ])) +
+      `<div class="note blue">In this Cloudflare view there is no option-chain page, so nothing here is filled in with a guess. Yahoo sometimes returns delayed NIFTY expiries, but that feed is not wired into this view, and a model-estimated premium is not the actual premium. Until a broker token is connected here, this view shows empty truth, not a filled lie.</div>`,
   };
 
   /* Second layer for light pages — so every page feels full. */
@@ -546,67 +406,6 @@
         ["Suggestion ≠ signal", "The agent suggests an idea, not an entry signal. Signals come from a tested strategy's rules."],
         ["If data is old", "When the market is closed, the suggestion uses the last session — the page shows the timestamp, it does not hide it."],
         ["Wrong suggestions", "The agent can be wrong. That is why testing and paper trading come first — never straight to real money."],
-      ])),
-    autotester: sec("The meaning of the 12 tests", "4 ideas × 3 risk styles",
-      table(["Idea", "Safe", "Normal", "Bold"], [
-        ["Going up — go with it", "Small stop", "Medium stop", "Large stop"],
-        ["Buy the dip", "Small stop", "Medium stop", "Large stop"],
-        ["Breakout", "Small stop", "Medium stop", "Large stop"],
-        ["Calm market fade", "Small stop", "Medium stop", "Large stop"],
-      ]) + `<div class="note blue">The idea that survives all three risk styles is the strong one.
-        One that wins in only one style is often luck.</div>`),
-    scanner: sec("How to read the scan numbers", "",
-      `<div class="card" style="margin-top:14px">${checks([
-        ["✓<b>Won / trades:</b> the proportion of wins. This number alone can deceive."],
-        ["✓<b>Final:</b> the total after charges. This is the real ranking."],
-        ["✓<b>Worst fall:</b> the worst fall in between — the sleep check."],
-        ["!The scan will change daily because the data changes daily. Changing the winner every day is not a strategy, it is wandering."],
-      ])}</div>`),
-    sandbox: sec("The difference between sandbox and paper", "",
-      table(["", "Paper Trading (this site)", "Sandbox Rehearsal"], [
-        ["Where the order goes", "Nowhere — the calculation is on the site", "To the broker's test system"],
-        ["Login needed", "No", "Yes — the owner's"],
-        ["What is learned", "The strategy's result", "The process of placing an order"],
-        ["Real money", "No", "No"],
-      ])),
-    upstox: sec("Steps for the owner", "When a token needs to be connected",
-      steps([
-        ["Open Developer Apps", "Go to the Analytics section at account.upstox.com/developer/apps."],
-        ["Generate the token", "A read-only token is created, valid for 1 year. It has no power to place orders."],
-        ["Keep it in the secret store", "The token only in the server secret — never in chat, on a page or in code."],
-        ["Recording begins", "The option chain will be recorded daily, then an honest option backtest will be possible."],
-      ])),
-    alerts: sec("The alert format", "An alert with half information is dangerous",
-      `<div class="card" style="margin-top:14px">
-         <span class="pill blue">EXAMPLE FORMAT</span>
-         <p class="sub" style="font-size:15px">Strategy: Buy the dip · Entry zone: above the signal candle ·
-         Stop-loss: decided in advance · Target: decided in advance · Max loss: within the ₹${D.rules.dailyMaxLoss} daily cap ·
-         <b>This is an alert, not an order — the decision is yours.</b></p>
-         <p class="sub">The above is only an example of the format, not a real signal. A real alert will come only when a strategy passes on paper.</p>
-       </div>`),
-    openalgo: sec("Kill switch", "The most important button",
-      cards([
-        ["What it does", "Cancels all open orders and stops new orders in one click. This is what saves you in a panic."],
-        ["When it is tested", "In the sandbox rehearsal — before live, again and again."],
-        ["For guests", "It is off. Even the kill switch cannot run from the public site, let alone an order."],
-      ])),
-    tick: sec("Practice drill", "The right use of simulation",
-      steps([
-        ["Run the simulation", "Watch the price move, but hold your hand back — every move is not a signal."],
-        ["State your rule", "“I will buy only when…” — rule first, click later."],
-        ["Stop and think", "Watch 10 ticks without doing anything. Patience is the real skill."],
-      ])),
-    agentlab: sec("The difference between an agent and a human", "",
-      `<div class="card" style="margin-top:14px">${checks([
-        ["✓An agent <b>does not break rules</b> — it has no fear or greed."],
-        ["xAn agent <b>does not understand either</b> — in news, events or a sudden fall, it will do what the rule says."],
-        ["✓Lesson: write your rules so clearly that an agent could run them — then follow the same rules yourself."],
-      ])}</div>`),
-    swarm: sec("The limits of counting votes", "",
-      cards([
-        ["All agents are alike", "All agents are made from price — so even though their opinions differ, they are based on the same news."],
-        ["Turning point", "When the trend changes, old averages are left behind — the swarm turns late."],
-        ["Right use", "Treat the mood as atmosphere, not as a signal. A signal comes from a tested strategy."],
       ])),
     profile: sec("How to see your progress", "",
       quick([
