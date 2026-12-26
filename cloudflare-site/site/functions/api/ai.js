@@ -193,6 +193,12 @@ function isStrategyCandidate(o) {
   return ["otmSteps","widthSteps","ivPct","holdBars","stopPctOfMaxLoss","targetPctOfCredit"]
     .some(k => typeof o[k] === "number" && Number.isFinite(o[k]));
 }
+function isRationaleCandidate(o) {
+  if (!o || typeof o !== "object" || Array.isArray(o)) return false;
+  if (!["matches", "mismatch", "unclear"].includes(o.verdict)) return false;
+  if (typeof o.explanation !== "string" || !o.explanation.trim()) return false;
+  return true;
+}
 function extractBalancedJson(text, isValid) {
   const ok = s => { try { const o = JSON.parse(s); return !isValid || isValid(o); } catch { return false; } };
   let found = null;            // keep the LAST valid candidate, not the first
@@ -244,13 +250,34 @@ async function aiApi(request, env) {
   if (question.length > 800) return aiJson({ error: "Question too long (max 800 characters)" }, 413);
 
   const strategyMode = body.mode === "strategy";
+  const rationaleMode = body.mode === "rationale";
   const capIn = Math.min(100000, Math.max(1000, Number(body.capital) || 10000));
   const instIn = body.instrument === "NIFTY" ? "NIFTY" : "SENSEX";
   const deadline = Date.now() + 22000; // overall cap: pehle 25s x 6 models = 150s timeout hota tha
   const stratPrompt = "Generate ONE defined-risk credit-spread paper strategy idea for " + instIn + " with capital Rs" + capIn + ". Reply ONLY valid JSON, no markdown: {\"name\":string,\"direction\":\"bull_put\"|\"bear_call\",\"otmSteps\":1-4,\"widthSteps\":1-4,\"ivPct\":8-30,\"holdBars\":6-60,\"stopPctOfMaxLoss\":20-80,\"targetPctOfCredit\":30-90,\"rationale\":\"max 40 words, no profit promise\"}. Paper only, unproven, max loss must fit capital.";
-  const userText = strategyMode ? stratPrompt : context
-    ? "TradeALGO context (only these numbers may be used):\n" + context + "\n\nUser question:\n" + question
-    : question;
+  const rationalePrompt = [
+    "You are the TradeALGO rationale check.",
+    "Your ONLY job: decide if the user's stated reason for taking this trade is consistent with the actual market data provided in the context.",
+    "Do NOT predict. Do NOT advise for or against the trade. Do NOT say 'you should' or 'I recommend'.",
+    "Verdicts:",
+    "- matches: rationale cites something verifiable in the data and the data agrees",
+    "- mismatch: rationale contradicts what the data shows (e.g. claims uptrend when SMA20<SMA50)",
+    "- unclear: rationale is vague, emotional, or unverifiable ('feels right', 'hoping for bounce', 'heard on Twitter')",
+    "Reply ONLY this JSON, no markdown, no prose, no code fences: {\"verdict\":\"matches\"|\"mismatch\"|\"unclear\",\"explanation\":\"one sentence, max 40 words, Hinglish ok\"}",
+    "Be specific — cite the actual indicator or value. Never guarantee profit or say 'sure-shot'."
+  ].join(" ");
+  let userText;
+  if (strategyMode) {
+    userText = stratPrompt;
+  } else if (rationaleMode) {
+    userText = rationalePrompt +
+      "\n\nTradeALGO context (only these facts may be used):\n" + context +
+      "\n\nUser's stated rationale (what they say):\n" + question;
+  } else {
+    userText = context
+      ? "TradeALGO context (only these numbers may be used):\n" + context + "\n\nUser question:\n" + question
+      : question;
+  }
   // Free hosted models badalte rehte hain (purana llama-3.1-8b Aug 2026 me
   // deprecated ho gaya tha) — isliye fallback chain: ek model 400/404/410
   // de toh agla try karo. NVIDIA_MODEL set ho toh wo sabse pehle.
@@ -310,6 +337,12 @@ async function aiApi(request, env) {
         const jsonText = extractBalancedJson(answer, isStrategyCandidate);
         let strat = null; try { strat = jsonText && JSON.parse(jsonText); } catch {}
         if (strat) return aiJson({ strategy: strat, source: "Nvidia AI", model, label: "AI-generated, unproven — paper only, no profit guarantee" });
+        break; // bad JSON: agla model
+      }
+      if (answer && rationaleMode) {
+        const jsonText = extractBalancedJson(answer, isRationaleCandidate);
+        let rat = null; try { rat = jsonText && JSON.parse(jsonText); } catch {}
+        if (rat) return aiJson({ rationale: rat, source: "Nvidia AI", model, label: "AI-generated review — paper only, no profit guarantee" });
         break; // bad JSON: agla model
       }
       if (answer) return aiJson({ answer: answer.slice(0, 1500), source: "Nvidia AI", model });

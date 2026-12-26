@@ -309,6 +309,42 @@ window.TA = (() => {
       targetPctOfCredit:clamp(j.targetPctOfCredit,30,90,60),
       rationale:String(j.rationale||"").slice(0,240) };
   }
+
+  /* Validate a rationale-check response from the AI. Shape:
+     {verdict: "matches"|"mismatch"|"unclear", explanation: "string"}
+     Anything invalid -> null. */
+  function parseRationaleCheck(j) {
+    if (!j || typeof j !== "object" || Array.isArray(j)) return null;
+    if (!["matches", "mismatch", "unclear"].includes(j.verdict)) return null;
+    if (typeof j.explanation !== "string" || !j.explanation.trim()) return null;
+    return { verdict: j.verdict, explanation: j.explanation.trim().slice(0, 300) };
+  }
+  /* Compact NIFTY indicator snapshot for the rationale-check prompt.
+     Only NIFTY has candle data in this site; SENSEX returns null. */
+  async function marketSummary(instrument) {
+    if (instrument !== "NIFTY") return null;
+    try {
+      const cs = await loadData();
+      const closes = cs.map(x => x.c);
+      const last = closes.length - 1;
+      const s20 = sma(closes, 20, last), s50 = sma(closes, 50, last);
+      const r14 = rsi(closes, 14, last);
+      const tail = closes.slice(-24);
+      const trend = tail[tail.length - 1] > tail[0] ? "rising" : "falling";
+      const dayKey = new Date(cs[last].t * 1000).toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
+      const dayBars = cs.filter(c => new Date(c.t * 1000).toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" }) === dayKey);
+      const dayRange = dayBars.length
+        ? Math.max(...dayBars.map(c => c.h)) - Math.min(...dayBars.map(c => c.l))
+        : null;
+      return [
+        "SMA20=" + (s20 != null ? s20.toFixed(0) : "n/a"),
+        "SMA50=" + (s50 != null ? s50.toFixed(0) : "n/a"),
+        "RSI14=" + (r14 != null ? r14.toFixed(0) : "n/a"),
+        "last24=" + trend,
+        "dayRange=" + (dayRange != null ? dayRange.toFixed(0) : "n/a")
+      ].join(" ");
+    } catch (e) { return null; }
+  }
   function optionsSpreadBacktest(cs, o={}){
     const inst=INSTRUMENTS[o.instrument]||INSTRUMENTS.NIFTY, lot=inst.lotFor(o.expiryISO||nextExpiryISO(o.instrument||"NIFTY"));
     const dir=o.direction==="bear_call"?"bear_call":"bull_put", type=dir==="bull_put"?"put":"call";
@@ -370,5 +406,5 @@ window.TA = (() => {
       instrument:o.instrument||"NIFTY",direction:dir,lot,capital,trades,net:all.net,won:all.won,worst,
       charges:trades.reduce((a,t)=>a+t.charges,0),oos,oosNote:trades.length>=5?"":"insufficient trades for OOS",inSample:agg(trades.slice(0,split))};
   }
-  return { loadData, bsPrice, nextExpiryISO, parseAiStrategy, optionsSpreadBacktest, loadSpot, readPerOrderFee, spotAfterInstrumentChange, suggestStrikes, capitalFitExample, BROKERS, marketOpen, fmtINR, signed, fmtTime, fmtDate, sma, rsi, backtest, drawChart, creditSpread, INSTRUMENTS, get source() { return source; } };
+  return { loadData, bsPrice, nextExpiryISO, parseAiStrategy, parseRationaleCheck, marketSummary, optionsSpreadBacktest, loadSpot, readPerOrderFee, spotAfterInstrumentChange, suggestStrikes, capitalFitExample, BROKERS, marketOpen, fmtINR, signed, fmtTime, fmtDate, sma, rsi, backtest, drawChart, creditSpread, INSTRUMENTS, get source() { return source; } };
 })();

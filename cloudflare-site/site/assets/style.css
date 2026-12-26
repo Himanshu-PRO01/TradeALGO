@@ -479,6 +479,11 @@ tbody tr:last-child td{border-bottom:0}
   background:linear-gradient(100deg,rgba(32,217,160,.15),rgba(32,217,160,.055));
   box-shadow:inset 3px 0 0 rgba(32,217,160,.78),0 14px 34px rgba(0,0,0,.24);
 }
+.note.red{
+  border-color:rgba(248,113,113,.36);color:#fecaca;
+  background:linear-gradient(100deg,rgba(220,38,38,.16),rgba(220,38,38,.06));
+  box-shadow:inset 3px 0 0 rgba(248,113,113,.8),0 14px 34px rgba(0,0,0,.24);
+}
 .tabs{
   display:flex;gap:6px;margin-top:18px;padding:6px;border-radius:19px;
   border:1px solid var(--line);
