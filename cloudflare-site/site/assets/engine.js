@@ -183,6 +183,23 @@ window.TA = (() => {
     upstox: { name: "Upstox", perOrder: 20 },
     custom: { name: "Custom", perOrder: 20 }
   };
+  /* Custom per-order fee: Rs0 is a valid intentional fee, so never use
+     a falsy fallback. Empty / NaN / negative input falls back. */
+  function readPerOrderFee(raw, fallback = 20) {
+    if (raw == null) return fallback;
+    if (typeof raw === "string" && raw.trim() === "") return fallback;
+    const n = Number(raw);
+    return Number.isFinite(n) && n >= 0 ? n : fallback;
+  }
+  /* Auto-filled spot belongs to one instrument; switching instrument
+     clears it so strikes are never computed from a stale spot of the
+     other index. A manually typed spot is user intent: preserved. */
+  function spotAfterInstrumentChange(state, instrument) {
+    if (state && state.source === "auto" && state.instrument !== instrument)
+      return { value: "", source: "manual", instrument: null, cleared: true };
+    return { value: state ? state.value : "", source: state ? state.source : "manual",
+             instrument: state ? state.instrument : null, cleared: false };
+  }
   function spreadCosts(buyPremium, sellPremium, lot, slippagePts = 1.5, perOrder = 20, instrument = "SENSEX") {
     const buyVal = buyPremium * lot, sellVal = sellPremium * lot, turnover = buyVal + sellVal;
     const brokerage = perOrder * 4, stt = 0.0015 * sellVal;
@@ -198,7 +215,7 @@ window.TA = (() => {
     const credit = o.shortPremium - o.longPremium;
     const maxLoss = (width - credit) * lot, maxProfit = credit * lot;
     const broker = BROKERS[o.broker] || BROKERS.zerodha;
-    const perOrder = o.broker === "custom" && o.brokerPerOrder > 0 ? o.brokerPerOrder : broker.perOrder;
+    const perOrder = o.broker === "custom" ? readPerOrderFee(o.brokerPerOrder, broker.perOrder) : broker.perOrder;
     const costs = spreadCosts(o.longPremium, o.shortPremium, lot, 1.5, perOrder, o.instrument);
     const costPct = maxProfit > 0 ? costs.total / maxProfit : 1;
     const breakeven = o.direction === "bull_put" ? o.shortStrike - credit : o.shortStrike + credit;
@@ -254,5 +271,5 @@ window.TA = (() => {
       if (closes[i] != null) return { spot: closes[i], at: ts[i], label: "Yahoo Finance delayed — not live" };
     throw new Error("no SENSEX spot");
   }
-  return { loadData, loadSpot, suggestStrikes, capitalFitExample, BROKERS, marketOpen, fmtINR, signed, fmtTime, fmtDate, sma, rsi, backtest, drawChart, creditSpread, INSTRUMENTS, get source() { return source; } };
+  return { loadData, loadSpot, readPerOrderFee, spotAfterInstrumentChange, suggestStrikes, capitalFitExample, BROKERS, marketOpen, fmtINR, signed, fmtTime, fmtDate, sma, rsi, backtest, drawChart, creditSpread, INSTRUMENTS, get source() { return source; } };
 })();
