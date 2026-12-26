@@ -271,5 +271,79 @@ window.TA = (() => {
       if (closes[i] != null) return { spot: closes[i], at: ts[i], label: "Yahoo Finance delayed — not live" };
     throw new Error("no SENSEX spot");
   }
-  return { loadData, loadSpot, readPerOrderFee, spotAfterInstrumentChange, suggestStrikes, capitalFitExample, BROKERS, marketOpen, fmtINR, signed, fmtTime, fmtDate, sma, rsi, backtest, drawChart, creditSpread, INSTRUMENTS, get source() { return source; } };
+
+  /* --- Synthetic options spread backtest (Black-Scholes modelled premiums).
+     No historical option premium data is available, so premiums are
+     MODELLED from spot + IV estimate. Synthetic/modelled, NOT real
+     premiums, NOT real fills. Costs + slippage counted, signal bar ->
+     entry next bar open, exit hold/stop/target/day-end. OOS = last 40%. */
+  function normCdf(x){ return 0.5*(1+Math.tanh(0.7978845608*x*(1+0.044715*x*x))); }
+  function bsPrice(spot, strike, years, iv, type, rate=0.065){
+    if(!(spot>0&&strike>0)) return 0;
+    const intrinsic = type==="put" ? Math.max(strike-spot,0) : Math.max(spot-strike,0);
+    if(years<=0||iv<=0) return intrinsic;
+    const sq=iv*Math.sqrt(years), d1=(Math.log(spot/strike)+(rate+iv*iv/2)*years)/sq, d2=d1-sq;
+    return type==="put"
+      ? strike*Math.exp(-rate*years)*normCdf(-d2)-spot*normCdf(-d1)
+      : spot*normCdf(d1)-strike*Math.exp(-rate*years)*normCdf(d2);
+  }
+  const clamp=(v,a,b,d)=>{const n=Number(v);return Number.isFinite(n)?Math.min(b,Math.max(a,n)):d;};
+  /* Validate/clamp AI-generated strategy JSON. Anything invalid -> null. */
+  function parseAiStrategy(j){
+    if(!j||typeof j!=="object"||!j.name) return null;
+    return { name:String(j.name).slice(0,60),
+      direction: j.direction==="bear_call"?"bear_call":"bull_put",
+      otmSteps:Math.round(clamp(j.otmSteps,1,4,2)), widthSteps:Math.round(clamp(j.widthSteps,1,4,2)),
+      ivPct:clamp(j.ivPct,8,30,13), holdBars:Math.round(clamp(j.holdBars,6,60,24)),
+      stopPctOfMaxLoss:clamp(j.stopPctOfMaxLoss,20,80,50),
+      targetPctOfCredit:clamp(j.targetPctOfCredit,30,90,60),
+      rationale:String(j.rationale||"").slice(0,240) };
+  }
+  function optionsSpreadBacktest(cs, o={}){
+    const inst=INSTRUMENTS[o.instrument]||INSTRUMENTS.NIFTY, lot=inst.lotFor(o.expiryISO||"2027-01-07");
+    const dir=o.direction==="bear_call"?"bear_call":"bull_put", type=dir==="bull_put"?"put":"call";
+    const otm=o.otmSteps??2, widthSteps=o.widthSteps??2, iv=(o.ivPct??13)/100;
+    const hold=o.holdBars??24, capital=o.capital??10000;
+    const slipPts=1.5, trades=[]; let pos=null, pending=false, dayKey="";
+    const spreadVal=(spot,years)=>{ // cost to close = short prem - long prem
+      return bsPrice(spot,pos.shortK,years,iv,type)-bsPrice(spot,pos.longK,years,iv,type); };
+    for(let i=50;i<cs.length;i++){
+      const d=new Date(cs[i].t*1000).toLocaleDateString("en-CA",{timeZone:"Asia/Kolkata"});
+      const yearsLeft=Math.max(0,(2-(i-(pos?pos.i:0))/75)/365);
+      if(d!==dayKey){ if(pos){ closePos(cs[i-1],i-1,"Day end"); } pending=false; dayKey=d; }
+      if(pending&&!pos){
+        const spot=cs[i].o, atm=Math.round(spot/inst.step)*inst.step, sgn=dir==="bull_put"?-1:1;
+        const shortK=atm+sgn*otm*inst.step, longK=shortK+sgn*widthSteps*inst.step;
+        pos={i,t:cs[i].t,shortK,longK,credit:0};
+        pos.credit=Math.max(0,spreadVal(spot,2/365)-2*slipPts);
+        pending=false;
+      } else if(pos){
+        const val=spreadVal(cs[i].c,yearsLeft)+2*slipPts;
+        const pnlPts=pos.credit-val, width=Math.abs(pos.shortK-pos.longK);
+        const maxLossPts=Math.max(1,width-pos.credit);
+        if(pnlPts<=-maxLossPts*(o.stopPctOfMaxLoss??50)/100) closePos(cs[i],i,"Stop-loss (modelled)");
+        else if(pos.credit>0&&pnlPts>=pos.credit*(o.targetPctOfCredit??60)/100) closePos(cs[i],i,"Target (modelled)");
+        else if(i-pos.i>=hold) closePos(cs[i],i,"Hold time over");
+      } else if(i+1<cs.length) pending=true; // enter next bar, one spread per day-ish
+      function closePos(bar,idx,why){
+        if(!pos) return;
+        const yrs=Math.max(0,(2-(idx-pos.i)/75)/365);
+        const val=Math.max(0,spreadVal(bar.c,yrs))+2*slipPts;
+        const gross=(pos.credit-val)*lot;
+        const costs=spreadCosts(Math.max(1,val),Math.max(1,pos.credit),lot,0,20,o.instrument||"NIFTY").total;
+        trades.push({in:pos.t,out:bar.t,shortK:pos.shortK,longK:pos.longK,credit:+pos.credit.toFixed(2),closeVal:+val.toFixed(2),gross,charges:costs,net:gross-costs,why,synthetic:true});
+        pos=null;
+      }
+    }
+    if(pos) { const b=cs[cs.length-1]; const val=spreadVal(b.c,0)+2*slipPts; const gross=(pos.credit-val)*lot;
+      trades.push({in:pos.t,out:b.t,shortK:pos.shortK,longK:pos.longK,credit:pos.credit,closeVal:val,gross,charges:80,net:gross-80,why:"Test ended",synthetic:true}); }
+    const split=Math.floor(trades.length*0.6);
+    const agg=ts=>({trades:ts.length,net:ts.reduce((a,t)=>a+t.net,0),won:ts.filter(t=>t.net>0).length});
+    const all=agg(trades), oos=agg(trades.slice(split));
+    let eq=0,peak=0,worst=0; trades.forEach(t=>{eq+=t.net;peak=Math.max(peak,eq);worst=Math.min(worst,eq-peak);});
+    return {synthetic:true,label:"MODELLED premiums (Black-Scholes, IV "+Math.round(iv*100)+"%) — synthetic, not real option prices or fills",
+      instrument:o.instrument||"NIFTY",direction:dir,lot,capital,trades,net:all.net,won:all.won,worst,
+      charges:trades.reduce((a,t)=>a+t.charges,0),oos,inSample:agg(trades.slice(0,split))};
+  }
+  return { loadData, bsPrice, parseAiStrategy, optionsSpreadBacktest, loadSpot, readPerOrderFee, spotAfterInstrumentChange, suggestStrikes, capitalFitExample, BROKERS, marketOpen, fmtINR, signed, fmtTime, fmtDate, sma, rsi, backtest, drawChart, creditSpread, INSTRUMENTS, get source() { return source; } };
 })();

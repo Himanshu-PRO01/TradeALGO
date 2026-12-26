@@ -220,6 +220,21 @@ const BIND = {
       $("csShortK").value = sug.shortStrike; $("csLongK").value = sug.longStrike;
       $("csSpotMeta").textContent = meta + " ATM " + sug.atm.toLocaleString("en-IN") + " → short " + sug.shortStrike.toLocaleString("en-IN") + ", long " + sug.longStrike.toLocaleString("en-IN") + " (2 steps OTM, width " + (2*sug.step) + " pts). Premiums are still manual — not live prices.";
     };
+    $("obBtn").onclick = async () => {
+      $("obOut").innerHTML = `<p class="sub" style="margin-top:14px">Loading real NIFTY candles…</p>`;
+      try {
+        const cs = await TA.loadData();
+        const r = TA.optionsSpreadBacktest(cs, { instrument:"NIFTY", direction:$("obDir").value,
+          ivPct:+$("obIv").value||13, otmSteps:+$("obOtm").value||2, widthSteps:+$("obWidth").value||2,
+          capital:+$("csCap").value||10000 });
+        $("obOut").innerHTML = `<div class="card" style="margin-top:16px"><span class="pill">SYNTHETIC / MODELLED</span>
+         <p class="sub" style="font-size:14px">${r.label}. Spot source: ${TA.source}.</p>
+         <div class="big ${r.net>=0?"pos":"neg"}">${TA.signed(r.net)} modelled, after costs</div>
+         <p class="sub" style="font-size:15px">${r.trades.length} spreads · ${r.won} won · charges ${TA.fmtINR(r.charges)} · worst fall −${TA.fmtINR(Math.abs(r.worst))}<br>
+         In-sample: ${r.inSample.trades} trades ${TA.signed(r.inSample.net)} · <b>Out-of-sample: ${r.oos.trades} trades ${TA.signed(r.oos.net)}</b></p>
+         <p class="sub">Modelled result only — real option premiums, IV changes and fills will differ. Paper trade before any real money. No profit guarantee.</p></div>`;
+      } catch(e){ $("obOut").innerHTML = dataFail; }
+    };
     $("csBtn").onclick = () => {
       const r = TA.creditSpread({
         instrument: $("csInst").value, direction: $("csDir").value,
@@ -277,6 +292,33 @@ const BIND = {
     const q = $("aiQuestion"), btn = $("aiAskBtn"), out = $("aiAnswer"), count = $("aiCount");
     const updateCount = () => { count.textContent = q.value.length + " / 800"; };
     q.addEventListener("input", updateCount); updateCount();
+    $("aiGenBtn").onclick = async () => {
+      const gb=$("aiGenBtn"), gout=$("aiGenOut");
+      gb.disabled=true; gb.textContent="Nvidia AI generating…";
+      gout.innerHTML=`<p class="sub" style="margin-top:14px">Generating… (max ~22 sec)</p>`;
+      try{
+        const r=await fetch("/api/ai",{method:"POST",headers:{"Content-Type":"application/json"},
+          body:JSON.stringify({mode:"strategy",capital:+$("aiGenCap").value||10000,instrument:$("aiGenInst").value,question:"generate strategy"})});
+        const j=await r.json().catch(()=>({}));
+        const st=TA.parseAiStrategy(j.strategy);
+        if(!r.ok||!st){ gout.innerHTML=`<div class="note">${escapeHTML(j.error||"AI strategy nahi bani — dobara try karo. No fake strategy shown.")}</div>`; }
+        else{
+          const inst=$("aiGenInst").value, lot=TA.INSTRUMENTS[inst].lotFor("2027-01-07");
+          const width=st.widthSteps*TA.INSTRUMENTS[inst].step, grossMaxLoss=width*lot;
+          let bt="";
+          try{ const cs=await TA.loadData();
+            const b=TA.optionsSpreadBacktest(cs,{instrument:"NIFTY",direction:st.direction,otmSteps:st.otmSteps,widthSteps:st.widthSteps,ivPct:st.ivPct,holdBars:st.holdBars,stopPctOfMaxLoss:st.stopPctOfMaxLoss,targetPctOfCredit:st.targetPctOfCredit,capital:+$("aiGenCap").value||10000});
+            bt=`<p class="sub" style="font-size:15px">Synthetic backtest (NIFTY spot, modelled premiums): ${b.trades.length} spreads, ${TA.signed(b.net)} after costs · out-of-sample ${b.oos.trades} trades ${TA.signed(b.oos.net)}. Modelled only, not real premiums.</p>`;
+          }catch(e){ bt=`<p class="sub">Backtest data load nahi hua — koi fake result nahi dikhaya.</p>`; }
+          gout.innerHTML=`<div class="card" style="margin-top:14px"><span class="pill">AI-GENERATED · UNPROVEN</span>
+           <h3 style="margin-top:10px">${escapeHTML(st.name)}</h3>
+           <p class="sub" style="font-size:15px">${inst} ${st.direction==="bull_put"?"bull put":"bear call"} · short ${st.otmSteps} steps OTM · width ${width} pts · IV guess ${st.ivPct}% · hold ${st.holdBars} bars · stop ${st.stopPctOfMaxLoss}% of max loss · target ${st.targetPctOfCredit}% of credit<br>
+           Gross max loss before credit ≈ ${TA.fmtINR(grossMaxLoss)} (lot ${lot}) vs capital ${TA.fmtINR(+$("aiGenCap").value||10000)} — ${grossMaxLoss<=(+$("aiGenCap").value||10000)*0.7?"fits 70% guard":"⛔ exceeds 70% guard, paper me bhi size ghatao"}<br>${escapeHTML(st.rationale)}</p>${bt}
+           <p class="sub">Paper only · No profit guarantee · Live orders OFF. Guard calculator me premiums daal ke dobara check karo.</p></div>`;
+        }
+      }catch(e){ gout.innerHTML=`<div class="note">AI connect nahi hua — dobara try karo, no fake strategy shown.</div>`; }
+      gb.disabled=false; gb.textContent="Generate strategy with Nvidia AI";
+    };
     btn.onclick = async () => {
       const question = q.value.trim();
       if (question.length < 3) {

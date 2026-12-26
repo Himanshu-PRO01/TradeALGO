@@ -100,6 +100,15 @@ breakeven: () => hero("OPTION BREAKEVEN & RUIN", "Know the maths before buying o
  <label style="display:block;margin:10px 0"><input type="checkbox" id="csPlanning" style="width:auto;height:auto;vertical-align:middle"> Ignore session checks (planning only, paper) — market hours, entry window and expiry-day checks are skipped; recheck in market hours</label>
  <div id="csFit"></div>
  <button class="btn" id="csBtn">Check spread (paper)</button><div id="csOut"></div>
+ <h3 class="step">Options spread backtest — modelled premiums</h3>
+ <p class="sub" style="font-size:15px"><b>Synthetic/modelled, not real premiums:</b> no historical option price data is available, so premiums are Black-Scholes estimates from real NIFTY spot candles + your IV guess. Costs and slippage counted, entry next bar, out-of-sample = last 40% of trades. A green result here is NOT proof — real premiums differ.</p>
+ <div class="grid">
+  <div class="card"><label>Direction<select id="obDir"><option value="bull_put">Bull put</option><option value="bear_call">Bear call</option></select></label></div>
+  <div class="card"><label>IV guess (%)<input id="obIv" type="number" value="13" min="8" max="30"></label></div>
+  <div class="card"><label>OTM steps<input id="obOtm" type="number" value="2" min="1" max="4"></label></div>
+  <div class="card"><label>Width steps<input id="obWidth" type="number" value="2" min="1" max="4"></label></div>
+ </div>
+ <button class="btn" id="obBtn">Run synthetic spread backtest (paper)</button><div id="obOut"></div>
  <div class="note">Costs are estimates (brokerage, STT, exchange, SEBI, stamp, GST, slippage) — your broker's actual charges may differ. Max profit is before costs. No profit is guaranteed; a credit spread can still lose its full max loss.</div>`,
 
 backtest: () => hero("BACKTEST", "Check an idea on past real data", "Real NIFTY 5-minute candles, bar by bar, next-bar entry, no look-ahead, charges and slippage included. Past results do not guarantee future profit.") + `
@@ -152,6 +161,15 @@ builder: () => hero("STRATEGY BUILDER", "Build a strategy in 3 easy steps", "Pic
 
 aiagent: () => hero("AI STRATEGY AGENT", "Idea suggester + AI chat", "Honest label: the suggester uses fixed rules on real indicator readings. The chat below uses Nvidia AI to explain strategy, risk and charges — it cannot predict profit, and live orders stay OFF.") + `
  <div class="card" style="margin-top:16px"><h3>Current market shape (rule-based)</h3><div id="aiOut"><p class="sub">Loading real data…</p></div></div>
+ <div class="card" style="margin-top:16px"><h3>Auto-generate strategy (Nvidia AI)</h3>
+  <p class="sub" style="font-size:15px">AI ek defined-risk credit-spread idea banayega, phir guard check + synthetic (modelled-premium) backtest chalega. <b>AI-generated, unproven</b> — paper only, no profit guarantee, live orders OFF.</p>
+  <div class="grid">
+   <div class="card"><label>Capital (₹)<input id="aiGenCap" type="number" value="10000" min="1000" step="500"></label></div>
+   <div class="card"><label>Instrument<select id="aiGenInst"><option>SENSEX</option><option>NIFTY</option></select></label></div>
+  </div>
+  <button class="btn" id="aiGenBtn">Generate strategy with Nvidia AI</button>
+  <div id="aiGenOut" aria-live="polite"></div>
+ </div>
  <div class="card" style="margin-top:16px"><h3>Ask AI</h3>
   <label>Your question<textarea id="aiQuestion" maxlength="800" rows="4" placeholder="Example: How much risk should I take with ₹5,000 capital? How are charges counted? You can also ask in Hinglish."></textarea></label>
   <p class="sub" id="aiCount">0 / 800</p>

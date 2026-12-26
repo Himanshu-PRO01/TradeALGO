@@ -248,7 +248,12 @@ async function aiApi(request, env) {
   if (question.length < 3) return aiJson({ error: "Please write your question first." }, 400);
   if (question.length > 800) return aiJson({ error: "Question too long (max 800 characters)" }, 413);
 
-  const userText = context
+  const strategyMode = body.mode === "strategy";
+  const capIn = Math.min(100000, Math.max(1000, Number(body.capital) || 10000));
+  const instIn = body.instrument === "NIFTY" ? "NIFTY" : "SENSEX";
+  const deadline = Date.now() + 22000; // overall cap: pehle 25s x 6 models = 150s timeout hota tha
+  const stratPrompt = "Generate ONE defined-risk credit-spread paper strategy idea for " + instIn + " with capital Rs" + capIn + ". Reply ONLY valid JSON, no markdown: {\"name\":string,\"direction\":\"bull_put\"|\"bear_call\",\"otmSteps\":1-4,\"widthSteps\":1-4,\"ivPct\":8-30,\"holdBars\":6-60,\"stopPctOfMaxLoss\":20-80,\"targetPctOfCredit\":30-90,\"rationale\":\"max 40 words, no profit promise\"}. Paper only, unproven, max loss must fit capital.";
+  const userText = strategyMode ? stratPrompt : context
     ? "TradeALGO context (only these numbers may be used):\n" + context + "\n\nUser question:\n" + question
     : question;
   // Free hosted models badalte rehte hain (purana llama-3.1-8b Aug 2026 me
@@ -256,11 +261,9 @@ async function aiApi(request, env) {
   // de toh agla try karo. NVIDIA_MODEL set ho toh wo sabse pehle.
   const models = [...new Set([
     env.NVIDIA_MODEL,
+    "nvidia/nemotron-3.5-lightning-30b-a3b",
     "minimaxai/minimax-m3.1-flash",
-    "moonshotai/kimi-k3.1-pro",
-    "z-ai/glm-5.3-flash",
-    "nvidia/nemotron-3.5-bolt-e4b",
-    "nvidia/nemotron-3.5-lightning-30b-a3b"
+    "z-ai/glm-5.3-flash"
   ].filter(Boolean))];
   let upstreamStatus = 0;
   const attempts = [];
@@ -272,7 +275,8 @@ async function aiApi(request, env) {
     const variants = isNemotron ? [true, false] : [false];
     for (const withKwargs of variants) {
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 25000);
+    const remain = deadline - Date.now(); if (remain < 1500) break;
+    const timer = setTimeout(() => controller.abort(), Math.min(9000, remain));
     try {
       const payload = {
         model,
@@ -280,8 +284,8 @@ async function aiApi(request, env) {
           { role: "system", content: AI_SYSTEM_PROMPT + (isNemotron ? " /no_think" : "") },
           { role: "user", content: userText + (isNemotron ? "\n/no_think" : "") }
         ],
-        temperature: 0.4,
-        max_tokens: 800,
+        temperature: strategyMode ? 0.7 : 0.4,
+        max_tokens: strategyMode ? 550 : 350,
         stream: false
       };
       if (withKwargs) payload.chat_template_kwargs = { enable_thinking: false };
@@ -307,6 +311,12 @@ async function aiApi(request, env) {
       const parsed = parseAiBody(raw);
       const answer = parsed.streamed || extractAiAnswer(parsed.json);
       attempts.push({ model, status: r.status, ...aiDebugShape(parsed.json, raw, parsed.kind) });
+      if (answer && strategyMode) {
+        const m = answer.match(/\{[\s\S]*\}/);
+        let strat = null; try { strat = m && JSON.parse(m[0]); } catch {}
+        if (strat && strat.name) return aiJson({ strategy: strat, source: "Nvidia AI", model, label: "AI-generated, unproven — paper only, no profit guarantee" });
+        break; // bad JSON: agla model
+      }
       if (answer) return aiJson({ answer: answer.slice(0, 1500), source: "Nvidia AI", model });
       // 200 but empty/leak-rejected — agla model try karo; debug attempts me hai.
       break;
