@@ -53,8 +53,7 @@ def test_guide_no_false_live_claim():
     m = re.search(r'\n\s{4}guide:\s*\n(.*?)(?=\n\s{4}\w+:|^\s{2}\})', content, re.S)
     if not m:
         m = re.search(r'\n\s+guide:\s*\n(.*?)(?=\n\s+\};)', content, re.S)
-    if not m:
-        return
+    assert m, "guide block not extractable — regex likely stale after formatting change"
     block = m.group(1)
     for lm in re.finditer(r'\bLIVE\b', block):
         ctx = block[max(0, lm.start() - 60):lm.end() + 30]
