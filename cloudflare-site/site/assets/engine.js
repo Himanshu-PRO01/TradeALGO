@@ -230,6 +230,7 @@ window.TA = (() => {
     const breakeven = o.direction === "bull_put" ? o.shortStrike - credit : o.shortStrike + credit;
     const p = istParts(now), reasons = [];
     if (!(width > 0) || !(o.capital > 0)) reasons.push("Enter valid strikes and capital");
+    if (!Number.isFinite(credit) || !Number.isFinite(o.shortPremium) || !Number.isFinite(o.longPremium)) reasons.push("Premiums must be numbers");
     if (credit <= 0) reasons.push("Credit is not positive — this is not a credit spread");
     else if (credit < 8) reasons.push("Credit below 8 points — too thin after charges");
     if (maxProfit > 0 && costPct > 0.15) reasons.push("Estimated costs are " + Math.round(costPct * 100) + "% of max profit (limit 15%)");
@@ -258,7 +259,7 @@ window.TA = (() => {
   function capitalFitExample(capital = 10000, buffer = 0.7, expiryISO = "") {
     return ["SENSEX", "NIFTY"].map(name => {
       const inst = INSTRUMENTS[name], lot = inst.lotFor(expiryISO);
-      const grossMaxLoss = inst.step * lot, limit = capital * buffer;
+      const grossMaxLoss = 2 * inst.step * lot, limit = capital * buffer; // 2-step default width
       return { instrument: name, lot, step: inst.step, grossMaxLoss, limit, fits: grossMaxLoss <= limit };
     });
   }
@@ -319,14 +320,18 @@ window.TA = (() => {
     for(let i=50;i<cs.length;i++){
       const d=new Date(cs[i].t*1000).toLocaleDateString("en-CA",{timeZone:"Asia/Kolkata"});
       const yearsLeft=Math.max(0,(2-((cs[i].t-(pos?pos.entryT:cs[i].t))/86400))/365);
+      // Deliberate: first bar of a new day is never an entry (avoids
+      // opening-range noise / stale overnight signal); pending resets.
       if(d!==dayKey){ if(pos){ closePos(cs[i-1],i-1,"Day end"); } pending=false; dayKey=d; }
       if(pending&&!pos){
         const spot=cs[i].o, atm=Math.round(spot/inst.step)*inst.step, sgn=dir==="bull_put"?-1:1;
         const shortK=atm+sgn*otm*inst.step, longK=shortK+sgn*widthSteps*inst.step;
         const shortPremEntry=bsPrice(spot,shortK,2/365,iv,type);
         const longPremEntry=bsPrice(spot,longK,2/365,iv,type);
-        pos={i,t:cs[i].t,entryT:cs[i].t,shortK,longK,shortPremEntry,longPremEntry,
-             credit:Math.max(0,(shortPremEntry-longPremEntry)-2*slipPts)};
+        const creditPts=Math.max(0,(shortPremEntry-longPremEntry)-2*slipPts);
+        // Capital gate (1.4): skip spreads whose max loss exceeds capital.
+        if((Math.abs(shortK-longK)-creditPts)*lot <= capital)
+          pos={i,t:cs[i].t,entryT:cs[i].t,shortK,longK,shortPremEntry,longPremEntry,credit:creditPts};
         pending=false;
       } else if(pos){
         const val=spreadVal(cs[i].c,yearsLeft)+2*slipPts;
@@ -357,13 +362,13 @@ window.TA = (() => {
       const val=Math.max(0,shortExit-longExit)+2*slipPts, gross=(pos.credit-val)*lot;
       const costs=spreadCosts(pos.longPremEntry+shortExit,pos.shortPremEntry+longExit,lot,0,20,o.instrument||"NIFTY").total;
       trades.push({in:pos.t,out:b.t,shortK:pos.shortK,longK:pos.longK,credit:+pos.credit.toFixed(2),closeVal:+val.toFixed(2),gross,charges:costs,net:gross-costs,why:"Test ended",synthetic:true}); }
-    const split=Math.floor(trades.length*0.6);
+    const split=trades.length>=5?Math.floor(trades.length*0.6):Math.floor(trades.length/2); // <5 trades: no meaningful OOS
     const agg=ts=>({trades:ts.length,net:ts.reduce((a,t)=>a+t.net,0),won:ts.filter(t=>t.net>0).length});
     const all=agg(trades), oos=agg(trades.slice(split));
     let eq=0,peak=0,worst=0; trades.forEach(t=>{eq+=t.net;peak=Math.max(peak,eq);worst=Math.min(worst,eq-peak);});
     return {synthetic:true,label:"MODELLED premiums (Black-Scholes, IV "+Math.round(iv*100)+"%) — synthetic, not real option prices or fills",
       instrument:o.instrument||"NIFTY",direction:dir,lot,capital,trades,net:all.net,won:all.won,worst,
-      charges:trades.reduce((a,t)=>a+t.charges,0),oos,inSample:agg(trades.slice(0,split))};
+      charges:trades.reduce((a,t)=>a+t.charges,0),oos,oosNote:trades.length>=5?"":"insufficient trades for OOS",inSample:agg(trades.slice(0,split))};
   }
   return { loadData, bsPrice, nextExpiryISO, parseAiStrategy, optionsSpreadBacktest, loadSpot, readPerOrderFee, spotAfterInstrumentChange, suggestStrikes, capitalFitExample, BROKERS, marketOpen, fmtINR, signed, fmtTime, fmtDate, sma, rsi, backtest, drawChart, creditSpread, INSTRUMENTS, get source() { return source; } };
 })();

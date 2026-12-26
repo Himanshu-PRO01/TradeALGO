@@ -183,7 +183,7 @@ const BIND = {
       const cap = +$("csCap").value || 10000, buf = (+$("csBuf").value || 70) / 100;
       const rows = TA.capitalFitExample(cap, buf, $("csExpiry").value || "");
       $("csFit").innerHTML = `<div class="card" style="margin:12px 0"><h3>Capital fit at ${TA.fmtINR(cap)} (${Math.round(buf*100)}% use = ${TA.fmtINR(cap*buf)})</h3>` +
-        rows.map(x => `<div class="sub" style="font-size:15px">${x.instrument}: 1-step (${x.step} pts) spread, lot ${x.lot} — gross max loss before credit ${TA.fmtINR(x.grossMaxLoss)} → ${x.fits ? "fits" : "does not fit"} the limit. Credit received lowers the real max loss.</div>`).join("") + `</div>`;
+        rows.map(x => `<div class="sub" style="font-size:15px">${x.instrument}: 2-step default width (${2*x.step} pts) spread, lot ${x.lot} — gross max loss before credit ${TA.fmtINR(x.grossMaxLoss)} → ${x.fits ? "fits" : "does not fit"} the limit. Credit received lowers the real max loss.</div>`).join("") + `</div>`;
     };
     fitCard();
     ["csCap","csBuf","csExpiry"].forEach(id => $(id).addEventListener("input", fitCard));
