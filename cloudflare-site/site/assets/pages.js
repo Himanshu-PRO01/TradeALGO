@@ -78,7 +78,22 @@ breakeven: () => hero("OPTION BREAKEVEN & RUIN", "Know the maths before buying o
   <div class="card"><label>Lot size<input id="beLot" type="number" value="65"></label></div>
  </div>
  <button class="btn" id="beBtn">Calculate breakeven</button><div id="beOut"></div>
- <div class="note">At ₹${D.capitalPlan.toLocaleString("en-IN")} capital, one ATM NIFTY lot costs roughly ₹5,054–8,947 in premium — more than the whole capital on most days. That is why this plan is paper-only until capital and proof grow.</div>`,
+ <div class="note">At ₹${D.capitalPlan.toLocaleString("en-IN")} capital, one ATM NIFTY lot costs roughly ₹5,054–8,947 in premium — more than the whole capital on most days. That is why this plan is paper-only until capital and proof grow.</div>
+ <h3 class="step">Credit Spread Guard — paper calculator</h3>
+ <p class="sub" style="font-size:15px">Defined-risk credit spreads only. Type the premiums yourself — they are <b>not live prices</b>. The guard checks capital fit, estimated costs, expiry day and the 10:15–11:30 IST entry window. It cannot place orders. Lot sizes checked Dec 2026: NIFTY 65 (Tuesday expiry), SENSEX 20 for Dec 2026 expiries / 25 from Jan 2027 (Thursday expiry) — exchanges revise these, so verify the contract first.</p>
+ <div class="grid">
+  <div class="card"><label>Instrument<select id="csInst"><option>SENSEX</option><option>NIFTY</option></select></label></div>
+  <div class="card"><label>Direction<select id="csDir"><option value="bull_put">Bull put (neutral–bullish)</option><option value="bear_call">Bear call (neutral–bearish)</option></select></label></div>
+  <div class="card"><label>Capital (₹)<input id="csCap" type="number" value="10000"></label></div>
+  <div class="card"><label>Max capital use (%)<input id="csBuf" type="number" value="70" min="10" max="90"></label></div>
+  <div class="card"><label>Short strike<input id="csShortK" type="number" value="82000" step="100"></label></div>
+  <div class="card"><label>Long strike<input id="csLongK" type="number" value="81800" step="100"></label></div>
+  <div class="card"><label>Short premium (pts, manual)<input id="csShortP" type="number" value="120"></label></div>
+  <div class="card"><label>Long premium (pts, manual)<input id="csLongP" type="number" value="70"></label></div>
+  <div class="card"><label>Expiry date<input id="csExpiry" type="date"></label></div>
+ </div>
+ <button class="btn" id="csBtn">Check spread (paper)</button><div id="csOut"></div>
+ <div class="note">Costs are estimates (brokerage, STT, exchange, SEBI, stamp, GST, slippage) — your broker's actual charges may differ. Max profit is before costs. No profit is guaranteed; a credit spread can still lose its full max loss.</div>`,
 
 backtest: () => hero("BACKTEST", "Check an idea on past real data", "Real NIFTY 5-minute candles, bar by bar, next-bar entry, no look-ahead, charges and slippage included. Past results do not guarantee future profit.") + `
  <div class="tabs" id="btTabs">

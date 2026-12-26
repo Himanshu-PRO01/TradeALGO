@@ -179,6 +179,25 @@ const BIND = {
        <div class="card"><h3>Put breakeven</h3><div class="big">${(k-prem).toLocaleString("en-IN")}</div><div class="sub">NIFTY must close below this for a put buyer, before charges.</div></div>
        <div class="card"><h3>Premium for 1 lot</h3><div class="big">${TA.fmtINR(prem*lot)}</div><div class="sub">Max loss for a buyer (plus charges). Spot now: ${spot.toLocaleString("en-IN")}.</div></div></div>`;
     };
+    $("csBtn").onclick = () => {
+      const r = TA.creditSpread({
+        instrument: $("csInst").value, direction: $("csDir").value,
+        capital: +$("csCap").value, buffer: (+$("csBuf").value || 70) / 100,
+        shortStrike: +$("csShortK").value, longStrike: +$("csLongK").value,
+        shortPremium: +$("csShortP").value, longPremium: +$("csLongP").value,
+        expiryISO: $("csExpiry").value || ""
+      });
+      const c = r.costs, row = (k, v) => `<tr><td>${k}</td><td>${TA.fmtINR(v, 2)}</td></tr>`;
+      $("csOut").innerHTML = `<div class="grid">
+       <div class="card"><h3>Max profit (before costs)</h3><div class="big pos">${TA.fmtINR(r.maxProfit)}</div><div class="sub">${r.credit} pts credit × lot ${r.lot}</div></div>
+       <div class="card"><h3>Max loss</h3><div class="big neg">${TA.fmtINR(r.maxLoss)}</div><div class="sub">Defined risk, width ${r.width} pts</div></div>
+       <div class="card"><h3>Breakeven</h3><div class="big">${r.breakeven.toLocaleString("en-IN")}</div><div class="sub">Weekly expiry: ${r.expiryName}</div></div>
+       <div class="card"><h3>Est. costs / max profit</h3><div class="big">${Math.round(r.costPct * 100)}%</div><div class="sub">${TA.fmtINR(c.total, 2)} round trip (estimate)</div></div></div>
+       <div class="card" style="margin-top:16px"><h3>Estimated cost breakdown</h3><div class="tablewrap"><table>
+       ${row("Brokerage", c.brokerage)}${row("STT", c.stt)}${row("Exchange", c.exchange)}${row("SEBI", c.sebi)}${row("Stamp duty", c.stamp)}${row("GST", c.gst)}${row("Slippage", c.slippage)}${row("Total", c.total)}
+       </table></div></div>
+       <div class="note">${r.deployable ? "✅ Passes all paper guards right now. Paper only — this is not a trade recommendation." : "⛔ Not deployable: " + r.reasons.join(" · ")}</div>`;
+    };
   },
   backtest() {
     const body = $("btBody");

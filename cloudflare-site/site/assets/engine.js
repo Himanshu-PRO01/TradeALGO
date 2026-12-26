@@ -155,5 +155,47 @@ window.TA = (() => {
     x.fillText(fmtTime(data[0].t), 52, H - 6);
     const lt = fmtTime(data[data.length - 1].t); x.fillText(lt, W - 8 - x.measureText(lt).width, H - 6);
   }
-  return { loadData, marketOpen, fmtINR, signed, fmtTime, fmtDate, sma, rsi, backtest, drawChart, get source() { return source; } };
+  /* Credit-spread guard (paper calculator only, manual premiums).
+     Lot/expiry checked Dec 2026: NIFTY lot 65, weekly expiry Tuesday;
+     SENSEX weekly expiry Thursday, lot 20 for Dec 2026 expiries and
+     25 for Jan 2027+ expiries. Exchanges revise these — verify the
+     contract before any real decision. No orders can be placed here. */
+  const INSTRUMENTS = {
+    NIFTY: { step: 50, expiryDay: 2, expiryName: "Tuesday", lotFor: () => 65 },
+    SENSEX: { step: 100, expiryDay: 4, expiryName: "Thursday", lotFor: expiryISO => (expiryISO && expiryISO >= "2027-01-01") ? 25 : 20 }
+  };
+  function istParts(now) {
+    const d = now ? new Date(now.toLocaleString("en-US", { timeZone: "Asia/Kolkata" })) : istNow();
+    const iso = d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+    return { day: d.getDay(), mins: d.getHours() * 60 + d.getMinutes(), iso };
+  }
+  function spreadCosts(buyPremium, sellPremium, lot, slippagePts = 1.5) {
+    const buyVal = buyPremium * lot, sellVal = sellPremium * lot, turnover = buyVal + sellVal;
+    const brokerage = 20 * 4, stt = 0.001 * sellVal, exchange = 0.0005 * turnover;
+    const sebi = turnover * 10 / 1e7, stamp = 0.00003 * buyVal;
+    const gst = 0.18 * (brokerage + exchange + sebi), slippage = slippagePts * lot * 4;
+    return { brokerage, stt, exchange, sebi, stamp, gst, slippage, total: brokerage + stt + exchange + sebi + stamp + gst + slippage };
+  }
+  function creditSpread(o, now) {
+    const inst = INSTRUMENTS[o.instrument] || INSTRUMENTS.SENSEX;
+    const lot = inst.lotFor(o.expiryISO);
+    const width = Math.abs(o.shortStrike - o.longStrike);
+    const credit = o.shortPremium - o.longPremium;
+    const maxLoss = (width - credit) * lot, maxProfit = credit * lot;
+    const costs = spreadCosts(o.longPremium, o.shortPremium, lot);
+    const costPct = maxProfit > 0 ? costs.total / maxProfit : 1;
+    const breakeven = o.direction === "bull_put" ? o.shortStrike - credit : o.shortStrike + credit;
+    const p = istParts(now), reasons = [];
+    if (!(width > 0) || !(o.capital > 0)) reasons.push("Enter valid strikes and capital");
+    if (credit <= 0) reasons.push("Credit is not positive — this is not a credit spread");
+    else if (credit < 8) reasons.push("Credit below 8 points — too thin after charges");
+    if (maxProfit > 0 && costPct > 0.15) reasons.push("Estimated costs are " + Math.round(costPct * 100) + "% of max profit (limit 15%)");
+    if (maxLoss > o.capital * (o.buffer ?? 0.7)) reasons.push("Max loss " + fmtINR(maxLoss) + " exceeds " + Math.round((o.buffer ?? 0.7) * 100) + "% of capital");
+    if (o.expiryISO && o.expiryISO === p.iso) reasons.push("Expiry day — entry blocked by TradeALGO rules");
+    else if (p.day === inst.expiryDay && !o.expiryISO) reasons.push("Today is " + inst.expiryName + " (weekly expiry day) — entry blocked");
+    if (p.day < 1 || p.day > 5 || p.mins < 555 || p.mins > 930) reasons.push("Market closed now (IST) — paper maths only");
+    else if (p.mins < 615 || p.mins > 690) reasons.push("Outside entry window 10:15–11:30 IST");
+    return { lot, width, credit, maxLoss, maxProfit, breakeven, costs, costPct, reasons, deployable: reasons.length === 0, expiryName: inst.expiryName };
+  }
+  return { loadData, marketOpen, fmtINR, signed, fmtTime, fmtDate, sma, rsi, backtest, drawChart, creditSpread, INSTRUMENTS, get source() { return source; } };
 })();
