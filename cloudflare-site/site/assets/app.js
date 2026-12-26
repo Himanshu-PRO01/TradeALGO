@@ -77,6 +77,8 @@ function bindCompliance(pre) {
 }
 
 function route() {
+  if (window.TA && TA.stopLivePolling) TA.stopLivePolling();
+  if (window._ageTimer) { clearInterval(window._ageTimer); window._ageTimer = null; }
   let h = (location.hash || "#desk").slice(1);
   if (!NAV.includes(h)) h = "desk";
   $("page").innerHTML = `<div class="do-this"><span class="nav-badge ${INFO_PAGES.includes(h)?"info":"work"}">${INFO_PAGES.includes(h)?"INFO PAGE":"WORKING TOOL"}</span><span>${DO_THIS[h]||""}</span></div>`
@@ -109,9 +111,16 @@ async function priceInto(priceId, metaId, statusId) {
   try {
     const cs = await TA.loadData(), last = cs[cs.length - 1];
     const open = TA.marketOpen();
-    $(priceId).textContent = TA.fmtINR(last.c, 2);
+    const pEl = $(priceId);
+    const oldVal = pEl.dataset.lastVal, newVal = last.c.toFixed(2);
+    pEl.textContent = TA.fmtINR(last.c, 2);
+    if (oldVal && oldVal !== newVal) {
+      pEl.classList.add("live-flash");
+      setTimeout(() => pEl.classList.remove("live-flash"), 800);
+    }
+    pEl.dataset.lastVal = newVal;
     $(metaId).textContent = (open ? "Delayed · " : "Last session / delayed · ") + TA.fmtTime(last.t) + " IST · " + TA.source;
-    if (statusId) $(statusId).textContent = open ? "Market hours (delayed)" : "Market closed";
+    if (statusId) $(statusId).innerHTML = `<span class="mkt-dot ${open ? "open" : "closed"}"></span>` + (open ? "Market hours (delayed)" : "Market closed");
     return cs;
   } catch (e) {
     if ($(metaId)) $(metaId).textContent = "Real data could not load right now. No fake price is shown.";
@@ -154,6 +163,38 @@ async function runAll(outId, risks) {
   } catch (e) { out.innerHTML = dataFail; }
 }
 
+/* "updated Xs ago" timer + auto-refresh wiring for desk/markets only.
+   Data stays labelled Delayed everywhere — this only re-fetches it. */
+function startAgeTimer(ageId) {
+  const ageEl = $(ageId);
+  const paint = () => {
+    if (!ageEl || !document.body.contains(ageEl)) return;
+    ageEl.textContent = TA.marketOpen()
+      ? "Delayed · auto-refresh every 60s · updated " + TA.fmtAge(TA.lastFetchAge())
+      : "Market closed · auto-refresh every 5 min · updated " + TA.fmtAge(TA.lastFetchAge());
+  };
+  paint();
+  window._ageTimer = setInterval(paint, 1000);
+}
+function pollInto(priceId, metaId, statusId, chartId, chartMetaId) {
+  TA.startLivePolling(cs => {
+    if (!$(priceId)) return; // navigated away mid-poll
+    const last = cs[cs.length - 1], open = TA.marketOpen();
+    const pEl = $(priceId), oldVal = pEl.dataset.lastVal, newVal = last.c.toFixed(2);
+    pEl.textContent = TA.fmtINR(last.c, 2);
+    if (oldVal && oldVal !== newVal) {
+      pEl.classList.add("live-flash");
+      setTimeout(() => pEl.classList.remove("live-flash"), 800);
+    }
+    pEl.dataset.lastVal = newVal;
+    $(metaId).textContent = (open ? "Delayed · " : "Last session / delayed · ") + TA.fmtTime(last.t) + " IST · " + TA.source;
+    if (statusId && $(statusId)) $(statusId).innerHTML = `<span class="mkt-dot ${open ? "open" : "closed"}"></span>` + (open ? "Market hours (delayed)" : "Market closed");
+    const chart = $(chartId);
+    if (chart) { TA.drawChart(chart, cs, { animate: false }); TA.pulseLatestCandle(chart); }
+    if ($(chartMetaId)) $(chartMetaId).textContent = TA.source + " · last candle " + TA.fmtTime(last.t) + " IST";
+  });
+}
+
 const BIND = {
   desk() {
     priceInto("niftyPrice", "niftyMeta", "mktStatus").then(cs => {
@@ -162,6 +203,8 @@ const BIND = {
       TA.attachChartHover(chart);
       TA.pulseLatestCandle(chart);
       $("chartMeta").textContent = TA.source + " · last candle " + TA.fmtTime(cs[cs.length-1].t) + " IST";
+      startAgeTimer("mktAge");
+      pollInto("niftyPrice", "niftyMeta", "mktStatus", "deskChart", "chartMeta");
     }).catch(() => { $("chartMeta").textContent = "Chart data could not load. No fake chart is shown."; });
   },
   markets() {
@@ -174,6 +217,8 @@ const BIND = {
       TA.attachChartHover(chart);
       TA.pulseLatestCandle(chart);
       $("lmChartMeta").textContent = TA.source + " · last candle " + TA.fmtTime(cs[cs.length-1].t) + " IST";
+      if (!window._ageTimer) startAgeTimer("lmAge");
+      pollInto("lmPrice", "lmMeta", "lmStatus", "lmChart", "lmChartMeta");
     }).catch(() => { $("lmChartMeta").textContent = "Chart data could not load. No fake chart is shown."; });
     go();
     $("lmRefresh").onclick = async () => { $("lmMeta").textContent = "Refreshing…"; try { await TA.loadData(true); } catch(e){} go(); };

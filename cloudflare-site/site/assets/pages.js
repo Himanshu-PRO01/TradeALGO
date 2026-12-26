@@ -35,7 +35,7 @@ window.TA_PAGES = {
 desk: () => hero("TRADING DESK", "The tool that tries to talk you OUT of bad trades.", "TradeALGO tests NIFTY strategies on real market data, with brokerage and charges counted, before any real rupee is risked. Most ideas fail after charges — finding that out on paper is the whole point.") + `
  <div class="grid">
   <div class="card"><h3>NIFTY last price</h3><div class="big" id="niftyPrice">—</div><div class="sub" id="niftyMeta"><span class="skeleton" style="display:inline-block;width:140px;height:14px;vertical-align:middle"></span></div></div>
-  <div class="card"><h3>Market status</h3><div class="big" id="mktStatus" style="font-size:22px"><span class="skeleton" style="display:inline-block;width:140px;height:14px;vertical-align:middle"></span></div><div class="sub">Yahoo data is delayed, so it is never labelled LIVE. Outside market hours this is last-session data.</div></div>
+  <div class="card"><h3>Market status</h3><div class="big" id="mktStatus" style="font-size:22px"><span class="skeleton" style="display:inline-block;width:140px;height:14px;vertical-align:middle"></span></div><div class="sub" id="mktAge">Auto-refresh every 60s during market hours</div><div class="sub">Yahoo data is delayed, so it is never labelled LIVE. Outside market hours this is last-session data.</div></div>
   ${card("90-day paper record", TA.signed(P.net), `${P.daysRecorded} of ${P.daysTotal} days · ${P.trades} paper trades · ${P.winPct}% won. Last recorded ${P.lastRecorded}. Source: audit ledger.`, "neg")}
   ${card("Live orders", "🔒 OFF", "This site cannot place real orders. Paper trading only.")}
  </div>
@@ -219,11 +219,11 @@ paper: () => hero("PAPER TRADING", "90-day paper record", "Real recorded paper t
 
 live: () => locked("LIVE TRADING", "Live trading", "Real-money trading. Hard-locked in code until paper proof and owner approval."),
 
-markets: () => hero("LIVE MARKETS", "NIFTY right now", "Yahoo data is delayed, so it is never labelled LIVE. Outside market hours this is honest last-session data with its timestamp.") + `
+markets: () => hero("MARKETS (DELAYED)", "NIFTY right now", "Yahoo data is delayed, so it is never labelled LIVE. Outside market hours this is honest last-session data with its timestamp.") + `
  <div class="grid">
   <div class="card"><h3>NIFTY last price</h3><div class="big" id="lmPrice">—</div><div class="sub" id="lmMeta"><span class="skeleton" style="display:inline-block;width:140px;height:14px;vertical-align:middle"></span></div></div>
   <div class="card"><h3>Day high / low</h3><div class="big" id="lmHL" style="font-size:22px">—</div><div class="sub">From real 5-minute candles.</div></div>
-  <div class="card"><h3>Status</h3><div class="big" id="lmStatus" style="font-size:22px"><span class="skeleton" style="display:inline-block;width:140px;height:14px;vertical-align:middle"></span></div><div class="sub">Market hours: Mon–Fri 09:15–15:30 IST.</div></div>
+  <div class="card"><h3>Status</h3><div class="big" id="lmStatus" style="font-size:22px"><span class="skeleton" style="display:inline-block;width:140px;height:14px;vertical-align:middle"></span></div><div class="sub" id="lmAge">Auto-refresh every 60s during market hours</div><div class="sub">Market hours: Mon–Fri 09:15–15:30 IST.</div></div>
  </div>
  <div class="card" style="margin-top:16px"><h3>Chart — real 5-minute candles</h3><div class="chart-wrap"><canvas class="chart" id="lmChart"></canvas></div><div class="sub" id="lmChartMeta">Loading…</div></div>
  <button class="btn small ghost" id="lmRefresh">↻ Refresh data</button>`,

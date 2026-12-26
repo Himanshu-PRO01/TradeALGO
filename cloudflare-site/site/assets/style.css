@@ -652,3 +652,23 @@ footer{
   0% { background-position: 200% 0; }
   100% { background-position: -200% 0; }
 }
+
+/* Auto-refresh (delayed data) — flash on price change, market status dot */
+.big.live-flash { animation: liveFlash 0.8s ease-out; }
+@keyframes liveFlash {
+  0% { text-shadow: 0 0 12px rgba(100, 210, 255, 0.9); }
+  100% { text-shadow: none; }
+}
+.mkt-dot {
+  display: inline-block; width: 10px; height: 10px; border-radius: 50%;
+  margin-right: 8px; vertical-align: middle;
+}
+.mkt-dot.open {
+  background: #20d9a0; box-shadow: 0 0 0 0 rgba(32, 217, 160, 0.7);
+  animation: mktPulse 2s ease-out infinite;
+}
+.mkt-dot.closed { background: #64748b; }
+@keyframes mktPulse {
+  0% { box-shadow: 0 0 0 0 rgba(32, 217, 160, 0.7); }
+  100% { box-shadow: 0 0 0 10px rgba(32, 217, 160, 0); }
+}

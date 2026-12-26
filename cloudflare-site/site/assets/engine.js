@@ -75,6 +75,42 @@ window.TA = (() => {
   }
   const istNow = () => new Date(new Date().toLocaleString("en-US", { timeZone: "Asia/Kolkata" }));
   const marketOpen = () => { const d = istNow(), m = d.getHours() * 60 + d.getMinutes(); return d.getDay() >= 1 && d.getDay() <= 5 && m >= 555 && m <= 930; };
+  /* Auto-refresh of the DELAYED feed: poll every 60s during market hours,
+     every 5 min outside. Numbers update, labels stay "Delayed" — never LIVE. */
+  let _pollTO = null, _pollGen = 0, _lastFetchAt = 0;
+  function startLivePolling(onUpdate) {
+    stopLivePolling();
+    const gen = ++_pollGen;
+    if (!_lastFetchAt && candles) _lastFetchAt = Date.now(); // initial load just happened
+    async function tick() {
+      if (gen !== _pollGen) return; // stale poll from old page — abort
+      try {
+        const cs = await loadData(true);
+        if (gen !== _pollGen) return;
+        // Cached fallback is not a fresh fetch — don't reset the age timer.
+        if (!String(source).startsWith("Cached")) _lastFetchAt = Date.now();
+        if (typeof onUpdate === "function") onUpdate(cs);
+      } catch (e) { /* silent — keep last value, timer keeps ticking */ }
+      if (gen !== _pollGen) return;
+      const ms = marketOpen() ? 60000 : 300000; // 60s open, 5min closed
+      _pollTO = setTimeout(tick, ms);
+    }
+    _pollTO = setTimeout(tick, marketOpen() ? 60000 : 300000);
+  }
+  function stopLivePolling() {
+    _pollGen++;
+    if (_pollTO) { clearTimeout(_pollTO); _pollTO = null; }
+  }
+  function lastFetchAge() {
+    return _lastFetchAt ? Math.round((Date.now() - _lastFetchAt) / 1000) : null;
+  }
+  function fmtAge(seconds) {
+    if (seconds == null) return "never";
+    if (seconds < 5) return "just now";
+    if (seconds < 60) return seconds + "s ago";
+    if (seconds < 3600) return Math.floor(seconds / 60) + "m " + (seconds % 60) + "s ago";
+    return Math.floor(seconds / 3600) + "h ago";
+  }
   const fmtINR = (n, dec = 0) => "₹" + Math.abs(n).toLocaleString("en-IN", { minimumFractionDigits: dec, maximumFractionDigits: dec });
   const signed = (n, dec = 0) => (n >= 0 ? "+" : "−") + fmtINR(n, dec);
   const fmtTime = t => new Date(t * 1000).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
@@ -630,5 +666,5 @@ window.TA = (() => {
       instrument:o.instrument||"NIFTY",direction:dir,lot,capital,trades,net:all.net,won:all.won,worst,
       charges:trades.reduce((a,t)=>a+t.charges,0),oos,oosNote:trades.length>=5?"":"insufficient trades for OOS",inSample:agg(trades.slice(0,split))};
   }
-  return { loadData, bsPrice, nextExpiryISO, parseAiStrategy, parseRationaleCheck, parseValidation, marketSummary, validateStrategy, optionsSpreadBacktest, loadSpot, readPerOrderFee, spotAfterInstrumentChange, suggestStrikes, capitalFitExample, BROKERS, marketOpen, fmtINR, signed, fmtTime, fmtDate, sma, rsi, backtest, drawChart, creditSpread, INSTRUMENTS, attachChartHover, pulseLatestCandle, redrawVisibleCharts, get source() { return source; } };
+  return { loadData, bsPrice, nextExpiryISO, parseAiStrategy, parseRationaleCheck, parseValidation, marketSummary, validateStrategy, optionsSpreadBacktest, loadSpot, readPerOrderFee, spotAfterInstrumentChange, suggestStrikes, capitalFitExample, BROKERS, marketOpen, fmtINR, signed, fmtTime, fmtDate, sma, rsi, backtest, drawChart, creditSpread, INSTRUMENTS, attachChartHover, pulseLatestCandle, redrawVisibleCharts, startLivePolling, stopLivePolling, lastFetchAge, fmtAge, get source() { return source; } };
 })();
