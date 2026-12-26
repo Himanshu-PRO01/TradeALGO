@@ -353,6 +353,8 @@ async function aiApi(request, env) {
   if (!(request.headers.get("Content-Type") || "").includes("application/json"))
     return aiJson({ error: "JSON body required" }, 400);
 
+  if (Number(request.headers.get("Content-Length")) > 4000)
+    return aiJson({ error: "Question too long" }, 413);
   let body;
   try {
     const text = await request.text();
