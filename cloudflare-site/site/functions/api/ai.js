@@ -179,6 +179,26 @@ function aiDebugShape(j, raw, kind) {
   };
 }
 
+// Balanced-brace JSON extraction: rationale me "{1,2}" jaise brace pair ho
+// toh non-greedy regex pehle } pe truncate kar deta tha (Codex #93).
+// String literals ke andar ke braces count nahi hote.
+function extractBalancedJson(text) {
+  const start = text.indexOf("{");
+  if (start < 0) return null;
+  let depth = 0, inStr = false, esc = false;
+  for (let i = start; i < text.length; i++) {
+    const c = text[i];
+    if (inStr) {
+      if (esc) esc = false;
+      else if (c === "\\") esc = true;
+      else if (c === '"') inStr = false;
+    } else if (c === '"') inStr = true;
+    else if (c === "{") depth++;
+    else if (c === "}" && --depth === 0) return text.slice(start, i + 1);
+  }
+  return null;
+}
+
 async function aiApi(request, env) {
   if (request.method !== "POST") return aiJson({ error: "Method not allowed" }, 405);
   const url = new URL(request.url);
@@ -267,9 +287,7 @@ async function aiApi(request, env) {
       const answer = parsed.streamed || extractAiAnswer(parsed.json);
       attempts.push({ model, status: r.status, ...aiDebugShape(parsed.json, raw, parsed.kind) });
       if (answer && strategyMode) {
-        const fenced = answer.match(/```(?:json)?\s*(\{[\s\S]*?\})\s*```/);
-        const bare = answer.match(/\{[\s\S]*?\}/);
-        const jsonText = fenced ? fenced[1] : (bare ? bare[0] : null);
+        const jsonText = extractBalancedJson(answer);
         let strat = null; try { strat = jsonText && JSON.parse(jsonText); } catch {}
         if (strat && strat.name) return aiJson({ strategy: strat, source: "Nvidia AI", model, label: "AI-generated, unproven — paper only, no profit guarantee" });
         break; // bad JSON: agla model
