@@ -206,6 +206,7 @@ const BIND = {
     const show = () => { try { const r = JSON.parse(localStorage.getItem(KEY) || "null");
       if (r && r.email) $("wlOut").innerHTML = `<div class="note green">You are counted on this device (${escapeHTML(r.email)}). Nothing was sent — no email server yet.</div>`; } catch(e){} };
     show();
+    const jump = $("wlJump"); if (jump) jump.onclick = () => { const w = $("proWaitlist"); if (w) w.scrollIntoView({ behavior: "smooth", block: "start" }); const e = $("wlEmail"); if (e) e.focus({ preventScroll: true }); };
     $("wlBtn").onclick = () => {
       const email = $("wlEmail").value.trim();
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { $("wlOut").innerHTML = `<div class="note">Enter a valid email to be counted.</div>`; return; }

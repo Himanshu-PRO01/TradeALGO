@@ -67,10 +67,10 @@ guide: () => hero("HOW TO USE", "Which page for which task", "Every page on Trad
 
 pricing: () => hero("FOR SMALL-CAPITAL F&O TRADERS", "Your strategy might not work after charges. Find out in 2 minutes.", "You have tried strategies and lost money without knowing why. TradeALGO grades any idea 0–5 on real NIFTY data — sample size, out-of-sample, 2× charges, robustness, concentration — so you reject bad ones before they cost you. No signals. No profit guarantee. Just the truth, on paper first.") + `
  <div class="grid">
-  <div class="card"><h3>Free — forever</h3><div class="big">₹0</div><div class="sub">Strategy Builder + Validator, credit-spread guard, pre-trade rule check, rationale check, paper record. <b>Safety tools stay free — always.</b></div><p style="margin-top:12px"><a class="btn" style="display:inline-block" href="#builder">▶ Test a strategy — free</a></p></div>
-  <div class="card"><h3>Pro — planned</h3><div class="big">₹199<span style="font-size:16px">/month</span></div><div class="sub">Saved strategies + compare view, unlimited validations with history, weekly pattern digest (your mistakes, not market predictions). <b>Not live yet — no payment is taken on this site today.</b></div></div>
+  <div class="card"><h3>Free — forever</h3><div class="big">₹0</div><div class="sub">Strategy Builder + Validator (fair-use free), credit-spread guard, pre-trade rule check, rationale check, paper record. <b>Safety tools stay free — always.</b></div><p style="margin-top:12px"><a class="btn" style="display:inline-block" href="#builder">▶ Test a strategy — free</a></p></div>
+  <div class="card"><h3>Pro — planned</h3><div class="big">₹199<span style="font-size:16px">/month</span></div><div class="sub">Saved strategies + compare view, unlimited validations with history, weekly pattern digest (your mistakes, not market predictions). <b>Not live yet — no payment is taken on this site today.</b></div><p style="margin-top:12px"><button class="btn ghost" id="wlJump">Notify me when Pro launches ↓</button></p></div>
  </div>
- <div class="card" style="margin-top:16px"><h3>Join the Pro waitlist</h3>
+ <div class="card" id="proWaitlist" style="margin-top:16px"><h3>Join the Pro waitlist</h3>
   <p class="sub" style="font-size:15px">Pro launches only if enough traders want it. Leave your email to be counted. Honest note: there is no email server yet, so your address is saved <b>only in this browser</b> (localStorage) — nothing is sent anywhere. When a real waitlist opens, this page will say so.</p>
   <div class="grid"><div class="card"><label>Email<input id="wlEmail" type="email" placeholder="you@example.com" autocomplete="email"></label></div></div>
   <button class="btn" id="wlBtn">Count me in</button>

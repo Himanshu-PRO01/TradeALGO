@@ -36,3 +36,13 @@ def test_no_profit_claims_anywhere_new():
             assert bad not in s.lower(), (f, bad)
     pages = read('cloudflare-site/site/assets/pages.js')
     assert 'No profit guarantee' in pages or 'no profit guarantee' in pages
+
+def test_pricing_polish():
+    pages = read('cloudflare-site/site/assets/pages.js')
+    content = read('cloudflare-site/site/assets/content.js')
+    app = read('cloudflare-site/site/assets/app.js')
+    assert 'One customer. One problem. One tool.' in content
+    assert '✓ fair-use free' in content and 'fair-use free' in pages
+    assert 'id="wlJump"' in pages and 'Notify me when Pro launches' in pages
+    assert 'id="proWaitlist"' in pages
+    assert 'wlJump' in app and 'scrollIntoView' in app
