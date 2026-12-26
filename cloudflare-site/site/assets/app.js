@@ -54,10 +54,13 @@ function bindCompliance(pre) {
       const j = await r.json().catch(() => ({}));
       if (!r.ok || !j.compliance) throw new Error(j.error || "AI unavailable");
       const c = j.compliance;
+      const hard = Array.isArray(c.hardViolations) ? c.hardViolations : (c.violations || []);
+      const aiFlagged = Array.isArray(c.aiViolations) ? c.aiViolations : [];
       out.innerHTML = `<div class="note">${c.allowed
         ? "✅ <b>Within your stated rules.</b> Paper only — ye profit ki guarantee nahi hai."
         : "⛔ <b>Rule violation — ye paper trade mat lo.</b>"}
-        ${c.violations && c.violations.length ? "<br>" + c.violations.map(v => "• " + escapeHTML(v)).join("<br>") : ""}
+        ${hard.length ? "<br><b>⛔ Blocked by rule</b> (deterministic):<br>" + hard.map(v => "• " + escapeHTML(v)).join("<br>") : ""}
+        ${aiFlagged.length ? "<br><b>⚠️ AI flagged</b> (advisory, may be wrong):<br>" + aiFlagged.map(v => "• " + escapeHTML(v)).join("<br>") : ""}
         <br>${escapeHTML(c.reason || "")}
         <br><span class="sub">${escapeHTML(j.label || "Rule check only — no prediction, paper only")}</span></div>`;
     } catch (e) {

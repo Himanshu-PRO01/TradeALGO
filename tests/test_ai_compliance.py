@@ -45,3 +45,15 @@ def test_compliance_candidate_shape_and_ui_buttons():
     assert 'bindCompliance("j")' in app and 'bindCompliance("p")' in app
     assert 'mode: "compliance"' in app and 'does <b>not</b> predict' in pages
 
+
+def test_compliance_split_hard_vs_ai_violations():
+    # F3: deterministic blocks aur LLM-flagged concerns alag dikhne chahiye,
+    # taaki hallucinated AI violation real rule block jaisa na lage.
+    for f in ['cloudflare-site/site/functions/api/ai.js','cloudflare-site/site/_worker.js']:
+        s=(ROOT/f).read_text()
+        assert 'hardViolations: hardViolations.slice(0, 6), aiViolations' in s, f
+        assert 'aiViolations: []' in s, f  # deterministic fallback: AI list empty
+        assert '.filter(v => !hardViolations.includes(v))' in s, f  # no double-listing
+    app=(ROOT/'cloudflare-site/site/assets/app.js').read_text()
+    assert 'Blocked by rule' in app and 'AI flagged' in app
+    assert 'c.hardViolations' in app and 'c.aiViolations' in app
