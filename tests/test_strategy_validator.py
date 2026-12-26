@@ -11,41 +11,83 @@ def run_js(expr):
     assert out.returncode == 0, out.stderr
     return json.loads(out.stdout)
 
-GOOD = "{trades:Array(40),net:500,oos:{trades:16,net:200},worst:-1000}"
+def _oscillating_data(n):
+    return ("Array.from({length:" + str(n) + "},(_,i)=>{"
+            "const price=24000+Math.sin(i/10)*100+i*0.3;"
+            "return{t:1732000000+i*300,o:price-5,h:price+10,l:price-10,c:price};})")
 
-def test_validate_passes_all_gates():
-    r = run_js(f"window.TA.validateStrategy({GOOD},10000,4000)")
-    assert r['pass'] is True and all(g['ok'] for g in r['gates']) and len(r['gates']) == 5
+def test_validate_strategy_shape():
+    r = run_js(
+        "(()=>{const cs=" + _oscillating_data(500) + ";"
+        "const v=window.TA.validateStrategy(cs,{idea:'trend',risk:'normal'});"
+        "return{hasChecks:Array.isArray(v.checks),ids:v.checks.map(c=>c.id),score:v.overallScore,"
+        "hasFull:!!v.full&&typeof v.full.net==='number'};})()"
+    )
+    assert r['hasChecks']
+    assert set(r['ids']) == {'sample_size','oos','cost_sensitivity','robustness','concentration'}
+    assert '/' in r['score']
+    assert r['hasFull']
 
-def test_validate_fails_closed_each_gate():
-    cases = [
-        "{trades:Array(10),net:500,oos:{trades:16,net:200},worst:-1000}",   # few trades
-        "{trades:Array(40),net:-5,oos:{trades:16,net:200},worst:-1000}",    # net negative
-        "{trades:Array(40),net:500,oos:{trades:16,net:-1},worst:-1000}",    # OOS negative
-        "{trades:Array(40),net:500,oos:{trades:16,net:200},worst:-9000}",   # drawdown
-    ]
-    for c in cases:
-        assert run_js(f"window.TA.validateStrategy({c},10000,4000)")['pass'] is False, c
-    # capital fit gate
-    assert run_js(f"window.TA.validateStrategy({GOOD},10000,9000)")['pass'] is False
+def test_validate_strategy_small_sample_fails():
+    # Flat data: no trend signals -> ~0 trades -> sample_size must fail
+    r = run_js(
+        "(()=>{const cs=Array.from({length:200},(_,i)=>({t:1732000000+i*300,o:24000,h:24010,l:23990,c:24000}));"
+        "const v=window.TA.validateStrategy(cs,{idea:'trend',risk:'normal'});"
+        "const sc=v.checks.find(c=>c.id==='sample_size');"
+        "return{trades:v.full.trades.length,pass:sc.pass,level:sc.level};})()"
+    )
+    assert r['trades'] < 5, r
+    assert r['pass'] == False, r
+    assert r['level'] == 'red', r
 
-def test_parse_validator_suggestion_clamps_and_rejects():
-    r = run_js("window.TA.parseValidatorSuggestion({field:'otmSteps',newValue:99,reason:'further OTM'})")
-    assert r == {'field': 'otmSteps', 'newValue': 4, 'reason': 'further OTM'}
-    assert run_js("window.TA.parseValidatorSuggestion({field:'direction',newValue:1,reason:'x'})") is None
-    assert run_js("window.TA.parseValidatorSuggestion({field:'ivPct',newValue:'high',reason:'x'})") is None
-    assert run_js("window.TA.parseValidatorSuggestion({field:'ivPct',newValue:20,reason:''})") is None
+def test_backtest_charge_override_works():
+    # Same data, charge=61 vs charge=200 -> different net
+    base = _oscillating_data(500)
+    r = run_js(
+        "(()=>{const cs=" + base + ";"
+        "const a=window.TA.backtest(cs,'trend','normal');"
+        "const b=window.TA.backtest(cs,'trend','normal',{charge:200});"
+        "return{tradesA:a.trades.length,tradesB:b.trades.length,"
+        "netA:a.net,netB:b.net,chargesA:a.charges,chargesB:b.charges};})()"
+    )
+    assert r['tradesA'] == r['tradesB']  # same strategy, same data
+    if r['tradesA'] > 0:
+        # At 200/trade vs 61/trade, charges must differ by trades × 139
+        delta = r['chargesB'] - r['chargesA']
+        assert delta > 0, r
 
-def test_validator_mode_both_deploy_files():
+def test_is_validation_candidate_shape():
     for f in ['cloudflare-site/site/functions/api/ai.js', 'cloudflare-site/site/_worker.js']:
         s = (ROOT / f).read_text()
-        assert 'function isValidatorCandidate' in s, f
-        assert 'validatorMode' in s and 'validatorPrompt' in s, f
-        assert 'complianceMode || rationaleMode || validatorMode' in s, f
+        assert 'function isValidationCandidate' in s, f
+        fn = s[s.index('function isValidationCandidate'):s.index('async function aiApi')]
+        script = fn + """
+          console.log(JSON.stringify({
+            good: isValidationCandidate({verdict:'promising',explanation:'ok',nextSteps:['a']}),
+            badVerdict: isValidationCandidate({verdict:'good',explanation:'ok',nextSteps:['a']}),
+            badExpl: isValidationCandidate({verdict:'caution',explanation:'',nextSteps:['a']}),
+            badSteps: isValidationCandidate({verdict:'reject',explanation:'x',nextSteps:'not array'})
+          }));
+        """
+        out = subprocess.run(['node', '-e', script], capture_output=True, text=True, timeout=30)
+        assert out.returncode == 0, out.stderr
+        r = json.loads(out.stdout)
+        assert r == {'good': True, 'badVerdict': False, 'badExpl': False, 'badSteps': False}, r
 
-def test_validator_ui_wired():
-    pages = (ROOT / 'cloudflare-site/site/assets/pages.js').read_text()
-    app = (ROOT / 'cloudflare-site/site/assets/app.js').read_text()
-    assert 'id="valBtn"' in pages and 'Strategy Validator' in pages
-    assert 'mode:"validate"' in app and 'parseValidatorSuggestion' in app
-    assert 'OOS did not improve' in app  # honest rejection path
+def test_validate_mode_in_both_deploy_files():
+    for f in ['cloudflare-site/site/functions/api/ai.js', 'cloudflare-site/site/_worker.js']:
+        s = (ROOT / f).read_text()
+        assert 'validateMode' in s, f
+        assert 'validatePrompt' in s, f
+        assert 'isValidationCandidate' in s, f
+        assert 'validateMode = body.mode === "validate"' in s, f
+        # jsonMode includes validateMode
+        assert 'strategyMode || complianceMode || rationaleMode || validateMode' in s, f
+
+def test_parse_validation_shape():
+    r = run_js("window.TA.parseValidation({verdict:'caution',explanation:'needs more OOS',nextSteps:['test1','test2']})")
+    assert r['verdict'] == 'caution'
+    assert len(r['nextSteps']) == 2
+    assert run_js("window.TA.parseValidation({verdict:'good',explanation:'x',nextSteps:[]})") is None
+    assert run_js("window.TA.parseValidation({verdict:'reject',explanation:'',nextSteps:[]})") is None
+    assert run_js("window.TA.parseValidation({verdict:'reject',explanation:'x'})") is None

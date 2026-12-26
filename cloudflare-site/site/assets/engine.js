@@ -102,11 +102,11 @@ window.TA = (() => {
     }
     return out;
   }
-  function backtest(cs, idea, risk) {
+  function backtest(cs, idea, risk, opts) {
     const closes = cs.map(x => x.c);
     const slopes = idea === "kalman" ? kalmanSlopes(closes) : null;
     const stopPct = risk === "safe" ? 0.0015 : risk === "bold" ? 0.004 : 0.0025;
-    const charge = window.TA_DATA.chargePerTrade;
+    const charge = (opts && opts.charge != null) ? opts.charge : window.TA_DATA.chargePerTrade;
     let pos = null, pending = false, trades = [], dayKey = "";
     const close = (bar, why) => { const sell = bar.c * (1 - SLIPPAGE); const gross = sell - pos.entry; const slip = pos.rawEntry * SLIPPAGE + bar.c * SLIPPAGE; trades.push({ in: pos.t, out: bar.t, buy: pos.entry, sell, gross, charges: charge, slippage: slip, net: gross - charge, why }); pos = null; };
     for (let i = 50; i < cs.length; i++) {
@@ -319,6 +319,20 @@ window.TA = (() => {
     if (typeof j.explanation !== "string" || !j.explanation.trim()) return null;
     return { verdict: j.verdict, explanation: j.explanation.trim().slice(0, 300) };
   }
+
+  /* Validate AI strategy-review response. Shape:
+     {verdict: "reject"|"caution"|"promising", explanation, nextSteps[]} */
+  function parseValidation(j) {
+    if (!j || typeof j !== "object" || Array.isArray(j)) return null;
+    if (!["reject", "caution", "promising"].includes(j.verdict)) return null;
+    if (typeof j.explanation !== "string" || !j.explanation.trim()) return null;
+    if (!Array.isArray(j.nextSteps)) return null;
+    return {
+      verdict: j.verdict,
+      explanation: j.explanation.trim().slice(0, 400),
+      nextSteps: j.nextSteps.filter(s => typeof s === "string").slice(0, 4).map(s => s.slice(0, 120))
+    };
+  }
   /* Compact NIFTY indicator snapshot for the rationale-check prompt.
      Only NIFTY has candle data in this site; SENSEX returns null. */
   async function marketSummary(instrument) {
@@ -345,29 +359,81 @@ window.TA = (() => {
       ].join(" ");
     } catch (e) { return null; }
   }
-  /* Strategy Validator gates: deterministic, fail-closed. A strategy
-     "passes" only if every gate passes on the modelled backtest. */
-  function validateStrategy(bt, capital, grossMaxLoss){
-    const cap=Number(capital)||0, gates=[
-      ["Enough trades (30+)", bt.trades.length>=30, bt.trades.length+" trades"],
-      ["Net positive after charges", bt.net>0, signed(bt.net)],
-      ["Out-of-sample positive", bt.oos.trades>=5 && bt.oos.net>0, bt.oos.trades+" OOS trades "+signed(bt.oos.net)],
-      ["Drawdown within 25% of capital", cap>0 && Math.abs(bt.worst)<=cap*0.25, "worst "+signed(bt.worst)],
-      ["Max loss fits 70% of capital", cap>0 && grossMaxLoss<=cap*0.7, fmtINR(grossMaxLoss)+" vs "+fmtINR(cap)]
-    ].map(([name,ok,detail])=>({name,ok:!!ok,detail}));
-    return {pass:gates.every(g=>g.ok), gates};
-  }
-  /* AI validator suggestion: ONE parameter change, clamped to the same
-     ranges as parseAiStrategy. Anything invalid -> null. */
-  const VALIDATOR_FIELDS={otmSteps:[1,4],widthSteps:[1,4],ivPct:[8,30],holdBars:[6,60],stopPctOfMaxLoss:[20,80],targetPctOfCredit:[30,90]};
-  function parseValidatorSuggestion(j){
-    if(!j||typeof j!=="object"||Array.isArray(j)) return null;
-    const range=VALIDATOR_FIELDS[j.field]; if(!range) return null;
-    const v=Number(j.newValue); if(!Number.isFinite(v)) return null;
-    if(typeof j.reason!=="string"||!j.reason.trim()) return null;
-    const clamped=Math.min(range[1],Math.max(range[0],v));
-    return {field:j.field,newValue:["otmSteps","widthSteps","holdBars"].includes(j.field)?Math.round(clamped):clamped,
-      reason:j.reason.trim().slice(0,240)};
+  /* Statistical + AI-ready strategy validation.
+     The AI review is separate (server-side) — this only computes the
+     deterministic checks. Returns { strategy, full, checks[], overallScore }. */
+  function validateStrategy(cs, strategy) {
+    const full = backtest(cs, strategy.idea, strategy.risk);
+    const checks = [];
+
+    // 1. Sample size — enough trades to trust the result
+    const n = full.trades.length;
+    checks.push({
+      id: "sample_size",
+      pass: n >= 30,
+      level: n >= 30 ? "green" : n >= 10 ? "yellow" : "red",
+      note: n + " trades — " + (n >= 30 ? "meaningful sample" : n >= 10 ? "thin, needs 30+" : "too few to trust")
+    });
+
+    // 2. OOS split — tune on 70%, judge on 30% the strategy never saw
+    if (cs.length < 150) {
+      checks.push({ id: "oos", pass: false, level: "yellow",
+        note: "Dataset too short for OOS (" + cs.length + " bars, need 150+)" });
+    } else {
+      const split = Math.floor(cs.length * 0.7);
+      const oosStart = Math.max(0, split - 50); // 50-bar warmup drawn from in-sample
+      const inS = backtest(cs.slice(0, split), strategy.idea, strategy.risk);
+      const oos = backtest(cs.slice(oosStart), strategy.idea, strategy.risk);
+      const enoughOos = oos.trades.length >= 3;
+      checks.push({
+        id: "oos",
+        pass: enoughOos && oos.net >= 0,
+        level: !enoughOos ? "yellow" : oos.net >= 0 ? "green" : "red",
+        note: "In-sample: " + inS.trades.length + " tr, ₹" + inS.net +
+              " · OOS: " + oos.trades.length + " tr, ₹" + oos.net
+      });
+    }
+
+    // 3. Cost sensitivity — 2x charges still positive? If not, edge too thin
+    const dbl = backtest(cs, strategy.idea, strategy.risk, { charge: (window.TA_DATA.chargePerTrade || 61) * 2 });
+    checks.push({
+      id: "cost_sensitivity",
+      pass: dbl.net >= 0,
+      level: dbl.net >= 0 ? "green" : full.net >= 0 ? "yellow" : "red",
+      note: "At 2x charges: ₹" + dbl.net + " (was ₹" + full.net + ") — " +
+            (dbl.net >= 0 ? "survives higher costs" : "edge is cost-fragile")
+    });
+
+    // 4. Robustness — do other risk styles also win?
+    const others = ["safe", "normal", "bold"].filter(r => r !== strategy.risk);
+    const otherResults = others.map(r => backtest(cs, strategy.idea, r));
+    const allPositive = otherResults.every(r => r.net >= 0);
+    const anyPositive = otherResults.some(r => r.net >= 0);
+    checks.push({
+      id: "robustness",
+      pass: allPositive,
+      level: allPositive ? "green" : anyPositive ? "yellow" : "red",
+      note: others.map((r, i) => r + ": ₹" + otherResults[i].net).join(" · ")
+    });
+
+    // 5. Trade concentration — biggest win shouldn't dominate the total
+    const biggestWin = full.trades.reduce((m, t) => Math.max(m, t.net), 0);
+    const denom = full.net > 0 ? full.net : 1;
+    const conc = biggestWin / denom;
+    checks.push({
+      id: "concentration",
+      pass: conc <= 0.5,
+      level: conc <= 0.5 ? "green" : "yellow",
+      note: "Biggest win is " + Math.round(conc * 100) + "% of net profit" +
+            (conc > 0.5 ? " — result depends on one trade" : "")
+    });
+
+    return {
+      strategy,
+      full,
+      checks,
+      overallScore: checks.filter(c => c.pass).length + "/" + checks.length
+    };
   }
   function optionsSpreadBacktest(cs, o={}){
     const inst=INSTRUMENTS[o.instrument]||INSTRUMENTS.NIFTY, lot=inst.lotFor(o.expiryISO||nextExpiryISO(o.instrument||"NIFTY"));
@@ -430,5 +496,5 @@ window.TA = (() => {
       instrument:o.instrument||"NIFTY",direction:dir,lot,capital,trades,net:all.net,won:all.won,worst,
       charges:trades.reduce((a,t)=>a+t.charges,0),oos,oosNote:trades.length>=5?"":"insufficient trades for OOS",inSample:agg(trades.slice(0,split))};
   }
-  return { loadData, bsPrice, nextExpiryISO, parseAiStrategy, parseRationaleCheck, marketSummary, validateStrategy, parseValidatorSuggestion, optionsSpreadBacktest, loadSpot, readPerOrderFee, spotAfterInstrumentChange, suggestStrikes, capitalFitExample, BROKERS, marketOpen, fmtINR, signed, fmtTime, fmtDate, sma, rsi, backtest, drawChart, creditSpread, INSTRUMENTS, get source() { return source; } };
+  return { loadData, bsPrice, nextExpiryISO, parseAiStrategy, parseRationaleCheck, parseValidation, marketSummary, validateStrategy, optionsSpreadBacktest, loadSpot, readPerOrderFee, spotAfterInstrumentChange, suggestStrikes, capitalFitExample, BROKERS, marketOpen, fmtINR, signed, fmtTime, fmtDate, sma, rsi, backtest, drawChart, creditSpread, INSTRUMENTS, get source() { return source; } };
 })();

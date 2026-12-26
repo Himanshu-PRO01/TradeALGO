@@ -433,45 +433,6 @@ const BIND = {
       }catch(e){ gout.innerHTML=`<div class="note">AI connect nahi hua — dobara try karo, no fake strategy shown.</div>`; }
       gb.disabled=false; gb.textContent="Generate strategy with Nvidia AI";
     };
-    $("valBtn").onclick = async () => {
-      const vb=$("valBtn"), out=$("valOut"), cap=+$("aiGenCap").value||10000, inst=$("aiGenInst").value;
-      const params={instrument:"NIFTY",direction:$("valDir").value,otmSteps:+$("valOtm").value,widthSteps:+$("valWidth").value,
-        ivPct:+$("valIv").value,holdBars:+$("valHold").value,stopPctOfMaxLoss:+$("valStop").value,
-        targetPctOfCredit:+$("valTarget").value,capital:cap};
-      vb.disabled=true; vb.textContent="Validating…";
-      out.innerHTML=`<p class="sub" style="margin-top:14px">Backtest + gates chal rahe hain…</p>`;
-      try{
-        const cs=await TA.loadData();
-        const bt=TA.optionsSpreadBacktest(cs,params);
-        const lot=TA.INSTRUMENTS[inst].lotFor(TA.nextExpiryISO(inst));
-        const gross=params.widthSteps*TA.INSTRUMENTS[inst].step*lot;
-        const v=TA.validateStrategy(bt,cap,gross);
-        const gates=v.gates.map(g=>`<p class="sub" style="font-size:15px">${g.ok?"✅":"⛔"} ${escapeHTML(g.name)} — ${escapeHTML(g.detail)}</p>`).join("");
-        let html=`<div class="card" style="margin-top:14px"><span class="pill">${v.pass?"GATES PASS":"GATES FAIL"}</span>${gates}
-          <p class="sub">${bt.trades.length} spreads, net ${TA.signed(bt.net)} after charges · OOS ${bt.oos.trades} trades ${TA.signed(bt.oos.net)}. Modelled premiums, synthetic — not real fills.</p>`;
-        const context=["Strategy: "+inst+" "+params.direction+" otmSteps="+params.otmSteps+" widthSteps="+params.widthSteps+" ivPct="+params.ivPct+" holdBars="+params.holdBars+" stopPctOfMaxLoss="+params.stopPctOfMaxLoss+" targetPctOfCredit="+params.targetPctOfCredit+" capital=Rs"+cap,
-          "Backtest (modelled): trades="+bt.trades.length+" net=Rs"+Math.round(bt.net)+" charges=Rs"+Math.round(bt.charges)+" worstDrawdown=Rs"+Math.round(bt.worst)+" OOS trades="+bt.oos.trades+" OOS net=Rs"+Math.round(bt.oos.net),
-          "Gates: "+v.gates.map(g=>g.name+"="+(g.ok?"pass":"FAIL")+" ("+g.detail+")").join("; ")].join("\n").slice(0,1200);
-        try{
-          const r=await fetch("/api/ai",{method:"POST",headers:{"Content-Type":"application/json"},
-            body:JSON.stringify({mode:"validate",question:"Suggest one parameter tweak",context})});
-          const j=await r.json().catch(()=>({}));
-          const sug=TA.parseValidatorSuggestion(j.suggestion);
-          if(!r.ok||!sug){ html+=`<p class="sub">AI tweak unavailable — gates ka verdict upar hai, koi fake suggestion nahi dikhaya.</p>`; }
-          else if(sug.newValue===params[sug.field]){ html+=`<p class="sub">AI ne wahi value suggest ki jo already set hai (${escapeHTML(sug.field)}=${sug.newValue}) — koi change nahi.</p>`; }
-          else{
-            const variant={...params,[sug.field]:sug.newValue};
-            const bt2=TA.optionsSpreadBacktest(cs,variant);
-            const better=bt2.oos.net>bt.oos.net && bt2.net>=bt.net;
-            html+=`<p class="sub" style="font-size:15px">AI tweak: <b>${escapeHTML(sug.field)} ${params[sug.field]} → ${sug.newValue}</b> — ${escapeHTML(sug.reason)}<br>
-              Re-backtest: net ${TA.signed(bt2.net)} (was ${TA.signed(bt.net)}) · OOS ${TA.signed(bt2.oos.net)} (was ${TA.signed(bt.oos.net)})<br>
-              <b>${better?"✅ Accepted for paper testing — OOS improved on modelled data. Still unproven, no profit guarantee.":"⛔ Rejected — OOS did not improve, original settings rakho."}</b></p>`;
-          }
-        }catch(e){ html+=`<p class="sub">AI connect nahi hua — gates ka verdict upar hai.</p>`; }
-        out.innerHTML=html+`<p class="sub">Paper only · Live orders OFF · Modelled backtest is not proof of edge.</p></div>`;
-      }catch(e){ out.innerHTML=`<div class="note">Backtest data load nahi hua — koi fake verdict nahi dikhaya.</div>`; }
-      vb.disabled=false; vb.textContent="Validate strategy";
-    };
     btn.onclick = async () => {
       const question = q.value.trim();
       if (question.length < 3) {
@@ -522,7 +483,66 @@ const BIND = {
       const btn = $("runBtn"); btn.disabled = true; btn.textContent = "Loading real data…";
       try {
         const cs = await TA.loadData();
-        $("result").innerHTML = resultHTML(TA.backtest(cs, idea, $("risk").value), cs, +$("capital").value || 10000);
+        const risk = $("risk").value;
+        $("result").innerHTML = resultHTML(TA.backtest(cs, idea, risk), cs, +$("capital").value || 10000)
+          + `<div style="margin-top:16px"><button class="btn ghost" id="validateBtn">🔬 Validate this strategy (statistical + AI review)</button></div><div id="validateOut"></div>`;
+        // Wire validator. idea + risk are in closure from this handler.
+        $("validateBtn").onclick = async () => {
+          const vbtn = $("validateBtn"); const vout = $("validateOut");
+          vbtn.disabled = true; vout.innerHTML = `<p class="sub" style="margin-top:12px">Running statistical checks…</p>`;
+          let v;
+          try { v = TA.validateStrategy(cs, { idea, risk }); }
+          catch (e) {
+            vbtn.disabled = false;
+            vout.innerHTML = `<div class="note">Validation could not run: ${escapeHTML(String(e.message || e))}.</div>`;
+            return;
+          }
+          // Render deterministic checks first — always shown.
+          const checkCards = v.checks.map(c => {
+            const border = c.level === "green" ? "rgba(32,217,160,.34)" : c.level === "yellow" ? "rgba(255,176,32,.34)" : "rgba(255,107,107,.34)";
+            const pill = c.level === "green" ? "green" : c.level === "yellow" ? "" : "red";
+            return `<div class="card" style="margin-top:8px;border-color:${border}"><div class="sub" style="font-size:15px"><b>${escapeHTML(c.id)}</b> · <span class="pill ${pill}">${c.pass ? "✓ PASS" : "✗ FAIL"}</span><br>${escapeHTML(c.note)}</div></div>`;
+          }).join("");
+          vout.innerHTML = `<div class="card" style="margin-top:16px"><h3>🔬 Statistical checks · ${escapeHTML(v.overallScore)} passed</h3>
+            <p class="sub" style="font-size:14px">Deterministic checks — computed by the site, no AI. These alone can reject a strategy.</p>
+            ${checkCards}
+            <div id="aiReviewOut" style="margin-top:16px"><p class="sub">Asking AI for a coach review…</p></div></div>`;
+          // AI review — coach, not oracle. Uses ONLY the check results, never predicts.
+          const context = JSON.stringify({
+            strategy: v.strategy,
+            score: v.overallScore,
+            net_after_charges: Math.round(v.full.net),
+            trades: v.full.trades.length,
+            win_rate_pct: v.full.trades.length ? Math.round(v.full.won / v.full.trades.length * 100) : 0,
+            checks: v.checks.map(c => ({ id: c.id, pass: c.pass, level: c.level, note: c.note }))
+          });
+          try {
+            const resp = await fetch("/api/ai", {
+              method: "POST", headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ mode: "validate", question: "validate this strategy", context })
+            });
+            const j = await resp.json().catch(() => ({}));
+            const out = $("aiReviewOut");
+            if (!resp.ok) {
+              out.innerHTML = `<div class="note">Statistical checks above are complete. AI review unavailable: ${escapeHTML(j.error || "unknown")}. No fake review shown.</div>`;
+            } else {
+              const parsed = TA.parseValidation(j.validation);
+              if (!parsed) {
+                out.innerHTML = `<div class="note">Statistical checks above are complete. AI review could not be parsed. No fake answer shown.</div>`;
+              } else {
+                const vLabel = parsed.verdict === "promising" ? "PROMISING" : parsed.verdict === "caution" ? "CAUTION" : "REJECT";
+                const vClass = parsed.verdict === "promising" ? "green" : parsed.verdict === "caution" ? "" : "red";
+                const steps = parsed.nextSteps.length
+                  ? "<br><b>Next tests to try:</b>" + parsed.nextSteps.map(s => "<br>• " + escapeHTML(s)).join("")
+                  : "";
+                out.innerHTML = `<div class="note ${vClass === "green" ? "green" : vClass === "red" ? "red" : ""}"><b>AI coach verdict: ${vLabel}</b><br>${escapeHTML(parsed.explanation)}${steps}<br><span style="font-size:13px;opacity:.8">AI-generated review · paper only · no profit guarantee</span></div>`;
+              }
+            }
+          } catch (e) {
+            $("aiReviewOut").innerHTML = `<div class="note">Statistical checks above are complete. Could not reach AI — no fake review shown.</div>`;
+          }
+          vbtn.disabled = false; vbtn.textContent = "🔬 Re-run validation";
+        };
       } catch (e) { $("result").innerHTML = dataFail; }
       btn.disabled = false; btn.textContent = "▶ RUN THE TEST";
     };

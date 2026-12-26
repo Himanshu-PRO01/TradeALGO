@@ -164,7 +164,7 @@ testlab: () => hero("TEST LAB", "Is the result real, or luck?", "A strategy must
 research: () => hero("MARKET RESEARCH", "What is NIFTY doing?", "Trend, momentum and volatility from real 5-minute candles. Facts first, opinion second.") + `
  <div class="grid" id="rsGrid"><div class="card"><h3>Loading real data…</h3><div class="sub">If data cannot load, this page says so. No fake readings.</div></div></div>`,
 
-builder: () => hero("STRATEGY BUILDER", "Build a strategy in 3 easy steps", "Pick an idea, pick your test money and risk, then run the test on real NIFTY 5-minute data. Charges and 2 bps slippage are counted; entry fills at the next bar open, never the signal close. No fake results — if real data cannot load, no test runs.") + `
+builder: () => hero("STRATEGY BUILDER", "Build a strategy in 3 easy steps", "Pick an idea, pick your test money and risk, then run the test on real NIFTY 5-minute data. Charges and 2 bps slippage are counted; entry fills at the next bar open, never the signal close. No fake results — if real data cannot load, no test runs. After the test, use <b>🔬 Validate</b> to run statistical checks + AI coach review — the tool that helps you reject bad strategies before losing money on them.") + `
  <h3 class="step">Step 1 — Pick an idea</h3>
  <div class="choices" id="ideaChoices">
   <button class="card choice sel" data-idea="trend"><b>Going up — go with it</b><span>Buy when the short trend is above the long trend. Sell when it turns down.</span></button>
@@ -193,20 +193,6 @@ aiagent: () => hero("AI STRATEGY AGENT", "Idea suggester + AI chat", "Honest lab
   </div>
   <button class="btn" id="aiGenBtn">Generate strategy with Nvidia AI</button>
   <div id="aiGenOut" aria-live="polite"></div>
- </div>
- <div class="card" style="margin-top:16px"><h3>Strategy Validator — gates first, AI tweak second</h3>
-  <p class="sub" style="font-size:15px">Apni credit-spread settings daalo. Pehle deterministic gates chalenge (30+ trades, net + out-of-sample positive after charges, drawdown, capital fit) modelled-premium backtest par. Phir Nvidia AI <b>ek</b> parameter tweak suggest karega — site use dobara backtest karke sirf tab accept karegi jab out-of-sample sach me improve ho, warna reject. <b>Paper only, no profit guarantee.</b></p>
-  <div class="grid">
-   <div class="card"><label>Direction<select id="valDir"><option value="bull_put">Bull put</option><option value="bear_call">Bear call</option></select></label></div>
-   <div class="card"><label>Short steps OTM (1-4)<input id="valOtm" type="number" value="2" min="1" max="4"></label></div>
-   <div class="card"><label>Width steps (1-4)<input id="valWidth" type="number" value="2" min="1" max="4"></label></div>
-   <div class="card"><label>IV % (8-30)<input id="valIv" type="number" value="13" min="8" max="30"></label></div>
-   <div class="card"><label>Hold bars (6-60)<input id="valHold" type="number" value="24" min="6" max="60"></label></div>
-   <div class="card"><label>Stop % of max loss<input id="valStop" type="number" value="50" min="20" max="80"></label></div>
-   <div class="card"><label>Target % of credit<input id="valTarget" type="number" value="60" min="30" max="90"></label></div>
-  </div>
-  <button class="btn" id="valBtn">Validate strategy</button>
-  <div id="valOut" aria-live="polite"></div>
  </div>
  <div class="card" style="margin-top:16px"><h3>Ask AI</h3>
   <label>Your question<textarea id="aiQuestion" maxlength="800" rows="4" placeholder="Example: How much risk should I take with ₹5,000 capital? How are charges counted? You can also ask in Hinglish."></textarea></label>

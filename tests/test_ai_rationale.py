@@ -69,7 +69,7 @@ def test_json_modes_bypass_word_cap_and_rationale_button_disables():
     double-fire while the AI call is in flight."""
     for f in ['cloudflare-site/site/functions/api/ai.js', 'cloudflare-site/site/_worker.js']:
         s = (ROOT / f).read_text()
-        assert 'const jsonMode = strategyMode || complianceMode || rationaleMode || validatorMode;' in s, f
+        assert 'const jsonMode = strategyMode || complianceMode || rationaleMode || validateMode;' in s, f
         assert 'parseAiBody(raw, jsonMode)' in s, f
         assert 'extractAiAnswer(parsed.json, jsonMode)' in s, f
         assert 'parseAiBody(raw, strategyMode)' not in s, f
