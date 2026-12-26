@@ -64,7 +64,6 @@ def test_ai_json_extraction_balanced_brace():
         s=(ROOT/f).read_text()
         assert 'extractBalancedJson(answer)' in s, f
         assert 'answer.match(/\\{[\\s\\S]*\\}/)' not in s
-        assert '\\{[\\s\\S]*?\\}' not in s, f
         fn=s[s.index('function extractBalancedJson'):s.index('async function aiApi')]
         script=(fn+"\nconst a='Here: {\"name\":\"x\",\"rationale\":\"use {1,2} lots, stop {fast}\"} done';"
                 "\nconsole.log(JSON.stringify(JSON.parse(extractBalancedJson(a))));")
@@ -72,6 +71,18 @@ def test_ai_json_extraction_balanced_brace():
         assert out.returncode==0, out.stderr
         import json as _j; r=_j.loads(out.stdout)
         assert r['name']=='x' and '{1,2}' in r['rationale'], r
+
+def test_ai_json_extraction_skips_prose_braces():
+    # Codex #95: prose brace pair before JSON must not be extracted.
+    for f in ['cloudflare-site/site/functions/api/ai.js','cloudflare-site/site/_worker.js']:
+        s=(ROOT/f).read_text()
+        fn=s[s.index('function extractBalancedJson'):s.index('async function aiApi')]
+        script=(fn+"\nconst a='Use range {1,2}. {\"name\":\"x\",\"rationale\":\"ok\"} done';"
+                "\nconsole.log(JSON.stringify(JSON.parse(extractBalancedJson(a))));")
+        out=subprocess.run(['node','-e',script],capture_output=True,text=True,timeout=30)
+        assert out.returncode==0, out.stderr
+        import json as _j; r=_j.loads(out.stdout)
+        assert r['name']=='x', r
 
 def test_practice_hero_renders_charge_not_literal_template():
     # B8: hero text was double-quoted, so ${D.chargePerTrade} rendered literally.

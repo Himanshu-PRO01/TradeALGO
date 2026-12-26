@@ -232,20 +232,29 @@ function aiDebugShape(j, raw, kind) {
 // toh non-greedy regex pehle } pe truncate kar deta tha (Codex #93).
 // String literals ke andar ke braces count nahi hote.
 function extractBalancedJson(text) {
-  const start = text.indexOf("{");
-  if (start < 0) return null;
-  let depth = 0, inStr = false, esc = false;
-  for (let i = start; i < text.length; i++) {
-    const c = text[i];
-    if (inStr) {
-      if (esc) esc = false;
-      else if (c === "\\") esc = true;
-      else if (c === '"') inStr = false;
-    } else if (c === '"') inStr = true;
-    else if (c === "{") depth++;
-    else if (c === "}" && --depth === 0) return text.slice(start, i + 1);
+  const fenced = text.match(/```(?:json)?\s*(\{[\s\S]*?\})\s*```/);
+  if (fenced) { try { JSON.parse(fenced[1]); return fenced[1]; } catch {} }
+  let from = 0;
+  while (true) {
+    const start = text.indexOf("{", from);
+    if (start < 0) return null;
+    let depth = 0, inStr = false, esc = false;
+    for (let i = start; i < text.length; i++) {
+      const c = text[i];
+      if (inStr) {
+        if (esc) esc = false;
+        else if (c === "\\") esc = true;
+        else if (c === '"') inStr = false;
+      } else if (c === '"') inStr = true;
+      else if (c === "{") depth++;
+      else if (c === "}" && --depth === 0) {
+        const slice = text.slice(start, i + 1);
+        try { JSON.parse(slice); return slice; } catch {}
+        break;
+      }
+    }
+    from = start + 1;
   }
-  return null;
 }
 
 async function aiApi(request, env) {
