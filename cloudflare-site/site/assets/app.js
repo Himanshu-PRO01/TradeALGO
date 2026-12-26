@@ -303,6 +303,7 @@ const BIND = {
       rat.addEventListener("input", updateRatCount); updateRatCount();
     }
     if ($("csReasonBtn")) $("csReasonBtn").onclick = async () => {
+      const btn = $("csReasonBtn");
       const out = $("csReasonOut");
       const rationale = (($("csRationale") || {}).value || "").trim();
       if (rationale.length < 10) {
@@ -327,8 +328,10 @@ const BIND = {
         out.innerHTML = `<div class="note">✅ Rules passed. AI rationale check is NIFTY-only for now — SENSEX has no candle data here. Consider reviewing your reason manually, or re-run with NIFTY selected.</div>`;
         return;
       }
+      btn.disabled = true;
       const summary = await TA.marketSummary("NIFTY");
       if (!summary) {
+        btn.disabled = false;
         out.innerHTML = `<div class="note">✅ Rules passed, but the NIFTY indicator snapshot could not load — AI review skipped. Try again in a few minutes.</div>`;
         return;
       }
@@ -362,6 +365,8 @@ const BIND = {
         out.innerHTML = `<div class="note ${tone}"><b>Rules passed ✓</b> · AI review: <b>${label}</b><br>${escapeHTML(parsed.explanation)}<br><span style="font-size:13px;opacity:.8">AI-generated review · paper only · no profit guarantee</span></div>`;
       } catch (e) {
         out.innerHTML = `<div class="note">✅ Rules passed. Could not reach AI — no fake review shown.</div>`;
+      } finally {
+        btn.disabled = false;
       }
     };
   },
