@@ -463,10 +463,12 @@ async function aiApi(request, env) {
         const jsonText = extractBalancedJson(answer, isComplianceCandidate);
         let verdict = null; try { verdict = jsonText && JSON.parse(jsonText); } catch {}
         if (verdict) {
-          const violations = [...new Set([...hardViolations,
-            ...verdict.violations.map(v => String(v).slice(0, 160))])].slice(0, 6);
+          const aiViolations = [...new Set(verdict.violations
+            .map(v => String(v).slice(0, 160)))].filter(v => !hardViolations.includes(v)).slice(0, 6);
+          const violations = [...new Set([...hardViolations, ...aiViolations])].slice(0, 6);
           const allowed = verdict.allowed === true && violations.length === 0;
           return aiJson({ compliance: { allowed, violations,
+              hardViolations: hardViolations.slice(0, 6), aiViolations,
               reason: String(verdict.reason).slice(0, 240) },
             source: "Nvidia AI + deterministic rule guard", model,
             label: "Rule check only — no prediction, paper only, no profit guarantee" });
@@ -494,6 +496,7 @@ async function aiApi(request, env) {
   }
   if (complianceMode && hardViolations.length)
     return aiJson({ compliance: { allowed: false, violations: hardViolations.slice(0, 6),
+        hardViolations: hardViolations.slice(0, 6), aiViolations: [],
         reason: "Blocked by your stated rules (deterministic check; AI explanation unavailable)." },
       source: "Deterministic rule guard", label: "Rule check only — no prediction, paper only, no profit guarantee" });
   return aiJson({ error: "AI service unavailable right now", upstreamStatus, debug: attempts[attempts.length - 1] || null, attempts }, 502);
