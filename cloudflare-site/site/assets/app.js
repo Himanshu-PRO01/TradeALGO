@@ -3,6 +3,13 @@
 const $ = id => document.getElementById(id);
 const NAV = ["how","build","desk","position","journal","practice","breakeven","backtest","reality","testlab","research","builder","aiagent","paper","markets","profile","feedback","live"];
 const INFO_PAGES = ["how","build","profile","live"];
+let _chartResizeTO;
+window.addEventListener("resize", () => {
+  clearTimeout(_chartResizeTO);
+  _chartResizeTO = setTimeout(() => {
+    if (window.TA && window.TA.redrawVisibleCharts) window.TA.redrawVisibleCharts();
+  }, 150);
+});
 const DO_THIS = {
  desk:"Start here: <b>1)</b> Test an idea in Strategy Builder <b>2)</b> See the Paper Trading record <b>3)</b> Ask the AI Agent a question. The price and chart below are for viewing only.",
  how:"Info page — just read. There is nothing to run here.",
@@ -150,7 +157,10 @@ async function runAll(outId, risks) {
 const BIND = {
   desk() {
     priceInto("niftyPrice", "niftyMeta", "mktStatus").then(cs => {
-      TA.drawChart($("deskChart"), cs);
+      const chart = $("deskChart");
+      TA.drawChart(chart, cs, { animate: true });
+      TA.attachChartHover(chart);
+      TA.pulseLatestCandle(chart);
       $("chartMeta").textContent = TA.source + " · last candle " + TA.fmtTime(cs[cs.length-1].t) + " IST";
     }).catch(() => { $("chartMeta").textContent = "Chart data could not load. No fake chart is shown."; });
   },
@@ -159,7 +169,10 @@ const BIND = {
       const day = cs.filter(c => new Date(c.t*1000).toLocaleDateString("en-CA",{timeZone:"Asia/Kolkata"}) ===
         new Date(cs[cs.length-1].t*1000).toLocaleDateString("en-CA",{timeZone:"Asia/Kolkata"}));
       $("lmHL").textContent = TA.fmtINR(Math.max(...day.map(c=>c.h)),2) + " / " + TA.fmtINR(Math.min(...day.map(c=>c.l)),2);
-      TA.drawChart($("lmChart"), cs);
+      const chart = $("lmChart");
+      TA.drawChart(chart, cs, { animate: true });
+      TA.attachChartHover(chart);
+      TA.pulseLatestCandle(chart);
       $("lmChartMeta").textContent = TA.source + " · last candle " + TA.fmtTime(cs[cs.length-1].t) + " IST";
     }).catch(() => { $("lmChartMeta").textContent = "Chart data could not load. No fake chart is shown."; });
     go();
