@@ -345,6 +345,30 @@ window.TA = (() => {
       ].join(" ");
     } catch (e) { return null; }
   }
+  /* Strategy Validator gates: deterministic, fail-closed. A strategy
+     "passes" only if every gate passes on the modelled backtest. */
+  function validateStrategy(bt, capital, grossMaxLoss){
+    const cap=Number(capital)||0, gates=[
+      ["Enough trades (30+)", bt.trades.length>=30, bt.trades.length+" trades"],
+      ["Net positive after charges", bt.net>0, signed(bt.net)],
+      ["Out-of-sample positive", bt.oos.trades>=5 && bt.oos.net>0, bt.oos.trades+" OOS trades "+signed(bt.oos.net)],
+      ["Drawdown within 25% of capital", cap>0 && Math.abs(bt.worst)<=cap*0.25, "worst "+signed(bt.worst)],
+      ["Max loss fits 70% of capital", cap>0 && grossMaxLoss<=cap*0.7, fmtINR(grossMaxLoss)+" vs "+fmtINR(cap)]
+    ].map(([name,ok,detail])=>({name,ok:!!ok,detail}));
+    return {pass:gates.every(g=>g.ok), gates};
+  }
+  /* AI validator suggestion: ONE parameter change, clamped to the same
+     ranges as parseAiStrategy. Anything invalid -> null. */
+  const VALIDATOR_FIELDS={otmSteps:[1,4],widthSteps:[1,4],ivPct:[8,30],holdBars:[6,60],stopPctOfMaxLoss:[20,80],targetPctOfCredit:[30,90]};
+  function parseValidatorSuggestion(j){
+    if(!j||typeof j!=="object"||Array.isArray(j)) return null;
+    const range=VALIDATOR_FIELDS[j.field]; if(!range) return null;
+    const v=Number(j.newValue); if(!Number.isFinite(v)) return null;
+    if(typeof j.reason!=="string"||!j.reason.trim()) return null;
+    const clamped=Math.min(range[1],Math.max(range[0],v));
+    return {field:j.field,newValue:["otmSteps","widthSteps","holdBars"].includes(j.field)?Math.round(clamped):clamped,
+      reason:j.reason.trim().slice(0,240)};
+  }
   function optionsSpreadBacktest(cs, o={}){
     const inst=INSTRUMENTS[o.instrument]||INSTRUMENTS.NIFTY, lot=inst.lotFor(o.expiryISO||nextExpiryISO(o.instrument||"NIFTY"));
     const dir=o.direction==="bear_call"?"bear_call":"bull_put", type=dir==="bull_put"?"put":"call";
@@ -406,5 +430,5 @@ window.TA = (() => {
       instrument:o.instrument||"NIFTY",direction:dir,lot,capital,trades,net:all.net,won:all.won,worst,
       charges:trades.reduce((a,t)=>a+t.charges,0),oos,oosNote:trades.length>=5?"":"insufficient trades for OOS",inSample:agg(trades.slice(0,split))};
   }
-  return { loadData, bsPrice, nextExpiryISO, parseAiStrategy, parseRationaleCheck, marketSummary, optionsSpreadBacktest, loadSpot, readPerOrderFee, spotAfterInstrumentChange, suggestStrikes, capitalFitExample, BROKERS, marketOpen, fmtINR, signed, fmtTime, fmtDate, sma, rsi, backtest, drawChart, creditSpread, INSTRUMENTS, get source() { return source; } };
+  return { loadData, bsPrice, nextExpiryISO, parseAiStrategy, parseRationaleCheck, marketSummary, validateStrategy, parseValidatorSuggestion, optionsSpreadBacktest, loadSpot, readPerOrderFee, spotAfterInstrumentChange, suggestStrikes, capitalFitExample, BROKERS, marketOpen, fmtINR, signed, fmtTime, fmtDate, sma, rsi, backtest, drawChart, creditSpread, INSTRUMENTS, get source() { return source; } };
 })();

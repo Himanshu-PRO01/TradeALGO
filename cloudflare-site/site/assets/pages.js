@@ -194,6 +194,20 @@ aiagent: () => hero("AI STRATEGY AGENT", "Idea suggester + AI chat", "Honest lab
   <button class="btn" id="aiGenBtn">Generate strategy with Nvidia AI</button>
   <div id="aiGenOut" aria-live="polite"></div>
  </div>
+ <div class="card" style="margin-top:16px"><h3>Strategy Validator — gates first, AI tweak second</h3>
+  <p class="sub" style="font-size:15px">Apni credit-spread settings daalo. Pehle deterministic gates chalenge (30+ trades, net + out-of-sample positive after charges, drawdown, capital fit) modelled-premium backtest par. Phir Nvidia AI <b>ek</b> parameter tweak suggest karega — site use dobara backtest karke sirf tab accept karegi jab out-of-sample sach me improve ho, warna reject. <b>Paper only, no profit guarantee.</b></p>
+  <div class="grid">
+   <div class="card"><label>Direction<select id="valDir"><option value="bull_put">Bull put</option><option value="bear_call">Bear call</option></select></label></div>
+   <div class="card"><label>Short steps OTM (1-4)<input id="valOtm" type="number" value="2" min="1" max="4"></label></div>
+   <div class="card"><label>Width steps (1-4)<input id="valWidth" type="number" value="2" min="1" max="4"></label></div>
+   <div class="card"><label>IV % (8-30)<input id="valIv" type="number" value="13" min="8" max="30"></label></div>
+   <div class="card"><label>Hold bars (6-60)<input id="valHold" type="number" value="24" min="6" max="60"></label></div>
+   <div class="card"><label>Stop % of max loss<input id="valStop" type="number" value="50" min="20" max="80"></label></div>
+   <div class="card"><label>Target % of credit<input id="valTarget" type="number" value="60" min="30" max="90"></label></div>
+  </div>
+  <button class="btn" id="valBtn">Validate strategy</button>
+  <div id="valOut" aria-live="polite"></div>
+ </div>
  <div class="card" style="margin-top:16px"><h3>Ask AI</h3>
   <label>Your question<textarea id="aiQuestion" maxlength="800" rows="4" placeholder="Example: How much risk should I take with ₹5,000 capital? How are charges counted? You can also ask in Hinglish."></textarea></label>
   <p class="sub" id="aiCount">0 / 800</p>
