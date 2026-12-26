@@ -179,13 +179,41 @@ const BIND = {
        <div class="card"><h3>Put breakeven</h3><div class="big">${(k-prem).toLocaleString("en-IN")}</div><div class="sub">NIFTY must close below this for a put buyer, before charges.</div></div>
        <div class="card"><h3>Premium for 1 lot</h3><div class="big">${TA.fmtINR(prem*lot)}</div><div class="sub">Max loss for a buyer (plus charges). Spot now: ${spot.toLocaleString("en-IN")}.</div></div></div>`;
     };
+    const fitCard = () => {
+      const cap = +$("csCap").value || 10000, buf = (+$("csBuf").value || 70) / 100;
+      const rows = TA.capitalFitExample(cap, buf, $("csExpiry").value || "");
+      $("csFit").innerHTML = `<div class="card" style="margin:12px 0"><h3>Capital fit at ${TA.fmtINR(cap)} (${Math.round(buf*100)}% use = ${TA.fmtINR(cap*buf)})</h3>` +
+        rows.map(x => `<div class="sub" style="font-size:15px">${x.instrument}: 1-step (${x.step} pts) spread, lot ${x.lot} — gross max loss before credit ${TA.fmtINR(x.grossMaxLoss)} → ${x.fits ? "fits" : "does not fit"} the limit. Credit received lowers the real max loss.</div>`).join("") + `</div>`;
+    };
+    fitCard();
+    ["csCap","csBuf","csExpiry"].forEach(id => $(id).addEventListener("input", fitCard));
+    $("csSpotBtn").onclick = async () => {
+      const inst = $("csInst").value, dir = $("csDir").value;
+      let spot = +$("csSpot").value, meta = "Manual spot typed by you — not live.";
+      if (!(spot > 0)) {
+        $("csSpotMeta").textContent = "Loading delayed spot…";
+        try {
+          const s = await TA.loadSpot(inst);
+          spot = s.spot; $("csSpot").value = Math.round(spot);
+          meta = inst + " spot " + TA.fmtINR(spot) + " as of " + TA.fmtTime(s.at) + " IST · " + s.label + ".";
+        } catch (e) {
+          $("csSpotMeta").textContent = "Delayed spot could not load — type the spot yourself above, then tap again. No fake price is shown.";
+          return;
+        }
+      }
+      const sug = TA.suggestStrikes(spot, inst, dir);
+      $("csShortK").value = sug.shortStrike; $("csLongK").value = sug.longStrike;
+      $("csSpotMeta").textContent = meta + " ATM " + sug.atm.toLocaleString("en-IN") + " → short " + sug.shortStrike.toLocaleString("en-IN") + ", long " + sug.longStrike.toLocaleString("en-IN") + " (2 steps OTM, width " + (2*sug.step) + " pts). Premiums are still manual — not live prices.";
+    };
     $("csBtn").onclick = () => {
       const r = TA.creditSpread({
         instrument: $("csInst").value, direction: $("csDir").value,
         capital: +$("csCap").value, buffer: (+$("csBuf").value || 70) / 100,
         shortStrike: +$("csShortK").value, longStrike: +$("csLongK").value,
         shortPremium: +$("csShortP").value, longPremium: +$("csLongP").value,
-        expiryISO: $("csExpiry").value || ""
+        expiryISO: $("csExpiry").value || "",
+        broker: $("csBroker").value, brokerPerOrder: +$("csBrokerCustom").value,
+        planning: $("csPlanning").checked
       });
       const c = r.costs, row = (k, v) => `<tr><td>${k}</td><td>${TA.fmtINR(v, 2)}</td></tr>`;
       $("csOut").innerHTML = `<div class="grid">
@@ -196,7 +224,7 @@ const BIND = {
        <div class="card" style="margin-top:16px"><h3>Estimated cost breakdown</h3><div class="tablewrap"><table>
        ${row("Brokerage", c.brokerage)}${row("STT", c.stt)}${row("Exchange", c.exchange)}${row("SEBI", c.sebi)}${row("Stamp duty", c.stamp)}${row("GST", c.gst)}${row("Slippage", c.slippage)}${row("Total", c.total)}
        </table></div></div>
-       <div class="note">${r.deployable ? "✅ Passes all paper guards right now. Paper only — this is not a trade recommendation." : "⛔ Not deployable: " + r.reasons.join(" · ")}</div>`;
+       <div class="note">${r.deployable ? "✅ Passes all paper guards" + ($("csPlanning").checked ? " in planning mode (session checks ignored)" : " right now") + ". Paper only — this is not a trade recommendation. Broker preset: " + r.brokerName + " ₹" + r.perOrder + "/order (estimate)." : "⛔ Not deployable: " + r.reasons.join(" · ")}${r.notes && r.notes.length ? " · " + r.notes.join(" · ") : ""}</div>`;
     };
   },
   backtest() {

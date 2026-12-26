@@ -42,3 +42,32 @@ def test_no_streamlit_and_honest_labels():
     pages = (ROOT / 'cloudflare-site/site/assets/pages.js').read_text()
     assert 'not live prices' in pages and 'Thursday expiry' in pages
     assert not (ROOT / 'app.py').exists()
+
+def test_planning_mode_ignores_session_only():
+    # Saturday + expiry same day: blocked normally, passes session in planning
+    sat = "new Date('2026-12-26T05:00:00Z')"
+    r = run_js(f"window.TA.creditSpread({{...{BASE},expiryISO:'2026-12-26',planning:true}},{sat})")
+    assert not any('Market closed' in x or 'Expiry day' in x for x in r['reasons'])
+    assert any('Planning mode' in x for x in r['notes'])
+
+def test_broker_presets_and_custom():
+    r = run_js(f"window.TA.creditSpread({{...{BASE},broker:'fyers_prime'}},{NOW})")
+    assert r['perOrder'] == 15 and r['costs']['brokerage'] == 60
+    r2 = run_js(f"window.TA.creditSpread({{...{BASE},broker:'custom',brokerPerOrder:10}},{NOW})")
+    assert r2['perOrder'] == 10 and r2['costs']['brokerage'] == 40
+    # STT 0.15% of sell premium value: 120*20*0.0015 = 3.6
+    assert abs(r['costs']['stt'] - 3.6) < 1e-9
+
+def test_suggest_strikes():
+    r = run_js("window.TA.suggestStrikes(82437,'SENSEX','bull_put')")
+    assert r == {'atm': 82400, 'shortStrike': 82200, 'longStrike': 82000, 'step': 100}
+    r2 = run_js("window.TA.suggestStrikes(25820,'NIFTY','bear_call')")
+    assert r2['atm'] == 25800 and r2['shortStrike'] == 25900 and r2['longStrike'] == 26000
+
+def test_capital_fit_example_computed():
+    r = run_js("window.TA.capitalFitExample(10000,0.7,'2026-12-31')")
+    s, n = r[0], r[1]
+    assert s['instrument'] == 'SENSEX' and s['grossMaxLoss'] == 100*20 and s['fits']
+    assert n['instrument'] == 'NIFTY' and n['grossMaxLoss'] == 50*65 and n['fits']  # 3250 <= 7000
+    r2 = run_js("window.TA.capitalFitExample(1000,0.7,'2026-12-31')")
+    assert not r2[0]['fits'] and not r2[1]['fits']

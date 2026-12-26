@@ -169,9 +169,24 @@ window.TA = (() => {
     const iso = d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
     return { day: d.getDay(), mins: d.getHours() * 60 + d.getMinutes(), iso };
   }
-  function spreadCosts(buyPremium, sellPremium, lot, slippagePts = 1.5) {
+  /* Options brokerage presets, checked Dec 2026 against published broker
+     tariffs: Zerodha/Angel One/Fyers standard/Upstox all flat Rs20 per
+     executed options order; Fyers Prime Rs15. Estimates only — verify
+     your broker's current charges. STT on options sell premium is
+     0.15% from 1 Apr 2026; exchange txn approx NSE 0.03553% / BSE
+     0.0325% of premium. */
+  const BROKERS = {
+    zerodha: { name: "Zerodha", perOrder: 20 },
+    angel: { name: "Angel One", perOrder: 20 },
+    fyers: { name: "Fyers (standard)", perOrder: 20 },
+    fyers_prime: { name: "Fyers Prime", perOrder: 15 },
+    upstox: { name: "Upstox", perOrder: 20 },
+    custom: { name: "Custom", perOrder: 20 }
+  };
+  function spreadCosts(buyPremium, sellPremium, lot, slippagePts = 1.5, perOrder = 20, instrument = "SENSEX") {
     const buyVal = buyPremium * lot, sellVal = sellPremium * lot, turnover = buyVal + sellVal;
-    const brokerage = 20 * 4, stt = 0.001 * sellVal, exchange = 0.0005 * turnover;
+    const brokerage = perOrder * 4, stt = 0.0015 * sellVal;
+    const exchange = (instrument === "NIFTY" ? 0.0003553 : 0.000325) * turnover;
     const sebi = turnover * 10 / 1e7, stamp = 0.00003 * buyVal;
     const gst = 0.18 * (brokerage + exchange + sebi), slippage = slippagePts * lot * 4;
     return { brokerage, stt, exchange, sebi, stamp, gst, slippage, total: brokerage + stt + exchange + sebi + stamp + gst + slippage };
@@ -182,7 +197,9 @@ window.TA = (() => {
     const width = Math.abs(o.shortStrike - o.longStrike);
     const credit = o.shortPremium - o.longPremium;
     const maxLoss = (width - credit) * lot, maxProfit = credit * lot;
-    const costs = spreadCosts(o.longPremium, o.shortPremium, lot);
+    const broker = BROKERS[o.broker] || BROKERS.zerodha;
+    const perOrder = o.broker === "custom" && o.brokerPerOrder > 0 ? o.brokerPerOrder : broker.perOrder;
+    const costs = spreadCosts(o.longPremium, o.shortPremium, lot, 1.5, perOrder, o.instrument);
     const costPct = maxProfit > 0 ? costs.total / maxProfit : 1;
     const breakeven = o.direction === "bull_put" ? o.shortStrike - credit : o.shortStrike + credit;
     const p = istParts(now), reasons = [];
@@ -191,11 +208,51 @@ window.TA = (() => {
     else if (credit < 8) reasons.push("Credit below 8 points — too thin after charges");
     if (maxProfit > 0 && costPct > 0.15) reasons.push("Estimated costs are " + Math.round(costPct * 100) + "% of max profit (limit 15%)");
     if (maxLoss > o.capital * (o.buffer ?? 0.7)) reasons.push("Max loss " + fmtINR(maxLoss) + " exceeds " + Math.round((o.buffer ?? 0.7) * 100) + "% of capital");
-    if (o.expiryISO && o.expiryISO === p.iso) reasons.push("Expiry day — entry blocked by TradeALGO rules");
-    else if (p.day === inst.expiryDay && !o.expiryISO) reasons.push("Today is " + inst.expiryName + " (weekly expiry day) — entry blocked");
-    if (p.day < 1 || p.day > 5 || p.mins < 555 || p.mins > 930) reasons.push("Market closed now (IST) — paper maths only");
-    else if (p.mins < 615 || p.mins > 690) reasons.push("Outside entry window 10:15–11:30 IST");
-    return { lot, width, credit, maxLoss, maxProfit, breakeven, costs, costPct, reasons, deployable: reasons.length === 0, expiryName: inst.expiryName };
+    const notes = [];
+    if (o.planning) notes.push("Planning mode: session/expiry checks ignored — paper only, recheck in market hours");
+    else {
+      if (o.expiryISO && o.expiryISO === p.iso) reasons.push("Expiry day — entry blocked by TradeALGO rules");
+      else if (p.day === inst.expiryDay && !o.expiryISO) reasons.push("Today is " + inst.expiryName + " (weekly expiry day) — entry blocked");
+      if (p.day < 1 || p.day > 5 || p.mins < 555 || p.mins > 930) reasons.push("Market closed now (IST) — paper maths only");
+      else if (p.mins < 615 || p.mins > 690) reasons.push("Outside entry window 10:15–11:30 IST");
+    }
+    return { lot, width, credit, maxLoss, maxProfit, breakeven, costs, costPct, reasons, notes, brokerName: broker.name, perOrder, deployable: reasons.length === 0, expiryName: inst.expiryName };
   }
-  return { loadData, marketOpen, fmtINR, signed, fmtTime, fmtDate, sma, rsi, backtest, drawChart, creditSpread, INSTRUMENTS, get source() { return source; } };
+  /* Strike suggestion from a spot price: ATM rounded to the strike step,
+     short strike 2 steps out-of-the-money, long strike 2 more steps out
+     (width = 2 steps). Suggestion only — premiums stay manual. */
+  function suggestStrikes(spot, instrument, direction) {
+    const inst = INSTRUMENTS[instrument] || INSTRUMENTS.SENSEX;
+    const atm = Math.round(spot / inst.step) * inst.step;
+    const dir = direction === "bear_call" ? 1 : -1;
+    return { atm, shortStrike: atm + dir * 2 * inst.step, longStrike: atm + dir * 4 * inst.step, step: inst.step };
+  }
+  /* Capital-fit example, computed from lot/step — gross width x lot is
+     the loss before any credit, so it is an upper bound, not a promise. */
+  function capitalFitExample(capital = 10000, buffer = 0.7, expiryISO = "") {
+    return ["SENSEX", "NIFTY"].map(name => {
+      const inst = INSTRUMENTS[name], lot = inst.lotFor(expiryISO);
+      const grossMaxLoss = inst.step * lot, limit = capital * buffer;
+      return { instrument: name, lot, step: inst.step, grossMaxLoss, limit, fits: grossMaxLoss <= limit };
+    });
+  }
+  /* Delayed spot for strike suggestion. NIFTY reuses the existing candle
+     feed; SENSEX uses the same Yahoo delayed chart source. Never live. */
+  async function loadSpot(instrument) {
+    if (instrument !== "SENSEX") {
+      const cs = await loadData();
+      const last = cs[cs.length - 1];
+      return { spot: last.c, at: last.t, label: source + " — delayed, not live" };
+    }
+    const url = "https://query1.finance.yahoo.com/v8/finance/chart/%5EBSESN?range=1d&interval=5m&includePrePost=false";
+    const j = await tryFetch(url, x => x);
+    const res = j && j.chart && j.chart.result && j.chart.result[0];
+    const closes = res && res.indicators && res.indicators.quote && res.indicators.quote[0].close;
+    const ts = res && res.timestamp;
+    if (!closes || !ts) throw new Error("no SENSEX spot");
+    for (let i = closes.length - 1; i >= 0; i--)
+      if (closes[i] != null) return { spot: closes[i], at: ts[i], label: "Yahoo Finance delayed — not live" };
+    throw new Error("no SENSEX spot");
+  }
+  return { loadData, loadSpot, suggestStrikes, capitalFitExample, BROKERS, marketOpen, fmtINR, signed, fmtTime, fmtDate, sma, rsi, backtest, drawChart, creditSpread, INSTRUMENTS, get source() { return source; } };
 })();
