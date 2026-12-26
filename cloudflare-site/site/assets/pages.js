@@ -61,7 +61,7 @@ journal: () => hero("JOURNAL & REPORT", "Write every trade down", "Trades you ad
  <button class="btn" id="jAdd">Add to journal</button>
  <div class="card" style="margin-top:16px"><h3>Your journal</h3><div id="jList"><p class="sub">No entries yet.</p></div></div>`,
 
-practice: () => hero("PRACTICE ROOM", "Practice with fake money", "Buy and sell NIFTY units at the real last price. Fake money only — charges of approx ₹${D.chargePerTrade} per round trip are counted so practice feels real.") + `
+practice: () => hero("PRACTICE ROOM", "Practice with fake money", `Buy and sell NIFTY units at the real last price. Fake money only — charges of approx ₹${D.chargePerTrade} per round trip are counted so practice feels real.`) + `
  <div class="grid">
   <div class="card"><h3>NIFTY price</h3><div class="big" id="prPrice">—</div><div class="sub" id="prMeta">Loading real data…</div></div>
   <div class="card"><h3>Fake balance</h3><div class="big" id="prBal">₹10,000</div><div class="sub" id="prPos">No open position.</div></div>

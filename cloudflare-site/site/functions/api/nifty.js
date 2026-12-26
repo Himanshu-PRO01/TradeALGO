@@ -25,13 +25,18 @@ function parseYahoo(j) {
   return candles;
 }
 
-export async function onRequest() {
+export async function onRequest(context) {
+  if (context.request.method !== "GET")
+    return Response.json({ error: "Method not allowed" }, { status: 405 });
   let lastErr = "fetch failed";
   for (const host of YAHOO_HOSTS) {
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 8000);
     try {
       const r = await fetch(yahooUrl(host), {
         headers: { "User-Agent": "Mozilla/5.0", Accept: "application/json" },
-        cf: { cacheTtl: 300, cacheEverything: true }
+        cf: { cacheTtl: 300, cacheEverything: true },
+        signal: ctrl.signal
       });
       if (!r.ok) { lastErr = "upstream " + r.status; continue; }
       const candles = parseYahoo(await r.json());
@@ -41,6 +46,7 @@ export async function onRequest() {
         { headers: { "Cache-Control": "public, max-age=300" } }
       );
     } catch (e) { lastErr = String(e && e.message || e); }
+    finally { clearTimeout(timer); }
   }
   return Response.json({ error: lastErr }, { status: 502 });
 }

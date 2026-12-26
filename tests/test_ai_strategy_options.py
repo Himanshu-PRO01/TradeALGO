@@ -62,3 +62,21 @@ def test_ai_json_extraction_not_greedy():
         s=(ROOT/f).read_text()
         assert 'fenced' in s and '[\\s\\S]*?' in s
         assert 'answer.match(/\\{[\\s\\S]*\\}/)' not in s
+
+def test_practice_hero_renders_charge_not_literal_template():
+    # B8: hero text was double-quoted, so ${D.chargePerTrade} rendered literally.
+    data=(ROOT/'cloudflare-site/site/assets/data.js').read_text()
+    pages=(ROOT/'cloudflare-site/site/assets/pages.js').read_text()
+    script=("global.window={TA:{signed:n=>String(n)}};\n"+data+"\n"+pages+
+            "\nconsole.log(window.TA_PAGES.practice())")
+    out=subprocess.run(['node','-e',script],capture_output=True,text=True,timeout=30)
+    assert out.returncode==0, out.stderr
+    assert '${D.' not in out.stdout, "practice page renders literal template placeholder"
+    assert '₹61 per round trip' in out.stdout
+
+def test_nifty_api_timeout_and_method_check_both_deploy_files():
+    # W1/W2: Yahoo fetch must abort instead of hanging; POST gets 405.
+    for f in ['cloudflare-site/site/_worker.js','cloudflare-site/site/functions/api/nifty.js']:
+        s=(ROOT/f).read_text()
+        assert 'AbortController' in s and 'signal: ctrl.signal' in s and '8000' in s, f
+        assert 'Method not allowed' in s and '405' in s, f

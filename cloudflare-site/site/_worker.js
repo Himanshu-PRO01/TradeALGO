@@ -30,10 +30,13 @@ function parseYahoo(j) {
 async function niftyApi() {
   let lastErr = "fetch failed";
   for (const host of YAHOO_HOSTS) {
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 8000);
     try {
       const r = await fetch(yahooUrl(host), {
         headers: { "User-Agent": "Mozilla/5.0", Accept: "application/json" },
-        cf: { cacheTtl: 300, cacheEverything: true }
+        cf: { cacheTtl: 300, cacheEverything: true },
+        signal: ctrl.signal
       });
       if (!r.ok) { lastErr = "upstream " + r.status; continue; }
       const candles = parseYahoo(await r.json());
@@ -43,6 +46,7 @@ async function niftyApi() {
         { headers: { "Cache-Control": "public, max-age=300" } }
       );
     } catch (e) { lastErr = String(e && e.message || e); }
+    finally { clearTimeout(timer); }
   }
   return Response.json({ error: lastErr }, { status: 502 });
 }
@@ -332,7 +336,7 @@ async function aiApi(request, env) {
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
-    if (url.pathname === "/api/nifty") return niftyApi();
+    if (url.pathname === "/api/nifty") return request.method === "GET" ? niftyApi() : aiJson({ error: "Method not allowed" }, 405);
     if (url.pathname === "/api/ai") return aiApi(request, env);
     if (url.pathname.startsWith("/api/"))
       return Response.json({ error: "not found" }, { status: 404 });
