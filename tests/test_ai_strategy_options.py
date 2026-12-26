@@ -62,7 +62,7 @@ def test_ai_json_extraction_balanced_brace():
     # a brace pair like {1,2}. Balanced scan must parse the whole object.
     for f in ['cloudflare-site/site/functions/api/ai.js','cloudflare-site/site/_worker.js']:
         s=(ROOT/f).read_text()
-        assert 'extractBalancedJson(answer)' in s, f
+        assert 'extractBalancedJson(answer, isStrategyCandidate)' in s, f
         assert 'answer.match(/\\{[\\s\\S]*\\}/)' not in s
         fn=s[s.index('function extractBalancedJson'):s.index('async function aiApi')]
         script=(fn+"\nconst a='Here: {\"name\":\"x\",\"rationale\":\"use {1,2} lots, stop {fast}\"} done';"
@@ -101,3 +101,19 @@ def test_nifty_api_timeout_and_method_check_both_deploy_files():
         s=(ROOT/f).read_text()
         assert 'AbortController' in s and 'signal: ctrl.signal' in s and '8000' in s, f
         assert 'Method not allowed' in s and '405' in s, f
+
+
+def test_ai_json_prefers_final_strategy_over_schema_example():
+    # Codex #96: a fenced schema example before the real strategy must not win.
+    for f in ['cloudflare-site/site/functions/api/ai.js',
+              'cloudflare-site/site/_worker.js']:
+        s = (ROOT / f).read_text()
+        fn = s[s.index('function isStrategyCandidate'):s.index('async function aiApi')]
+        script = (fn +
+          "\nconst a='Schema example: ```json {\"name\":\"string\",\"direction\":\"bull_put\",\"otmSteps\":2} ```"
+          " Actual: ```json {\"name\":\"Real\",\"direction\":\"bear_call\",\"otmSteps\":3,\"ivPct\":13} ```';" +
+          "\nconsole.log(JSON.stringify(JSON.parse(extractBalancedJson(a,isStrategyCandidate))));")
+        out = subprocess.run(['node', '-e', script], capture_output=True, text=True, timeout=30)
+        assert out.returncode == 0, out.stderr
+        r = json.loads(out.stdout)
+        assert r['name'] == 'Real' and r['direction'] == 'bear_call', r

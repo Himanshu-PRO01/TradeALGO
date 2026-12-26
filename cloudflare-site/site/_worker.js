@@ -231,13 +231,23 @@ function aiDebugShape(j, raw, kind) {
 // Balanced-brace JSON extraction: rationale me "{1,2}" jaise brace pair ho
 // toh non-greedy regex pehle } pe truncate kar deta tha (Codex #93).
 // String literals ke andar ke braces count nahi hote.
-function extractBalancedJson(text) {
-  const fenced = text.match(/```(?:json)?\s*(\{[\s\S]*?\})\s*```/);
-  if (fenced) { try { JSON.parse(fenced[1]); return fenced[1]; } catch {} }
+/* A candidate is accepted only when it has the strategy shape. A prose
+   schema/example object that happens to parse must not be shown as the
+   generated strategy (Codex #96). */
+function isStrategyCandidate(o) {
+  if (!o || typeof o !== "object" || Array.isArray(o)) return false;
+  if (typeof o.name !== "string" || !o.name.trim()) return false;
+  if (o.direction !== "bull_put" && o.direction !== "bear_call") return false;
+  return ["otmSteps","widthSteps","ivPct","holdBars","stopPctOfMaxLoss","targetPctOfCredit"]
+    .some(k => typeof o[k] === "number" && Number.isFinite(o[k]));
+}
+function extractBalancedJson(text, isValid) {
+  const ok = s => { try { const o = JSON.parse(s); return !isValid || isValid(o); } catch { return false; } };
+  let found = null;            // keep the LAST valid candidate, not the first
   let from = 0;
   while (true) {
     const start = text.indexOf("{", from);
-    if (start < 0) return null;
+    if (start < 0) return found;
     let depth = 0, inStr = false, esc = false;
     for (let i = start; i < text.length; i++) {
       const c = text[i];
@@ -249,7 +259,7 @@ function extractBalancedJson(text) {
       else if (c === "{") depth++;
       else if (c === "}" && --depth === 0) {
         const slice = text.slice(start, i + 1);
-        try { JSON.parse(slice); return slice; } catch {}
+        if (ok(slice)) found = slice;
         break;
       }
     }
@@ -345,9 +355,9 @@ async function aiApi(request, env) {
       const answer = parsed.streamed || extractAiAnswer(parsed.json);
       attempts.push({ model, status: r.status, ...aiDebugShape(parsed.json, raw, parsed.kind) });
       if (answer && strategyMode) {
-        const jsonText = extractBalancedJson(answer);
+        const jsonText = extractBalancedJson(answer, isStrategyCandidate);
         let strat = null; try { strat = jsonText && JSON.parse(jsonText); } catch {}
-        if (strat && strat.name) return aiJson({ strategy: strat, source: "Nvidia AI", model, label: "AI-generated, unproven — paper only, no profit guarantee" });
+        if (strat) return aiJson({ strategy: strat, source: "Nvidia AI", model, label: "AI-generated, unproven — paper only, no profit guarantee" });
         break; // bad JSON: agla model
       }
       if (answer) return aiJson({ answer: answer.slice(0, 1500), source: "Nvidia AI", model });
