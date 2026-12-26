@@ -396,7 +396,7 @@
           ["Sandbox", "Fake-money order practice", "Only in the sandbox, not real"],
           ["Live API", "Real orders", "🔒 Off — will not open without proof + owner approval"],
         ])) +
-      `<div class="note blue">The data feed is why the option-chain page shows truth, not a filled lie — Yahoo simply doesn't have NIFTY option expiries. A model-estimated premium is not the actual premium. That is why the site shows empty truth until a broker token is connected.</div>`,
+      `<div class="note blue">In this Cloudflare view there is no option-chain page, so nothing here is filled in with a guess. Yahoo sometimes returns delayed NIFTY expiries, but that feed is not wired into this view, and a model-estimated premium is not the actual premium. Until a broker token is connected here, this view shows empty truth, not a filled lie.</div>`,
   };
 
   /* Second layer for light pages — so every page feels full. */
