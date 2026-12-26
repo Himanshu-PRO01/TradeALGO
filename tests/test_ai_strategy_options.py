@@ -117,3 +117,13 @@ def test_ai_json_prefers_final_strategy_over_schema_example():
         assert out.returncode == 0, out.stderr
         r = json.loads(out.stdout)
         assert r['name'] == 'Real' and r['direction'] == 'bear_call', r
+
+
+def test_ai_json_rejects_placeholder_name_string():
+    for f in ['cloudflare-site/site/functions/api/ai.js','cloudflare-site/site/_worker.js']:
+        s=(ROOT/f).read_text(); fn=s[s.index('function isStrategyCandidate'):s.index('async function aiApi')]
+        script=(fn+"\nconst a='{\"name\":\"Real\",\"direction\":\"bull_put\",\"otmSteps\":2} example {\"name\":\"string\",\"direction\":\"bull_put\",\"otmSteps\":2}';"
+          "\nconsole.log(JSON.stringify(JSON.parse(extractBalancedJson(a,isStrategyCandidate))));")
+        out=subprocess.run(['node','-e',script],capture_output=True,text=True,timeout=30)
+        assert out.returncode==0,out.stderr
+        assert json.loads(out.stdout)['name']=='Real'

@@ -67,8 +67,8 @@ def test_suggest_strikes():
 def test_capital_fit_example_computed():
     r = run_js("window.TA.capitalFitExample(10000,0.7,'2026-12-31')")
     s, n = r[0], r[1]
-    assert s['instrument'] == 'SENSEX' and s['grossMaxLoss'] == 100*20 and s['fits']
-    assert n['instrument'] == 'NIFTY' and n['grossMaxLoss'] == 50*65 and n['fits']  # 3250 <= 7000
+    assert s['instrument'] == 'SENSEX' and s['grossMaxLoss'] == 200*20 and s['fits']
+    assert n['instrument'] == 'NIFTY' and n['grossMaxLoss'] == 100*65 and n['fits']  # 6500 <= 7000
     r2 = run_js("window.TA.capitalFitExample(1000,0.7,'2026-12-31')")
     assert not r2[0]['fits'] and not r2[1]['fits']
 
@@ -105,3 +105,8 @@ def test_app_wires_spot_source_and_raw_custom_fee():
     app = (ROOT / 'cloudflare-site/site/assets/app.js').read_text()
     assert 'spotAfterInstrumentChange' in app and '"csInst").addEventListener("change"' in app
     assert 'brokerPerOrder: $("csBrokerCustom").value' in app  # raw string, '' stays empty not 0
+
+
+def test_nan_premiums_fail_closed():
+    r = run_js(f"window.TA.creditSpread({{...{BASE},shortPremium:NaN}},{NOW})")
+    assert not r['deployable'] and any('Premiums must be numbers' in x for x in r['reasons'])

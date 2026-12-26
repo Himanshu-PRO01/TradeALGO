@@ -188,6 +188,7 @@ function aiDebugShape(j, raw, kind) {
 function isStrategyCandidate(o) {
   if (!o || typeof o !== "object" || Array.isArray(o)) return false;
   if (typeof o.name !== "string" || !o.name.trim()) return false;
+  if (/^(string|name|strategy|example|placeholder|sample|title|text)$/i.test(o.name.trim())) return false;
   if (o.direction !== "bull_put" && o.direction !== "bear_call") return false;
   return ["otmSteps","widthSteps","ivPct","holdBars","stopPctOfMaxLoss","targetPctOfCredit"]
     .some(k => typeof o[k] === "number" && Number.isFinite(o[k]));
