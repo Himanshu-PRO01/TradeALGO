@@ -185,6 +185,28 @@
           ["Is this SEBI-registered advice?", "No. Educational tool. For personal advice, consult a SEBI-registered adviser."],
         ])),
 
+    pricing:
+      sec("Who this is for", "One customer, one problem",
+        cards([
+          ["Small-capital F&O traders", "You trade NIFTY options with ₹1,000–₹50,000 and charges decide whether you survive."],
+          ["Burned by signal sellers?", "No signals here, no sure-shot calls. A tool that grades your idea and shows its work."],
+          ["The problem", "You do not know if your strategy works after charges. Most do not — find out on paper."],
+        ])) +
+      sec("Free vs Pro", "Safety is never paywalled",
+        table(["", "Free ₹0", "Pro ₹199/month (planned)"], [
+          ["Builder + 5-check Validator", "✓", "✓ unlimited + history"],
+          ["Guard, rule check, rationale check", "✓ free forever", "✓"],
+          ["Saved strategies + compare", "—", "✓"],
+          ["Weekly pattern digest", "—", "✓ your mistakes, not predictions"],
+          ["Signals / profit guarantee", "Never", "Never"],
+        ])) +
+      sec("Common questions", "",
+        faq([
+          ["Can I pay for Pro today?", "No. Pro is not live and this site takes no payment. The waitlist only counts interest — saved in your browser until a real waitlist opens."],
+          ["Will Pro make me profit?", "No tool can promise that, and this one does not. Pro saves time and history; the Validator still rejects most strategies, including yours."],
+          ["Why charge at all?", "Saved strategies, history and the weekly digest cost effort to run. Safety checks stay free so protection never costs money."],
+        ])),
+
     position:
       sec("Understand the formula", "A one-line calculation that protects the whole account",
         `<div class="card" style="margin-top:14px">

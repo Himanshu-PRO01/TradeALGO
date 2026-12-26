@@ -44,7 +44,7 @@ desk: () => hero("TRADING DESK", "The tool that tries to talk you OUT of bad tra
  <div class="card" style="margin-top:16px"><h3>Why this site exists — the honest numbers</h3>
   <p class="sub" style="font-size:15px"><b>${D.candidatesTested.toLocaleString("en-IN")} strategy candidates</b> tested in the repo record — <b>0 passed all gates</b>. Separately, the half-hourly simulator has swept about <b>${(D.variantsTested/100000).toFixed(1)} lakh parameter variants</b> (as of ${D.variantsAsOf}) — those are parameter combinations of ideas, not distinct strategies, and still <b>0 sellable edge</b>. The paper record above (${TA.signed(P.net)} over ${P.trades} trades) is shown, not hidden.</p>
   <p class="sub" style="font-size:15px">So this site does not sell signals or winning strategies. It gives you the tools to reject bad ones: a backtester with charges counted, a statistical validator, a pre-trade rule check, and a credit-spread guard. Safety tools stay free. Educational tool, not financial advice; we are not SEBI-registered. Paper only, live orders OFF, no profit guarantee.</p>
-  <p style="margin-top:12px"><a class="btn" style="display:inline-block" href="#builder">▶ Test an idea, then validate it</a></p></div>`,
+  <p style="margin-top:12px"><a class="btn" style="display:inline-block" href="#builder">▶ Test an idea, then validate it</a> <a class="btn ghost" style="display:inline-block" href="#pricing">Free vs Pro ₹199</a></p></div>`,
 
 how: () => hero("HOW TRADEALGO WORKS", "Paper first, proof first", "A simple system: record real market data every day, test ideas on that data with charges counted, paper-trade the best ones, and only think about real money after proof.") + `
  <div class="grid">
@@ -64,6 +64,19 @@ build: () => hero("HOW TO BUILD A STRATEGY", "Anyone can do this", "Three steps,
  <p style="margin-top:18px"><a class="btn" style="display:inline-block" href="#builder">▶ Open Strategy Builder</a></p>`,
 
 guide: () => hero("HOW TO USE", "Which page for which task", "Every page on TradeALGO does one job. This guide shows you the right page, in the right order, for the thing you want to do. Read it once — then just use the tools."),
+
+pricing: () => hero("FOR SMALL-CAPITAL F&O TRADERS", "Your strategy might not work after charges. Find out in 2 minutes.", "You have tried strategies and lost money without knowing why. TradeALGO grades any idea 0–5 on real NIFTY data — sample size, out-of-sample, 2× charges, robustness, concentration — so you reject bad ones before they cost you. No signals. No profit guarantee. Just the truth, on paper first.") + `
+ <div class="grid">
+  <div class="card"><h3>Free — forever</h3><div class="big">₹0</div><div class="sub">Strategy Builder + Validator, credit-spread guard, pre-trade rule check, rationale check, paper record. <b>Safety tools stay free — always.</b></div><p style="margin-top:12px"><a class="btn" style="display:inline-block" href="#builder">▶ Test a strategy — free</a></p></div>
+  <div class="card"><h3>Pro — planned</h3><div class="big">₹199<span style="font-size:16px">/month</span></div><div class="sub">Saved strategies + compare view, unlimited validations with history, weekly pattern digest (your mistakes, not market predictions). <b>Not live yet — no payment is taken on this site today.</b></div></div>
+ </div>
+ <div class="card" style="margin-top:16px"><h3>Join the Pro waitlist</h3>
+  <p class="sub" style="font-size:15px">Pro launches only if enough traders want it. Leave your email to be counted. Honest note: there is no email server yet, so your address is saved <b>only in this browser</b> (localStorage) — nothing is sent anywhere. When a real waitlist opens, this page will say so.</p>
+  <div class="grid"><div class="card"><label>Email<input id="wlEmail" type="email" placeholder="you@example.com" autocomplete="email"></label></div></div>
+  <button class="btn" id="wlBtn">Count me in</button>
+  <div id="wlOut" aria-live="polite"></div>
+ </div>
+ <div class="note">Proof, not promises: ${D.candidatesTested.toLocaleString("en-IN")} strategy candidates tested — 0 passed all gates. Paper record ${TA.signed(P.net)} over ${P.trades} trades, shown not hidden. Educational tool, not financial advice; we are not SEBI-registered. Paper only, live orders OFF.</div>`,
 
 position: () => hero("POSITION SIZE", "How much can you safely buy?", "Position size = (Capital × Risk %) ÷ distance from entry to stop-loss. This keeps one bad trade from hurting the account.") + `
  <div class="grid">
