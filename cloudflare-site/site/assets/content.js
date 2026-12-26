@@ -186,7 +186,7 @@
         ])),
 
     pricing:
-      sec("Who this is for", "One customer, one problem",
+      sec("Who this is for", "One customer. One problem. One tool.",
         cards([
           ["Small-capital F&O traders", "You trade NIFTY options with ₹1,000–₹50,000 and charges decide whether you survive."],
           ["Burned by signal sellers?", "No signals here, no sure-shot calls. A tool that grades your idea and shows its work."],
@@ -194,7 +194,7 @@
         ])) +
       sec("Free vs Pro", "Safety is never paywalled",
         table(["", "Free ₹0", "Pro ₹199/month (planned)"], [
-          ["Builder + 5-check Validator", "✓", "✓ unlimited + history"],
+          ["Builder + 5-check Validator", "✓ fair-use free", "✓ unlimited + history"],
           ["Guard, rule check, rationale check", "✓ free forever", "✓"],
           ["Saved strategies + compare", "—", "✓"],
           ["Weekly pattern digest", "—", "✓ your mistakes, not predictions"],
