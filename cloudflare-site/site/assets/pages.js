@@ -96,7 +96,7 @@ breakeven: () => hero("OPTION BREAKEVEN & RUIN", "Know the maths before buying o
   <div class="card"><label>Lot size<input id="beLot" type="number" value="65"></label></div>
  </div>
  <button class="btn" id="beBtn">Calculate breakeven</button><div id="beOut"></div>
- <div class="note">At ₹${D.capitalPlan.toLocaleString("en-IN")} capital, one ATM NIFTY lot costs roughly ₹5,054–8,947 in premium — more than the whole capital on most days. That is why this plan is paper-only until capital and proof grow.</div>
+ <div class="note">At ₹${D.capitalPlan.toLocaleString("en-IN")} capital, one ATM NIFTY lot premium is a large fraction of — or larger than — the whole capital on most days. That is why this plan is paper-only until capital and proof grow.</div>
  <h3 class="step">Credit Spread Guard — paper calculator</h3>
  <p class="sub" style="font-size:15px">Defined-risk credit spreads only. Type the premiums yourself — they are <b>not live prices</b>. The guard checks capital fit, estimated costs, expiry day and the 10:15–11:30 IST entry window. It cannot place orders. Lot sizes checked Dec 2026: NIFTY 65 (Tuesday expiry), SENSEX 20 for Dec 2026 expiries / 25 from Jan 2027 (Thursday expiry) — exchanges revise these, so verify the contract first. Small credit spreads are often rejected by the 15% cost guard — that is the point; try wider widths or a ₹0 brokerage preset to see the impact.</p>
  <div class="grid">
@@ -150,7 +150,7 @@ reality: () => hero("REALITY CHECK", "Charges decide who survives", "Most small 
   <div class="card"><label>Capital (₹)<input id="rcCap" type="number" value="${D.capitalPlan}"></label></div>
  </div>
  <button class="btn" id="rcBtn">Show the real cost</button><div id="rcOut"></div>
- <div class="note">100 trades a day at approx ₹61 charges is about ₹6,100 a day in charges alone — more than the whole ₹${D.capitalPlan.toLocaleString("en-IN")} capital. High-frequency mode stays paper-only to measure charges.</div>`,
+ <div class="note">100 trades a day at approx ₹${D.chargePerTrade} charges is about ₹${(100*D.chargePerTrade).toLocaleString("en-IN")} a day in charges alone — more than the whole ₹${D.capitalPlan.toLocaleString("en-IN")} capital. High-frequency mode stays paper-only to measure charges.</div>`,
 
 testlab: () => hero("TEST LAB", "Is the result real, or luck?", "A strategy must survive out-of-sample testing: tuned on old data, judged on data it never saw. Fewer than 100 trades is an anecdote, not proof.") + `
  <div class="grid">

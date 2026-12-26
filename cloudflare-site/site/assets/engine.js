@@ -398,7 +398,7 @@ window.TA = (() => {
       const val=Math.max(0,shortExit-longExit)+2*slipPts, gross=(pos.credit-val)*lot;
       const costs=spreadCosts(pos.longPremEntry+shortExit,pos.shortPremEntry+longExit,lot,0,20,o.instrument||"NIFTY").total;
       trades.push({in:pos.t,out:b.t,shortK:pos.shortK,longK:pos.longK,credit:+pos.credit.toFixed(2),closeVal:+val.toFixed(2),gross,charges:costs,net:gross-costs,why:"Test ended",synthetic:true}); }
-    const split=trades.length>=5?Math.floor(trades.length*0.6):Math.floor(trades.length/2); // <5 trades: no meaningful OOS
+    const split=trades.length>=5?Math.floor(trades.length*0.6):trades.length; // <5 trades: no meaningful OOS, all in-sample
     const agg=ts=>({trades:ts.length,net:ts.reduce((a,t)=>a+t.net,0),won:ts.filter(t=>t.net>0).length});
     const all=agg(trades), oos=agg(trades.slice(split));
     let eq=0,peak=0,worst=0; trades.forEach(t=>{eq+=t.net;peak=Math.max(peak,eq);worst=Math.min(worst,eq-peak);});
