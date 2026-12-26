@@ -594,30 +594,6 @@ footer{
   .card,.hero,.topbar{background:linear-gradient(155deg,#1a2540,#0c142a)}
 }
 
-/* Memecoin Bot desktop dashboard preview */
-.mb-top{display:flex;justify-content:space-between;align-items:center;gap:14px;margin-bottom:14px}
-.mb-sim{color:#ffd479;border:1px solid #ffd47966;background:#ffd47914;padding:10px 18px;border-radius:12px;font-weight:550;letter-spacing:.06em}
-.mb-bal{margin-left:auto;text-align:right;color:#9fb2d8;font-size:11px;letter-spacing:.08em}.mb-bal b{display:block;color:#fff;font-size:26px}.mb-bal small{color:#7f93b8}
-.mb-grid{display:grid;grid-template-columns:300px minmax(0,1fr) 340px;gap:14px;align-items:stretch}
-.mb-panel{margin:0}.mb-head{display:flex;justify-content:space-between;gap:10px;align-items:start}
-.mb-token{font-size:19px;margin:12px 0}.mb-token small{display:block;color:#9fb2d8;font-size:12px}
-.mb-price{display:flex;align-items:baseline;gap:8px;white-space:nowrap;font-size:clamp(24px,2vw,32px)}.mb-price .up{font-size:15px;white-space:nowrap}
-.mb-buysell{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0}.mb-buysell button{min-height:48px;border:0;border-radius:12px;background:linear-gradient(135deg,#20d9a0,#0a7d4f);color:#fff;font-weight:650;opacity:.55}.mb-buysell .sell{background:linear-gradient(135deg,#ff5c7a,#8f1d35)}
-.mb-exec label{display:block;color:#9fb2d8;font-size:13px}.mb-exec input{width:100%;margin-top:6px}
-.mb-row{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid #ffffff14;color:#c9d6f0}
-.mb-wide{width:100%;margin-top:14px;opacity:.65}.mb-toggle{width:58px;height:23px;border-radius:99px;background:#2a3448;position:relative;opacity:.75;color:#8fa0bd;font-size:10px;font-weight:550;letter-spacing:.08em;display:inline-flex;align-items:center;justify-content:flex-end;padding-right:8px}.mb-toggle:after{content:"";position:absolute;left:3px;top:3px;width:17px;height:17px;border-radius:50%;background:#7f93b8}
-.mb-radar{position:relative;aspect-ratio:1;max-height:560px;margin:8px auto;width:min(100%,560px);border-radius:50%;background:radial-gradient(circle,#20d9a014 0 18%,transparent 19%),repeating-radial-gradient(circle,transparent 0 52px,#20d9a02b 53px 54px),radial-gradient(circle at 50% 50%,#0d2b33,#07101f 72%);border:1px solid #20d9a055;overflow:hidden}
-.mb-sweep{position:absolute;inset:0;background:conic-gradient(from 0deg,#20d9a055,transparent 18%);animation:mb-spin 5s linear infinite}
-@keyframes mb-spin{to{transform:rotate(360deg)}}
-.mb-center{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);text-align:center;font-size:34px}.mb-center b{display:block;font-size:15px;color:#fff}.mb-center span{font-size:13px}
-.mb-node{position:absolute;z-index:2;min-width:58px;transform:translate(-50%,-50%);text-align:center;color:#fff;font-size:12px;line-height:1.25;white-space:nowrap;text-shadow:0 2px 8px #000}.mb-node i{display:block;color:#20d9a0;font-size:20px;font-style:normal}.mb-node span{display:block;color:#20d9a0;white-space:nowrap}
-.mb-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;color:#9fb2d8}.mb-stats b{display:block;color:#fff;font-size:19px;margin-top:4px}
-.mb-svg{width:100%;height:auto;overflow:hidden;background:#07101f88;border:1px solid #ffffff14;border-radius:14px;margin:12px 0}
-.mb-book{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}.mb-book p{color:#c9d6f0;font-size:13px}
-.mb-log{margin-top:14px}.up{color:#20d9a0}.down{color:#ff5c7a}
-@media(max-width:1100px){.mb-grid{grid-template-columns:260px minmax(0,1fr)}.mb-chart{grid-column:1/-1}}
-@media(max-width:760px){.mb-grid{grid-template-columns:1fr}.mb-chart,.mb-log{display:none}.mb-top{align-items:flex-start}.mb-bal b{font-size:20px}.mb-sim{font-size:12px;padding:8px 10px}.mb-node{font-size:10px}.mb-stats{grid-template-columns:1fr 1fr 1fr;font-size:12px}}
-
 /* clarity: working vs info */
 .nav-legend{margin:4px 8px 10px;font-size:12px;color:var(--muted);line-height:1.9}
 .nav-badge{margin-left:auto;flex:0 0 auto;font-size:9px;font-weight:600;letter-spacing:.08em;padding:2px 7px;border-radius:99px;border:1px solid}

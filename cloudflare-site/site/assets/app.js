@@ -1,8 +1,8 @@
 /* TradeALGO app — router + page buttons. Naya page jodna ho:
    1) index.html sidebar me link, 2) pages.js me page, 3) yahan bind (agar button hai). */
 const $ = id => document.getElementById(id);
-const NAV = ["how","build","desk","position","journal","practice","breakeven","backtest","reality","testlab","research","builder","aiagent","memebot","paper","markets","profile","feedback","live"];
-const INFO_PAGES = ["how","build","profile","live","memebot"];
+const NAV = ["how","build","desk","position","journal","practice","breakeven","backtest","reality","testlab","research","builder","aiagent","paper","markets","profile","feedback","live"];
+const INFO_PAGES = ["how","build","profile","live"];
 const DO_THIS = {
  desk:"Start here: <b>1)</b> Test an idea in Strategy Builder <b>2)</b> See the Paper Trading record <b>3)</b> Ask the AI Agent a question. The price and chart below are for viewing only.",
  how:"Info page — just read. There is nothing to run here.",
@@ -17,7 +17,6 @@ const DO_THIS = {
  research:"Nothing to do — the market condition loads by itself. Just read.",
  builder:"<b>Step 1</b> pick an idea, <b>Step 2</b> money and risk, <b>Step 3</b> press <b>RUN THE TEST</b>.",
  aiagent:"Write your question, then press <b>Ask AI</b>. Answers may be in Hinglish if you ask in Hinglish.",
- memebot:"Info / UI preview — the bot is not built yet, so the buttons are disabled.",
  paper:"Read the 90-day paper record, then use the pre-trade rule check before any paper trade.",
  markets:"Nothing to do — the price and chart load by themselves. Press Refresh for the latest data.",
  profile:"Info page — read your paper record and plan.",
@@ -398,7 +397,6 @@ const BIND = {
     };
   },
   testlab() { $("tlBtn").onclick = () => runAll("tlOut", ["normal"]); },
-  memebot() {},
   research() { indicators("rsGrid", true); },
   aiagent() {
     indicators("aiOut", false);
