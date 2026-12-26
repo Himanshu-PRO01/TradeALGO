@@ -167,6 +167,8 @@ async function runAll(outId, risks) {
    Data stays labelled Delayed everywhere — this only re-fetches it. */
 function startAgeTimer(ageId) {
   const ageEl = $(ageId);
+  if (!ageEl || !document.body.contains(ageEl)) return; // stale caller from a page already left — don't clobber the live timer
+  if (window._ageTimer) { clearInterval(window._ageTimer); window._ageTimer = null; }
   const paint = () => {
     if (!ageEl || !document.body.contains(ageEl)) return;
     ageEl.textContent = TA.marketOpen()
@@ -177,6 +179,7 @@ function startAgeTimer(ageId) {
   window._ageTimer = setInterval(paint, 1000);
 }
 function pollInto(priceId, metaId, statusId, chartId, chartMetaId) {
+  if (!$(priceId)) return; // stale caller — don't start (or clobber) a poll for a page that's gone
   TA.startLivePolling(cs => {
     if (!$(priceId)) return; // navigated away mid-poll
     const last = cs[cs.length - 1], open = TA.marketOpen();
@@ -217,7 +220,7 @@ const BIND = {
       TA.attachChartHover(chart);
       TA.pulseLatestCandle(chart);
       $("lmChartMeta").textContent = TA.source + " · last candle " + TA.fmtTime(cs[cs.length-1].t) + " IST";
-      if (!window._ageTimer) startAgeTimer("lmAge");
+      startAgeTimer("lmAge");
       pollInto("lmPrice", "lmMeta", "lmStatus", "lmChart", "lmChartMeta");
     }).catch(() => { $("lmChartMeta").textContent = "Chart data could not load. No fake chart is shown."; });
     go();

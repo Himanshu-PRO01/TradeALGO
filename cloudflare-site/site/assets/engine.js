@@ -61,12 +61,14 @@ window.TA = (() => {
     ];
     try {
       candles = await Promise.any(tries.map(([u, p]) => tryFetch(u, p)));
+      _lastFetchAt = Date.now(); // set at load so the age timer never flashes "never"
       saveCache(candles);
       return candles;
     } catch (e) {
       const cached = readCache();
       if (cached) {
         candles = cached.candles;
+        _lastFetchAt = cached.at || 0; // honest age: when the cached data was actually fetched
         source = "Cached real data (saved " + new Date(cached.at).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) + " IST) — live feed not available right now";
         return candles;
       }
@@ -298,7 +300,7 @@ window.TA = (() => {
     if (!visible.length) return;
     try {
       const cs = await loadData(); // cached, resolves fast
-      visible.forEach(c => drawChart(c, cs, { animate: false })); // no animation on resize
+      visible.forEach(c => { drawChart(c, cs, { animate: false }); pulseLatestCandle(c); }); // no animation on resize; pulse follows new geometry
     } catch (e) {}
   }
 

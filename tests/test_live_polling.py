@@ -54,3 +54,38 @@ def test_no_live_label_added():
     assert not re.search(r'\bLIVE\b', app)
     # Delayed labelling stays in the refresh path.
     assert 'Delayed · auto-refresh every 60s' in app
+
+
+def test_age_timer_double_start_guard():
+    # A: startAgeTimer clears any existing timer and ignores stale callers,
+    # so fast desk<->markets navigation can't orphan a 1s interval.
+    a = read('cloudflare-site/site/assets/app.js')
+    fn = a[a.index('function startAgeTimer'):a.index('function pollInto')]
+    assert 'if (!ageEl || !document.body.contains(ageEl)) return;' in fn
+    assert 'clearInterval(window._ageTimer)' in fn
+    # Both callers symmetric now (no one-sided guard).
+    assert 'startAgeTimer("mktAge")' in a and 'startAgeTimer("lmAge")' in a
+    assert 'if (!window._ageTimer) startAgeTimer' not in a
+
+
+def test_pollinto_stale_caller_guard():
+    # B: pollInto must not start/clobber polling for a page already left.
+    a = read('cloudflare-site/site/assets/app.js')
+    fn = a[a.index('function pollInto'):a.index('const BIND')]
+    assert fn.index('if (!$(priceId)) return;') < fn.index('TA.startLivePolling(')
+
+
+def test_resize_repositions_pulse():
+    # C: resize redraw also moves the pulse dot to the new geometry.
+    e = read('cloudflare-site/site/assets/engine.js')
+    fn = e[e.index('async function redrawVisibleCharts'):e.index('function pulseLatestCandle')]
+    assert 'pulseLatestCandle(c)' in fn
+
+
+def test_fetch_time_set_at_load_no_never_flash():
+    # D: _lastFetchAt is set when data loads (cached: cache's own time),
+    # so the age timer never paints "updated never" on first paint.
+    e = read('cloudflare-site/site/assets/engine.js')
+    load = e[e.index('async function loadData'):e.index('const istNow')]
+    assert '_lastFetchAt = Date.now();' in load
+    assert '_lastFetchAt = cached.at || 0;' in load
