@@ -2,7 +2,7 @@
    1) index.html sidebar me link, 2) pages.js me page, 3) yahan bind (agar button hai). */
 const $ = id => document.getElementById(id);
 const NAV = ["how","build","desk","position","journal","practice","breakeven","backtest","reality","testlab","research","builder","aiagent","memebot","paper","markets","profile","feedback","live"];
-const INFO_PAGES = ["how","build","paper","profile","live","memebot"];
+const INFO_PAGES = ["how","build","profile","live","memebot"];
 const DO_THIS = {
  desk:"Start here: <b>1)</b> Test an idea in Strategy Builder <b>2)</b> See the Paper Trading record <b>3)</b> Ask the AI Agent a question. The price and chart below are for viewing only.",
  how:"Info page — just read. There is nothing to run here.",
@@ -18,7 +18,7 @@ const DO_THIS = {
  builder:"<b>Step 1</b> pick an idea, <b>Step 2</b> money and risk, <b>Step 3</b> press <b>RUN THE TEST</b>.",
  aiagent:"Write your question, then press <b>Ask AI</b>. Answers may be in Hinglish if you ask in Hinglish.",
  memebot:"Info / UI preview — the bot is not built yet, so the buttons are disabled.",
- paper:"Info page — read the 90-day paper record. No trading happens here.",
+ paper:"Read the 90-day paper record, then use the pre-trade rule check before any paper trade.",
  markets:"Nothing to do — the price and chart load by themselves. Press Refresh for the latest data.",
  profile:"Info page — read your paper record and plan.",
  feedback:"Pick a page, write your message, then press the button.",
@@ -29,6 +29,43 @@ document.querySelectorAll("#nav a").forEach(a=>{
   a.insertAdjacentHTML("beforeend", `<span class="nav-badge ${info?"info":"work"}">${info?"INFO":"WORKING"}</span>`);
 });
 
+
+
+/* Pre-trade compliance check: Nvidia coach, oracle nahi.
+   Sirf stated rules vs stated facts — prediction bilkul nahi. */
+function bindCompliance(pre) {
+  const btn = $(pre + "CompBtn"); if (!btn) return;
+  btn.onclick = async () => {
+    const out = $(pre + "CompOut");
+    const trade = $(pre + "CompTrade").value.trim();
+    if (!trade) { out.innerHTML = `<div class="note">Pehle proposed paper trade likho, phir rule check karo.</div>`; return; }
+    btn.disabled = true; out.innerHTML = `<div class="note">Rules check ho rahe hain…</div>`;
+    try {
+      const r = await fetch("/api/ai", { method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ mode: "compliance",
+          rules: { dailyMaxLoss: window.TA_DATA.rules.dailyMaxLoss,
+                   dailyProfitLock: window.TA_DATA.rules.dailyProfitLock,
+                   maxTradesPerDay: 1, noExpiryDay: true, neverAverageDown: true },
+          account: { pnlToday: +$(pre + "CompPnl").value || 0,
+                     tradesToday: +$(pre + "CompTrades").value || 0,
+                     isExpiryDay: $(pre + "CompExpiry").checked },
+          trade: { description: trade,
+                   maxLoss: +$(pre + "CompMaxLoss").value || 0,
+                   averagingDown: $(pre + "CompAvg").checked } }) });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok || !j.compliance) throw new Error(j.error || "AI unavailable");
+      const c = j.compliance;
+      out.innerHTML = `<div class="note">${c.allowed
+        ? "✅ <b>Within your stated rules.</b> Paper only — ye profit ki guarantee nahi hai."
+        : "⛔ <b>Rule violation — ye paper trade mat lo.</b>"}
+        ${c.violations && c.violations.length ? "<br>" + c.violations.map(v => "• " + escapeHTML(v)).join("<br>") : ""}
+        <br>${escapeHTML(c.reason || "")}
+        <br><span class="sub">${escapeHTML(j.label || "Rule check only — no prediction, paper only")}</span></div>`;
+    } catch (e) {
+      out.innerHTML = `<div class="note">Rule check abhi nahi ho paya (${escapeHTML(e.message || "error")}). Apne rules khud dobara padho — bina check ke trade mat lo.</div>`;
+    } finally { btn.disabled = false; }
+  };
+}
 
 function route() {
   let h = (location.hash || "#desk").slice(1);
@@ -154,7 +191,9 @@ const BIND = {
       rows.unshift({ date: $("jDate").value || new Date().toISOString().slice(0,10), inst: $("jInst").value || "—", pnl: +$("jPnl").value || 0, note: $("jNote").value || "" });
       localStorage.setItem(KEY, JSON.stringify(rows)); render();
     };
+    bindCompliance("j");
   },
+  paper() { bindCompliance("p"); },
   practice() {
     let price = null, pos = null, bal = 10000;
     priceInto("prPrice", "prMeta").then(cs => { price = cs[cs.length-1].c; }).catch(() => {});

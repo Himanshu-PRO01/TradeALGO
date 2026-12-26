@@ -219,6 +219,73 @@ function extractBalancedJson(text, isValid) {
   }
 }
 
+/* ---- Compliance checker (coach, not oracle) ----
+   Nvidia sirf user ke stated rules ko stated facts se check karta hai.
+   Prediction, signal ya profit promise bilkul nahi. Deterministic
+   guardrails LLM verdict ko override kar sakte hain (fail-closed):
+   daily stop / profit lock / trade count / expiry / averaging-down
+   jaise hard rules code me bhi check hote hain, sirf model par nahi. */
+function isComplianceCandidate(o) {
+  if (!o || typeof o !== "object" || Array.isArray(o)) return false;
+  if (typeof o.allowed !== "boolean") return false;
+  if (!Array.isArray(o.violations) || o.violations.some(v => typeof v !== "string")) return false;
+  return typeof o.reason === "string" && o.reason.trim().length > 0;
+}
+function complianceNum(v, fallback, lo, hi) {
+  const n = Number(v);
+  return Number.isFinite(n) ? Math.min(hi, Math.max(lo, n)) : fallback;
+}
+function normalizeComplianceInput(body) {
+  const rules = (body && body.rules) || {}, account = (body && body.account) || {}, trade = (body && body.trade) || {};
+  return {
+    rules: {
+      dailyMaxLoss: complianceNum(rules.dailyMaxLoss, 300, 1, 1000000),
+      dailyProfitLock: complianceNum(rules.dailyProfitLock, 250, 0, 1000000),
+      maxTradesPerDay: Math.floor(complianceNum(rules.maxTradesPerDay, 1, 1, 50)),
+      maxRiskPerTrade: complianceNum(rules.maxRiskPerTrade, 0, 0, 1000000),
+      noExpiryDay: rules.noExpiryDay !== false,
+      neverAverageDown: rules.neverAverageDown !== false
+    },
+    account: {
+      pnlToday: complianceNum(account.pnlToday, 0, -1000000, 1000000),
+      tradesToday: Math.floor(complianceNum(account.tradesToday, 0, 0, 1000)),
+      isExpiryDay: account.isExpiryDay === true
+    },
+    trade: {
+      description: String(trade.description || trade.instrument || "").trim().slice(0, 300),
+      maxLoss: complianceNum(trade.maxLoss, 0, 0, 1000000),
+      isExpiryDay: trade.isExpiryDay === true,
+      averagingDown: trade.averagingDown === true
+    }
+  };
+}
+function deterministicComplianceViolations(input) {
+  const { rules, account, trade } = input, out = [];
+  if (account.pnlToday <= -rules.dailyMaxLoss)
+    out.push("Daily max loss already hit: Rs" + Math.abs(account.pnlToday) + " lost vs Rs" + rules.dailyMaxLoss + " cap — stop for today.");
+  else if (account.pnlToday < 0 && trade.maxLoss > 0 && -account.pnlToday + trade.maxLoss > rules.dailyMaxLoss)
+    out.push("Worst case breaks daily cap: Rs" + Math.abs(account.pnlToday) + " already lost + Rs" + trade.maxLoss + " max loss exceeds Rs" + rules.dailyMaxLoss + " daily max loss.");
+  if (rules.dailyProfitLock > 0 && account.pnlToday >= rules.dailyProfitLock)
+    out.push("Daily profit lock reached: +Rs" + account.pnlToday + " vs +Rs" + rules.dailyProfitLock + " lock — stop and keep the profit.");
+  if (account.tradesToday >= rules.maxTradesPerDay)
+    out.push("Trade limit reached: " + account.tradesToday + " trade(s) today vs max " + rules.maxTradesPerDay + " per day.");
+  if (rules.noExpiryDay && (account.isExpiryDay || trade.isExpiryDay))
+    out.push("Expiry-day trade blocked by your no-expiry-day rule.");
+  if (rules.neverAverageDown && trade.averagingDown)
+    out.push("Averaging down blocked by your never-average-down rule.");
+  if (rules.maxRiskPerTrade > 0 && trade.maxLoss > rules.maxRiskPerTrade)
+    out.push("Max loss Rs" + trade.maxLoss + " exceeds your per-trade risk cap Rs" + rules.maxRiskPerTrade + ".");
+  return out;
+}
+function compliancePrompt(input) {
+  return "You are a rule-compliance checker, not an advisor and not a predictor. " +
+    "Check ONLY whether the proposed paper trade violates the user's stated rules, using ONLY the facts below. " +
+    "Never predict market direction, never promise profit, never suggest a different trade. " +
+    "Facts: " + JSON.stringify(input) + " " +
+    "Reply ONLY valid JSON, no markdown: {\"allowed\":true|false,\"violations\":[\"each broken rule, short\"],\"reason\":\"max 40 words\"}. " +
+    "If no stated rule is broken, allowed=true and violations=[].";
+}
+
 async function aiApi(request, env) {
   if (request.method !== "POST") return aiJson({ error: "Method not allowed" }, 405);
   const url = new URL(request.url);
@@ -238,17 +305,22 @@ async function aiApi(request, env) {
     body = JSON.parse(text || "{}");
   } catch { return aiJson({ error: "Invalid JSON" }, 400); }
 
-  const question = String(body.question || body.message || "").trim();
+  const complianceMode = body.mode === "compliance";
+  const question = String(body.question || body.message || (complianceMode ? "compliance check" : "")).trim();
   const context = String(body.context || "").trim().slice(0, 1200);
   if (question.length < 3) return aiJson({ error: "Please write your question first." }, 400);
   if (question.length > 800) return aiJson({ error: "Question too long (max 800 characters)" }, 413);
 
   const strategyMode = body.mode === "strategy";
+  const complianceInput = complianceMode ? normalizeComplianceInput(body) : null;
+  if (complianceMode && !complianceInput.trade.description)
+    return aiJson({ error: "Describe the proposed paper trade first." }, 400);
+  const hardViolations = complianceMode ? deterministicComplianceViolations(complianceInput) : [];
   const capIn = Math.min(100000, Math.max(1000, Number(body.capital) || 10000));
   const instIn = body.instrument === "NIFTY" ? "NIFTY" : "SENSEX";
   const deadline = Date.now() + 22000; // overall cap: pehle 25s x 6 models = 150s timeout hota tha
   const stratPrompt = "Generate ONE defined-risk credit-spread paper strategy idea for " + instIn + " with capital Rs" + capIn + ". Reply ONLY valid JSON, no markdown: {\"name\":string,\"direction\":\"bull_put\"|\"bear_call\",\"otmSteps\":1-4,\"widthSteps\":1-4,\"ivPct\":8-30,\"holdBars\":6-60,\"stopPctOfMaxLoss\":20-80,\"targetPctOfCredit\":30-90,\"rationale\":\"max 40 words, no profit promise\"}. Paper only, unproven, max loss must fit capital.";
-  const userText = strategyMode ? stratPrompt : context
+  const userText = complianceMode ? compliancePrompt(complianceInput) : strategyMode ? stratPrompt : context
     ? "TradeALGO context (only these numbers may be used):\n" + context + "\n\nUser question:\n" + question
     : question;
   // Free hosted models badalte rehte hain (purana llama-3.1-8b Aug 2026 me
@@ -279,7 +351,7 @@ async function aiApi(request, env) {
           { role: "system", content: AI_SYSTEM_PROMPT + (isNemotron ? " /no_think" : "") },
           { role: "user", content: userText + (isNemotron ? "\n/no_think" : "") }
         ],
-        temperature: strategyMode ? 0.7 : 0.4,
+        temperature: complianceMode ? 0.2 : strategyMode ? 0.7 : 0.4,
         max_tokens: strategyMode ? 550 : 350,
         stream: false
       };
@@ -306,6 +378,20 @@ async function aiApi(request, env) {
       const parsed = parseAiBody(raw);
       const answer = parsed.streamed || extractAiAnswer(parsed.json);
       attempts.push({ model, status: r.status, ...aiDebugShape(parsed.json, raw, parsed.kind) });
+      if (answer && complianceMode) {
+        const jsonText = extractBalancedJson(answer, isComplianceCandidate);
+        let verdict = null; try { verdict = jsonText && JSON.parse(jsonText); } catch {}
+        if (verdict) {
+          const violations = [...new Set([...hardViolations,
+            ...verdict.violations.map(v => String(v).slice(0, 160))])].slice(0, 6);
+          const allowed = verdict.allowed === true && violations.length === 0;
+          return aiJson({ compliance: { allowed, violations,
+              reason: String(verdict.reason).slice(0, 240) },
+            source: "Nvidia AI + deterministic rule guard", model,
+            label: "Rule check only — no prediction, paper only, no profit guarantee" });
+        }
+        break; // bad JSON: agla model
+      }
       if (answer && strategyMode) {
         const jsonText = extractBalancedJson(answer, isStrategyCandidate);
         let strat = null; try { strat = jsonText && JSON.parse(jsonText); } catch {}
@@ -319,6 +405,10 @@ async function aiApi(request, env) {
     finally { clearTimeout(timer); }
     }
   }
+  if (complianceMode && hardViolations.length)
+    return aiJson({ compliance: { allowed: false, violations: hardViolations.slice(0, 6),
+        reason: "Blocked by your stated rules (deterministic check; AI explanation unavailable)." },
+      source: "Deterministic rule guard", label: "Rule check only — no prediction, paper only, no profit guarantee" });
   return aiJson({ error: "AI service unavailable right now", upstreamStatus, debug: attempts[attempts.length - 1] || null, attempts }, 502);
 }
 
