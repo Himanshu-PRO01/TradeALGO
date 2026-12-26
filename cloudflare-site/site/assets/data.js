@@ -19,6 +19,8 @@ window.TA_DATA = {
   rules: { dailyMaxLoss: 300, dailyProfitLock: 250 },
   capitalPlan: 5000,
   strategiesInRepo: 11,
-  candidatesTested: 1277,
+  candidatesTested: 1277,   // curated strategy candidates in the repo record — the headline number
+  variantsTested: 1512000,  // approx parameter variants swept by the half-hourly simulator (run116, 27 Dec 2026) — variants, NOT distinct strategies; never market this as "15 lakh strategies"
+  variantsAsOf: "27 Dec 2026",
   chargePerTrade: 61   // approx round-trip charges ₹, page par label ke saath dikhta hai
 };
