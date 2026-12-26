@@ -62,3 +62,18 @@ def test_ai_js_has_rationale_mode():
     assert 'id="csRationale"' in pages and 'id="csReasonBtn"' in pages
     assert 'mode: "rationale"' in app and 'NIFTY-only' in app
     assert 'parseRationaleCheck' in app and 'marketSummary' in app
+
+def test_json_modes_bypass_word_cap_and_rationale_button_disables():
+    """DeepSeek review: compliance/rationale JSON must not hit the 120-word
+    chat cap (verbose compliance could 502); rationale button must not
+    double-fire while the AI call is in flight."""
+    for f in ['cloudflare-site/site/functions/api/ai.js', 'cloudflare-site/site/_worker.js']:
+        s = (ROOT / f).read_text()
+        assert 'const jsonMode = strategyMode || complianceMode || rationaleMode;' in s, f
+        assert 'parseAiBody(raw, jsonMode)' in s, f
+        assert 'extractAiAnswer(parsed.json, jsonMode)' in s, f
+        assert 'parseAiBody(raw, strategyMode)' not in s, f
+    app = (ROOT / 'cloudflare-site/site/assets/app.js').read_text()
+    handler = app[app.index('$("csReasonBtn").onclick'):app.index('backtest() {')]
+    assert 'btn.disabled = true;' in handler
+    assert 'finally {\n        btn.disabled = false;' in handler

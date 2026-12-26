@@ -141,8 +141,8 @@ def test_ai_strategy_mode_bypasses_120_word_cap():
     # in strategy mode; normal mode cap still applies.
     for f in ['cloudflare-site/site/functions/api/ai.js','cloudflare-site/site/_worker.js']:
         s=(ROOT/f).read_text()
-        assert 'extractAiAnswer(parsed.json, strategyMode)' in s, f
-        assert 'parseAiBody(raw, strategyMode)' in s, f
+        assert 'extractAiAnswer(parsed.json, jsonMode)' in s, f
+        assert 'parseAiBody(raw, jsonMode)' in s, f
         fn=s[s.index('function textFromAiValue'):s.index('async function aiApi')]
         script=(fn+
           "\nconst filler=Array(170).fill('word').join(' ');"

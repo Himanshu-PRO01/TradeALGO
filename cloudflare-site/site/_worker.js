@@ -368,6 +368,7 @@ async function aiApi(request, env) {
 
   const strategyMode = body.mode === "strategy";
   const rationaleMode = body.mode === "rationale";
+  const jsonMode = strategyMode || complianceMode || rationaleMode;
   const complianceInput = complianceMode ? normalizeComplianceInput(body) : null;
   if (complianceMode && !complianceInput.trade.description)
     return aiJson({ error: "Describe the proposed paper trade first." }, 400);
@@ -453,8 +454,8 @@ async function aiApi(request, env) {
         return aiJson({ error: "AI service unavailable right now", upstreamStatus, debug: attempts[attempts.length - 1] || null, attempts }, 502);
       }
       const raw = await r.text().catch(() => "");
-      const parsed = parseAiBody(raw, strategyMode);
-      const answer = parsed.streamed || extractAiAnswer(parsed.json, strategyMode);
+      const parsed = parseAiBody(raw, jsonMode);
+      const answer = parsed.streamed || extractAiAnswer(parsed.json, jsonMode);
       attempts.push({ model, status: r.status, ...aiDebugShape(parsed.json, raw, parsed.kind) });
       if (answer && complianceMode) {
         const jsonText = extractBalancedJson(answer, isComplianceCandidate);
