@@ -13,6 +13,24 @@ const locked = (pill, title, text) => hero(pill, title, text) +
  `<div class="card" style="margin-top:16px"><span class="pill red">🔒 LOCKED</span>
   <p class="sub" style="font-size:15px">This section needs the owner's broker login, so it stays locked on the public site. No visitor can see account data or place any order from here. Live orders are OFF.</p></div>`;
 
+
+/* Compliance checker card — Journal aur Paper dono par. Nvidia coach hai,
+   oracle nahi: sirf stated rules vs stated facts, koi prediction nahi. */
+const complianceCard = (pre) => `
+ <div class="card" style="margin-top:16px"><h3>🛡 Pre-trade rule check (Nvidia AI)</h3>
+  <p class="sub" style="font-size:15px">Before a paper trade, check it against your own rules: daily max loss ₹${D.rules.dailyMaxLoss}, profit lock +₹${D.rules.dailyProfitLock}, max 1 trade/day, no expiry-day trades, never average down. This checks rules only — it does <b>not</b> predict the market or promise profit.</p>
+  <div class="grid">
+   <div class="card"><label>Proposed paper trade<input id="${pre}CompTrade" type="text" placeholder="SENSEX bull put spread, expiry Thursday"></label></div>
+   <div class="card"><label>Max loss of this trade (₹)<input id="${pre}CompMaxLoss" type="number" value="100" min="0"></label></div>
+   <div class="card"><label>Today's P/L so far (₹)<input id="${pre}CompPnl" type="number" value="0"></label></div>
+   <div class="card"><label>Trades already done today<input id="${pre}CompTrades" type="number" value="0" min="0"></label></div>
+   <div class="card"><label><input id="${pre}CompExpiry" type="checkbox"> Today is expiry day</label></div>
+   <div class="card"><label><input id="${pre}CompAvg" type="checkbox"> This averages down a losing position</label></div>
+  </div>
+  <button class="btn" id="${pre}CompBtn">Check my rules</button>
+  <div id="${pre}CompOut" aria-live="polite"></div>
+ </div>`;
+
 window.TA_PAGES = {
 desk: () => hero("TRADING DESK", "Test first. Risk later.", "TradeALGO tests NIFTY strategies on real market data, with brokerage and charges counted, before any real rupee is risked.") + `
  <div class="grid">
@@ -59,7 +77,7 @@ journal: () => hero("JOURNAL & REPORT", "Write every trade down", "Trades you ad
   <div class="card"><label>Lesson<input id="jNote" type="text" placeholder="What did you learn?"></label></div>
  </div>
  <button class="btn" id="jAdd">Add to journal</button>
- <div class="card" style="margin-top:16px"><h3>Your journal</h3><div id="jList"><p class="sub">No entries yet.</p></div></div>`,
+ <div class="card" style="margin-top:16px"><h3>Your journal</h3><div id="jList"><p class="sub">No entries yet.</p></div></div>` + complianceCard("j"),
 
 practice: () => hero("PRACTICE ROOM", "Practice with fake money", `Buy and sell NIFTY units at the real last price. Fake money only — charges of approx ₹${D.chargePerTrade} per round trip are counted so practice feels real.`) + `
  <div class="grid">
@@ -187,7 +205,7 @@ paper: () => hero("PAPER TRADING", "90-day paper record", "Real recorded paper t
    <tr><td>Expiry day trading</td><td>Never</td></tr>
    <tr><td>Real money</td><td>Only after paper proof + owner approval</td></tr>
   </table></div>
-  <p class="sub">Source: TradeALGO audit_logs, last recorded ${P.lastRecorded}. The record continues on trading days.</p></div>`,
+  <p class="sub">Source: TradeALGO audit_logs, last recorded ${P.lastRecorded}. The record continues on trading days.</p></div>` + complianceCard("p"),
 
 live: () => locked("LIVE TRADING", "Live trading", "Real-money trading. Hard-locked in code until paper proof and owner approval."),
 
