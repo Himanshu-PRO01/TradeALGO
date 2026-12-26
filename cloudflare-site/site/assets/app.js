@@ -187,14 +187,29 @@ const BIND = {
     };
     fitCard();
     ["csCap","csBuf","csExpiry"].forEach(id => $(id).addEventListener("input", fitCard));
+    // Spot source tracking: auto-filled spot is cleared on instrument
+    // switch; a manually typed spot is preserved.
+    let spotState = { value: "", source: "manual", instrument: null };
+    $("csSpot").addEventListener("input", () => {
+      spotState = { value: $("csSpot").value, source: "manual", instrument: null };
+    });
+    $("csInst").addEventListener("change", () => {
+      const next = TA.spotAfterInstrumentChange(spotState, $("csInst").value);
+      spotState = next;
+      if (next.cleared) {
+        $("csSpot").value = "";
+        $("csSpotMeta").textContent = "Instrument changed — auto-filled spot cleared. Tap \u201cUse spot\u201d to load the " + $("csInst").value + " delayed spot, or type it yourself.";
+      }
+    });
     $("csSpotBtn").onclick = async () => {
       const inst = $("csInst").value, dir = $("csDir").value;
       let spot = +$("csSpot").value, meta = "Manual spot typed by you — not live.";
-      if (!(spot > 0)) {
+      if (!(spot > 0) || spotState.source === "auto") {
         $("csSpotMeta").textContent = "Loading delayed spot…";
         try {
           const s = await TA.loadSpot(inst);
           spot = s.spot; $("csSpot").value = Math.round(spot);
+          spotState = { value: $("csSpot").value, source: "auto", instrument: inst };
           meta = inst + " spot " + TA.fmtINR(spot) + " as of " + TA.fmtTime(s.at) + " IST · " + s.label + ".";
         } catch (e) {
           $("csSpotMeta").textContent = "Delayed spot could not load — type the spot yourself above, then tap again. No fake price is shown.";
@@ -212,7 +227,7 @@ const BIND = {
         shortStrike: +$("csShortK").value, longStrike: +$("csLongK").value,
         shortPremium: +$("csShortP").value, longPremium: +$("csLongP").value,
         expiryISO: $("csExpiry").value || "",
-        broker: $("csBroker").value, brokerPerOrder: +$("csBrokerCustom").value,
+        broker: $("csBroker").value, brokerPerOrder: $("csBrokerCustom").value,
         planning: $("csPlanning").checked
       });
       const c = r.costs, row = (k, v) => `<tr><td>${k}</td><td>${TA.fmtINR(v, 2)}</td></tr>`;

@@ -71,3 +71,37 @@ def test_capital_fit_example_computed():
     assert n['instrument'] == 'NIFTY' and n['grossMaxLoss'] == 50*65 and n['fits']  # 3250 <= 7000
     r2 = run_js("window.TA.capitalFitExample(1000,0.7,'2026-12-31')")
     assert not r2[0]['fits'] and not r2[1]['fits']
+
+def test_zero_custom_brokerage_respected():
+    # Rs0/order is intentional: brokerage 0, not silently Rs20x4=80
+    r = run_js(f"window.TA.creditSpread({{...{BASE},broker:'custom',brokerPerOrder:'0'}},{NOW})")
+    assert r['perOrder'] == 0 and r['costs']['brokerage'] == 0
+    r_num = run_js(f"window.TA.creditSpread({{...{BASE},broker:'custom',brokerPerOrder:0}},{NOW})")
+    assert r_num['perOrder'] == 0 and r_num['costs']['brokerage'] == 0
+    # GST also drops with zero brokerage (no GST on brokerage component)
+    r20 = run_js(f"window.TA.creditSpread({{...{BASE},broker:'custom',brokerPerOrder:'20'}},{NOW})")
+    assert r20['costs']['brokerage'] == 80 and r['costs']['total'] < r20['costs']['total'] - 80
+
+def test_empty_or_invalid_custom_brokerage_falls_back():
+    for raw in ("''", "'abc'", "'-5'", "null", "undefined"):
+        r = run_js(f"window.TA.creditSpread({{...{BASE},broker:'custom',brokerPerOrder:{raw}}},{NOW})")
+        assert r['perOrder'] == 20, raw
+    assert run_js("window.TA.readPerOrderFee('15')") == 15
+    assert run_js("window.TA.readPerOrderFee(' 0 ')") == 0
+
+def test_auto_spot_cleared_on_instrument_switch_manual_preserved():
+    auto = "{value:'25820',source:'auto',instrument:'NIFTY'}"
+    r = run_js(f"window.TA.spotAfterInstrumentChange({auto},'SENSEX')")
+    assert r['cleared'] and r['value'] == '' and r['source'] == 'manual'
+    # same instrument: kept
+    r2 = run_js(f"window.TA.spotAfterInstrumentChange({auto},'NIFTY')")
+    assert not r2['cleared'] and r2['value'] == '25820'
+    # manual typed spot survives a switch
+    manual = "{value:'80000',source:'manual',instrument:null}"
+    r3 = run_js(f"window.TA.spotAfterInstrumentChange({manual},'NIFTY')")
+    assert not r3['cleared'] and r3['value'] == '80000'
+
+def test_app_wires_spot_source_and_raw_custom_fee():
+    app = (ROOT / 'cloudflare-site/site/assets/app.js').read_text()
+    assert 'spotAfterInstrumentChange' in app and '"csInst").addEventListener("change"' in app
+    assert 'brokerPerOrder: $("csBrokerCustom").value' in app  # raw string, '' stays empty not 0
