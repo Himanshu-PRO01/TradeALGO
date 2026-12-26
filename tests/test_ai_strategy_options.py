@@ -127,3 +127,31 @@ def test_ai_json_rejects_placeholder_name_string():
         out=subprocess.run(['node','-e',script],capture_output=True,text=True,timeout=30)
         assert out.returncode==0,out.stderr
         assert json.loads(out.stdout)['name']=='Real'
+
+
+def test_ai_transient_5xx_falls_through_to_next_model():
+    # Transient upstream 500/502/504 must try next model, not abort with 502.
+    for f in ['cloudflare-site/site/functions/api/ai.js','cloudflare-site/site/_worker.js']:
+        s=(ROOT/f).read_text()
+        assert '[400, 404, 410, 422, 500, 502, 503, 504].includes(r.status)' in s, f
+
+
+def test_ai_strategy_mode_bypasses_120_word_cap():
+    # Verbose strategy reply: JSON after >120 words must survive extraction
+    # in strategy mode; normal mode cap still applies.
+    for f in ['cloudflare-site/site/functions/api/ai.js','cloudflare-site/site/_worker.js']:
+        s=(ROOT/f).read_text()
+        assert 'extractAiAnswer(parsed.json, strategyMode)' in s, f
+        assert 'parseAiBody(raw, strategyMode)' in s, f
+        fn=s[s.index('function textFromAiValue'):s.index('async function aiApi')]
+        script=(fn+
+          "\nconst filler=Array(170).fill('word').join(' ');"
+          "\nconst body=JSON.stringify({choices:[{message:{content:filler+' {\"name\":\"Real\",\"direction\":\"bull_put\",\"otmSteps\":2}'}}]});"
+          "\nconst a=extractAiAnswer(JSON.parse(body), true);"
+          "\nconst strat=JSON.parse(extractBalancedJson(a,isStrategyCandidate));"
+          "\nconst capped=extractAiAnswer(JSON.parse(body));"
+          "\nconsole.log(JSON.stringify({name:strat.name,cappedWords:capped.split(/\\s+/).length}));")
+        out=subprocess.run(['node','-e',script],capture_output=True,text=True,timeout=30)
+        assert out.returncode==0,out.stderr
+        r=json.loads(out.stdout)
+        assert r['name']=='Real' and r['cappedWords']<=121, r
