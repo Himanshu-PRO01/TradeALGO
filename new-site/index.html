@@ -1,0 +1,887 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TradeALGO — The tool that tries to talk you OUT of bad trades</title>
+<meta name="description" content="Paper-only strategy testing for small-capital Indian traders. 1,277 strategy candidates tested, 0 passed. No profit guarantee. Live orders OFF.">
+<style>
+/* ===== 6 design tips applied =====
+   1. Visual hierarchy  — one huge number first (0 passed), everything else quiet
+   2. 8-point grid      — every space is a multiple of 8px
+   3. Type scale        — exactly 4 sizes: 14 / 16 / 24 / display
+   4. Full-bleed hero   — canvas chart fills the whole first screen
+   5. Layered glass     — translucent cards stacked over the chart, depth via blur+border
+   6. Ambient light     — soft indigo/violet/coral/gold glows behind everything */
+:root{
+  --bg:#070a14; --ink:#f2f4ff; --muted:#a7aecb; --line:rgba(255,255,255,.12);
+  --indigo:#6366f1; --violet:#a855f7; --coral:#fb7185; --gold:#f5c451; --green:#34d399; --red:#f87171;
+  --glass:rgba(255,255,255,.06); --glass2:rgba(255,255,255,.10);
+  --t-sm:14px; --t-md:16px; --t-lg:24px; --t-display:clamp(64px,18vw,160px);
+  --s1:8px; --s2:16px; --s3:24px; --s4:32px; --s6:48px; --s8:64px; --s12:96px;
+  --r:24px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--ink);font:400 var(--t-md)/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:hidden}
+a{color:inherit}
+.wrap{max-width:1120px;margin:0 auto;padding:0 var(--s3)}
+.num{font-variant-numeric:tabular-nums}
+small,.small{font-size:var(--t-sm);color:var(--muted)}
+h2{font-size:var(--t-lg);line-height:1.25;letter-spacing:-.01em}
+section{padding:var(--s12) 0;position:relative}
+.eyebrow{font-size:var(--t-sm);letter-spacing:.18em;text-transform:uppercase;color:var(--gold);font-weight:700;margin-bottom:var(--s2)}
+
+/* ambient light */
+.glow{position:absolute;border-radius:50%;filter:blur(90px);pointer-events:none;opacity:.55}
+.g1{width:560px;height:560px;background:radial-gradient(circle,#4f46e5,transparent 65%);top:-160px;left:-160px}
+.g2{width:480px;height:480px;background:radial-gradient(circle,#9333ea,transparent 65%);top:30%;right:-200px}
+.g3{width:420px;height:420px;background:radial-gradient(circle,#be123c,transparent 65%);bottom:-120px;left:20%}
+.g4{width:360px;height:360px;background:radial-gradient(circle,#b45309,transparent 65%);top:55%;left:-160px;opacity:.35}
+
+/* nav */
+nav{position:fixed;inset:0 0 auto 0;z-index:50;backdrop-filter:blur(16px);background:rgba(7,10,20,.55);border-bottom:1px solid var(--line)}
+nav .wrap{display:flex;align-items:center;gap:var(--s3);min-height:64px;flex-wrap:wrap;padding-top:var(--s1);padding-bottom:var(--s1)}
+.logo{font-weight:800;font-size:var(--t-lg);text-decoration:none}
+.logo span{background:linear-gradient(90deg,var(--indigo),var(--violet),var(--gold));-webkit-background-clip:text;background-clip:text;color:transparent}
+nav .links{display:flex;gap:var(--s3);margin-left:auto;flex-wrap:wrap}
+nav .links a{text-decoration:none;color:var(--muted);font-size:var(--t-sm);font-weight:600}
+nav .links a:hover{color:var(--ink)}
+.pill{display:inline-flex;align-items:center;gap:var(--s1);border:1px solid var(--line);background:var(--glass);border-radius:999px;padding:var(--s1) var(--s2);font-size:var(--t-sm);font-weight:700}
+.pill .dot{width:8px;height:8px;border-radius:50%;background:var(--gold)}
+
+/* full-bleed hero */
+.hero{min-height:100svh;display:flex;align-items:center;padding:calc(var(--s12) + var(--s4)) 0 var(--s8);overflow:hidden}
+#chart{position:absolute;inset:0;width:100%;height:100%;opacity:.85}
+.hero .fade{position:absolute;inset:auto 0 0 0;height:40%;background:linear-gradient(transparent,var(--bg));pointer-events:none}
+.hero .inner{position:relative;z-index:2;width:100%}
+.bignum{font-size:var(--t-display);font-weight:800;line-height:.95;letter-spacing:-.03em}
+.bignum .zero{background:linear-gradient(92deg,var(--coral),var(--gold));-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero h1{font-size:var(--t-lg);font-weight:600;max-width:640px;margin-top:var(--s3)}
+.hero p.lead{color:var(--muted);max-width:600px;margin-top:var(--s2)}
+.cta{display:flex;gap:var(--s2);flex-wrap:wrap;margin-top:var(--s4)}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:var(--s2) var(--s4);border-radius:999px;font-weight:700;font-size:var(--t-md);text-decoration:none;border:1px solid var(--line);cursor:pointer}
+.btn.primary{background:linear-gradient(92deg,var(--indigo),var(--violet));color:#fff;border:none}
+.btn.ghost{background:var(--glass);color:var(--ink);backdrop-filter:blur(12px)}
+.chart-note{margin-top:var(--s4)}
+
+/* layered glass */
+.glass{background:var(--glass);border:1px solid var(--line);border-radius:var(--r);backdrop-filter:blur(18px);padding:var(--s4);box-shadow:0 24px 64px rgba(0,0,0,.35)}
+.glass.deep{background:var(--glass2)}
+.grid{display:grid;gap:var(--s3)}
+.g2col{grid-template-columns:repeat(auto-fit,minmax(min(320px,100%),1fr))}
+.g3col{grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr))}
+.stack{position:relative}
+.stack::before{content:"";position:absolute;inset:var(--s2) calc(var(--s2) * -1) calc(var(--s2) * -1) var(--s2);background:var(--glass);border:1px solid var(--line);border-radius:var(--r);z-index:-1}
+.stat{font-size:var(--t-lg);font-weight:800}
+.up{color:var(--green)} .down{color:var(--red)}
+.checks{list-style:none;display:grid;gap:var(--s2);margin-top:var(--s3)}
+.checks li{display:flex;gap:var(--s2);align-items:flex-start}
+.mark{flex:none;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-size:var(--t-sm);font-weight:800;margin-top:2px}
+.mark.fail{background:rgba(248,113,113,.18);color:var(--red)}
+.mark.ok{background:rgba(52,211,153,.18);color:var(--green)}
+table{width:100%;border-collapse:collapse;font-size:var(--t-sm)}
+th,td{padding:var(--s2);border-bottom:1px solid var(--line);text-align:left;overflow-wrap:break-word;word-break:normal}
+.tablewrap{overflow-x:auto;border-radius:var(--r)}
+.price{font-size:var(--t-lg);font-weight:800}
+.tag{display:inline-block;font-size:var(--t-sm);font-weight:700;border-radius:999px;padding:2px var(--s2);border:1px solid var(--line);background:var(--glass)}
+input[type=email]{width:100%;min-height:48px;border-radius:16px;border:1px solid var(--line);background:rgba(0,0,0,.3);color:var(--ink);padding:var(--s2);font-size:var(--t-md)}
+details{border-bottom:1px solid var(--line);padding:var(--s3) 0}
+summary{cursor:pointer;font-weight:700;min-height:32px}
+details p{color:var(--muted);margin-top:var(--s1)}
+footer{padding:var(--s8) 0;border-top:1px solid var(--line);position:relative}
+@media(max-width:640px){
+  section{padding:var(--s8) 0}
+  .glass{padding:var(--s3)}
+  nav .links{display:none}
+  th,td{padding:var(--s1)}
+}
+
+/* v2 polish */
+nav{transition:background .3s,box-shadow .3s}
+nav.scrolled{background:rgba(7,10,20,.88);box-shadow:0 12px 40px rgba(0,0,0,.45)}
+nav .links a{position:relative;padding:4px 0}
+nav .links a::after{content:"";position:absolute;left:0;bottom:0;height:2px;width:0;background:linear-gradient(90deg,var(--indigo),var(--gold));transition:width .25s}
+nav .links a:hover::after{width:100%}
+.glass{transition:transform .35s cubic-bezier(.2,.8,.2,1),box-shadow .35s,border-color .35s;position:relative}
+.glass:hover{transform:translateY(-4px);border-color:rgba(255,255,255,.28);box-shadow:0 32px 80px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.18)}
+.glass::after{content:"";position:absolute;inset:0;border-radius:inherit;background:linear-gradient(135deg,rgba(255,255,255,.10),transparent 45%);pointer-events:none}
+.reveal{opacity:0;transform:translateY(28px);transition:opacity .7s ease,transform .7s cubic-bezier(.2,.8,.2,1)}
+.reveal.in{opacity:1;transform:none}
+.btn{transition:transform .2s,box-shadow .2s}
+.btn:hover{transform:translateY(-2px);box-shadow:0 14px 36px rgba(99,102,241,.45)}
+.btn:active{transform:none}
+.bignum .zero{background-size:200% 100%;animation:shine 6s ease-in-out infinite}
+@keyframes shine{0%,100%{background-position:0 0}50%{background-position:100% 0}}
+.pro-card{border:1px solid transparent;background:linear-gradient(rgba(20,16,40,.92),rgba(20,16,40,.92)) padding-box,linear-gradient(135deg,var(--indigo),var(--violet),var(--gold)) border-box;box-shadow:0 28px 80px rgba(124,58,237,.35)}
+.pro-badge{position:absolute;top:-14px;right:24px;background:linear-gradient(92deg,var(--violet),var(--coral));color:#fff;font-size:var(--t-sm);font-weight:800;border-radius:999px;padding:4px 16px;z-index:2}
+details{transition:background .25s;border-radius:16px;padding-left:var(--s2);padding-right:var(--s2)}
+details[open]{background:var(--glass)}
+summary{list-style:none;display:flex;justify-content:space-between;gap:var(--s2)}
+summary::-webkit-details-marker{display:none}
+summary::after{content:"+";color:var(--gold);font-weight:800;transition:transform .25s}
+details[open] summary::after{transform:rotate(45deg)}
+.demo label{font-size:var(--t-sm);color:var(--muted);display:grid;gap:4px}
+.demo input[type=range]{width:100%;accent-color:var(--violet);min-height:32px}
+.demo .row{display:grid;grid-template-columns:1fr 1fr;gap:var(--s3)}
+@media(max-width:640px){.demo .row{grid-template-columns:1fr}}
+.verdict{font-size:var(--t-lg);font-weight:800}
+.foot-grid{display:grid;gap:var(--s4);grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr))}
+.foot-grid a{color:var(--muted);text-decoration:none;display:block;margin-top:var(--s1);font-size:var(--t-sm)}
+.foot-grid a:hover{color:var(--ink)}
+/* running trade visual: ticker chips over hero chart */
+.ticker{position:absolute;top:96px;right:24px;z-index:3;display:grid;gap:8px;justify-items:end}
+.chip{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line);background:rgba(7,10,20,.55);backdrop-filter:blur(12px);border-radius:999px;padding:6px 14px;font-size:var(--t-sm);font-weight:700}
+.chip .pulse{width:8px;height:8px;border-radius:50%;background:var(--gold);animation:pulse 1.6s ease-in-out infinite}
+@keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.35;transform:scale(.7)}}
+@media(max-width:640px){.ticker{top:148px;right:16px}.ticker .chip:nth-child(n+2){display:none}}
+/* v3 smooth polish */
+:root{--ease:cubic-bezier(.22,1,.36,1);--ease-soft:cubic-bezier(.4,0,.2,1)}
+html{scroll-behavior:smooth;scroll-padding-top:88px}
+body{text-rendering:optimizeLegibility;-webkit-font-smoothing:antialiased}
+nav{transition:background .45s var(--ease-soft),box-shadow .45s var(--ease-soft)}
+nav .links a{transition:color .3s var(--ease-soft)}
+nav .links a::after{transition:width .45s var(--ease)}
+.glass{transition:transform .55s var(--ease),box-shadow .55s var(--ease),border-color .45s var(--ease-soft);will-change:transform}
+.glass:hover{transform:translateY(-5px)}
+.btn{transition:transform .35s var(--ease),box-shadow .35s var(--ease),background .35s var(--ease-soft)}
+.btn:hover{transform:translateY(-2px) scale(1.015)}
+.btn:active{transform:translateY(0) scale(.985);transition-duration:.12s}
+.reveal{opacity:0;transform:translateY(34px) scale(.992);transition:opacity .95s var(--ease),transform .95s var(--ease);will-change:opacity,transform}
+.reveal.in{opacity:1;transform:none}
+.reveal .glass{transition-delay:0s}
+.reveal.in .grid>*{animation:riseIn .9s var(--ease) both}
+.reveal.in .grid>*:nth-child(2){animation-delay:.09s}
+.reveal.in .grid>*:nth-child(3){animation-delay:.18s}
+@keyframes riseIn{from{opacity:0;transform:translateY(22px)}to{opacity:1;transform:none}}
+.chip{animation:floaty 5.5s ease-in-out infinite}
+.chip:nth-child(2){animation-delay:-1.8s}.chip:nth-child(3){animation-delay:-3.6s}
+@keyframes floaty{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
+.pill .dot{animation:pulse 2.2s ease-in-out infinite}
+details{transition:background .4s var(--ease-soft)}
+summary::after{transition:transform .45s var(--ease)}
+details p{animation:fadeSlide .5s var(--ease)}
+@keyframes fadeSlide{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+.foot-grid a{transition:color .3s var(--ease-soft),transform .3s var(--ease)}
+.foot-grid a:hover{transform:translateX(3px)}
+input[type=email]{transition:border-color .3s var(--ease-soft),box-shadow .3s var(--ease-soft)}
+input[type=email]:focus{outline:none;border-color:var(--violet);box-shadow:0 0 0 4px rgba(168,85,247,.22)}
+.demo input[type=range]{-webkit-appearance:none;appearance:none;height:6px;border-radius:999px;background:linear-gradient(90deg,var(--indigo),var(--violet));outline:none;cursor:pointer}
+.demo input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;border-radius:50%;background:#fff;border:3px solid var(--violet);box-shadow:0 4px 14px rgba(124,58,237,.5);transition:transform .25s var(--ease)}
+.demo input[type=range]::-webkit-slider-thumb:hover{transform:scale(1.18)}
+.demo input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;background:#fff;border:3px solid var(--violet);box-shadow:0 4px 14px rgba(124,58,237,.5)}
+#d-net,#d-detail,#d-verdict{transition:color .4s var(--ease-soft)}
+.demo label span{font-weight:700;color:var(--ink)}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{animation:none!important;transition:none!important}.reveal{opacity:1;transform:none}.reveal.in .grid>*{animation:none!important}}
+
+/* right-side paper signals panel */
+.hero-grid{display:grid;grid-template-columns:minmax(0,1fr) 348px;gap:var(--s6);align-items:center}
+.hero-copy{min-width:0}
+.hero-copy .bignum{font-size:clamp(54px,7.2vw,108px);white-space:nowrap}
+@media(max-width:900px){.hero-copy .bignum{font-size:clamp(52px,15vw,84px)}}
+.signals{position:relative;z-index:3;background:rgba(10,14,28,.72);border:1px solid var(--line);border-radius:var(--r);backdrop-filter:blur(20px);padding:var(--s3);box-shadow:0 28px 72px rgba(0,0,0,.45);overflow:hidden}
+.signals::before{content:"";position:absolute;inset:0;background:linear-gradient(150deg,rgba(99,102,241,.18),transparent 45%,rgba(245,196,81,.10));pointer-events:none}
+.signals>*{position:relative}
+.sig-head{display:flex;align-items:flex-start;justify-content:space-between;gap:var(--s2)}
+.sig-title{font-size:var(--t-md);font-weight:800;line-height:1.3}
+.sig-sub{font-size:var(--t-sm);color:var(--muted);line-height:1.45;margin-top:4px}
+.sig-badge{flex:none;font-size:var(--t-sm);font-weight:800;color:#111827;background:var(--gold);border-radius:999px;padding:4px 12px}
+.sig-list{list-style:none;display:grid;gap:var(--s1);margin-top:var(--s2)}
+.sig{display:grid;grid-template-columns:auto 1fr auto;gap:var(--s2);align-items:center;background:rgba(255,255,255,.055);border:1px solid rgba(255,255,255,.09);border-radius:16px;padding:10px 12px;}
+@keyframes sigIn{from{opacity:0;transform:translateY(-10px) scale(.985)}to{opacity:1;transform:none}}
+.sig-arrow{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;font-weight:900}
+.sig.fresh{animation:sigIn .65s var(--ease) both}
+.sig.buy .sig-arrow{background:rgba(52,211,153,.18);color:var(--green)}
+.sig.sell .sig-arrow{background:rgba(248,113,113,.18);color:var(--red)}
+.sig.wait .sig-arrow{background:rgba(245,196,81,.18);color:var(--gold)}
+.sig-main{min-width:0;display:grid;gap:2px;overflow:hidden}
+.sig-top{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
+.sig-sym{font-weight:800;font-size:var(--t-sm);letter-spacing:.04em}
+.sig-side{font-weight:900;font-size:var(--t-sm)}
+.sig.buy .sig-side{color:var(--green)} .sig.sell .sig-side{color:var(--red)} .sig.wait .sig-side{color:var(--gold)}
+.sig-levels{display:block;font-size:var(--t-sm);color:var(--muted);line-height:1.45;overflow-wrap:break-word}
+.sig-meta{text-align:right;font-size:var(--t-sm);color:var(--muted);line-height:1.35}
+.sig-conf{color:var(--ink);font-weight:800}
+.sig-foot{margin-top:var(--s2);font-size:var(--t-sm);color:var(--muted);line-height:1.5;border-top:1px solid var(--line);padding-top:var(--s2)}
+@media(min-width:901px){.ticker{display:none}}
+@media(max-width:900px){
+  .hero-grid{grid-template-columns:minmax(0,1fr);gap:var(--s4)}
+  .signals{width:100%;max-width:560px}
+  .hero{padding-top:calc(var(--s12) + var(--s6))}
+}
+@media(max-width:420px){
+  .signals{padding:var(--s2)}
+  .sig{grid-template-columns:auto minmax(0,1fr);padding:10px}
+  .sig-meta{grid-column:2;text-align:left}
+  .sig-levels{white-space:normal}
+}
+@media(prefers-reduced-motion:reduce){.sig{animation:none}}
+
+/* rotating signal wheel */
+.sig-wheel-wrap{display:grid;grid-template-columns:128px 1fr;gap:var(--s2);align-items:center;margin-top:var(--s2);background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.09);border-radius:20px;padding:var(--s2)}
+.sig-wheel{position:relative;width:128px;height:128px;margin:auto}
+.sig-wheel-disc{position:absolute;inset:0;border-radius:50%;background:conic-gradient(from -60deg,rgba(52,211,153,.85) 0deg 120deg,rgba(245,196,81,.85) 120deg 240deg,rgba(248,113,113,.85) 240deg 360deg);border:2px solid rgba(255,255,255,.22);box-shadow:inset 0 0 0 18px rgba(7,10,20,.72),0 16px 36px rgba(0,0,0,.4);will-change:transform}
+.sig-wheel-label{position:absolute;left:50%;top:50%;font-size:11px;font-weight:900;letter-spacing:.08em;color:#fff;text-shadow:0 1px 6px rgba(0,0,0,.65);pointer-events:none}
+.sig-wheel-label.buy{transform:translate(-50%,-50%) translateY(-48px)}
+.sig-wheel-label.wait{transform:translate(-50%,-50%) rotate(120deg) translateY(-48px) rotate(-120deg)}
+.sig-wheel-label.sell{transform:translate(-50%,-50%) rotate(240deg) translateY(-48px) rotate(-240deg)}
+.sig-needle{position:absolute;left:50%;bottom:50%;width:4px;height:52px;margin-left:-2px;border-radius:999px;background:linear-gradient(#fff,var(--gold));box-shadow:0 0 14px rgba(245,196,81,.75);z-index:2}
+.sig-needle::before{content:"";position:absolute;left:50%;top:-7px;transform:translateX(-50%);border-left:7px solid transparent;border-right:7px solid transparent;border-bottom:12px solid #fff}
+.sig-hub{position:absolute;left:50%;top:50%;width:22px;height:22px;transform:translate(-50%,-50%);border-radius:50%;background:#0b1020;border:2px solid rgba(255,255,255,.75);z-index:3}
+.sig-wheel-copy{min-width:0}
+.sig-wheel-state{font-size:var(--t-lg);font-weight:900;line-height:1.1}
+.sig-wheel-state.buy{color:var(--green)} .sig-wheel-state.sell{color:var(--red)} .sig-wheel-state.wait{color:var(--gold)}
+.sig-wheel-note{font-size:var(--t-sm);color:var(--muted);line-height:1.5;margin-top:4px}
+@media(max-width:420px){.sig-wheel-wrap{grid-template-columns:112px minmax(0,1fr);padding:10px}.sig-wheel{width:112px;height:112px}.sig-needle{height:45px}}
+@media(prefers-reduced-motion:reduce){.sig-wheel-disc{transition:none}}
+
+/* AI strategy builder animation */
+.ai-btn{width:100%;margin-top:var(--s2);min-height:48px;border:none;border-radius:999px;background:linear-gradient(92deg,var(--indigo),var(--violet),var(--coral));color:#fff;font-weight:800;font-size:var(--t-md);cursor:pointer;transition:transform .35s var(--ease),box-shadow .35s var(--ease),opacity .3s}
+.ai-btn:hover{transform:translateY(-2px) scale(1.01);box-shadow:0 16px 38px rgba(124,58,237,.45)}
+.ai-btn:active{transform:scale(.985)}
+.ai-btn:disabled{opacity:.65;cursor:wait;transform:none}
+.ai-steps{list-style:none;display:none;gap:6px;margin-top:var(--s2)}
+.ai-steps.show{display:grid}
+.ai-step{display:flex;gap:10px;align-items:center;font-size:var(--t-sm);color:var(--muted);background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.08);border-radius:14px;padding:8px 12px;opacity:.45;transform:translateY(6px);transition:opacity .45s var(--ease),transform .45s var(--ease),color .3s,border-color .3s}
+.ai-step.active{opacity:1;transform:none;color:var(--ink);border-color:rgba(245,196,81,.45)}
+.ai-step.done{opacity:1;transform:none;color:var(--ink)}
+.ai-step .tick{flex:none;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.08);font-size:12px;font-weight:900}
+.ai-step.active .tick{background:rgba(245,196,81,.2);color:var(--gold);animation:pulse 1s ease-in-out infinite}
+.ai-step.done .tick{background:rgba(52,211,153,.2);color:var(--green);animation:none}
+.ai-result{display:none;margin-top:var(--s2);border-radius:18px;padding:var(--s2);background:linear-gradient(150deg,rgba(99,102,241,.22),rgba(168,85,247,.14),rgba(245,196,81,.10));border:1px solid rgba(255,255,255,.18)}
+.ai-result.show{display:block;animation:sigIn .65s var(--ease) both}
+.ai-result h3{font-size:var(--t-md);line-height:1.35}
+.ai-result p{font-size:var(--t-sm);color:var(--muted);line-height:1.55;margin-top:4px}
+.ai-result .score{font-weight:900;color:var(--gold)}
+
+/* AI Coach (Inferway via /api/ai Pages Function) */
+.coach-grid{display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr);gap:var(--s3);align-items:stretch}
+.coach-chat{display:flex;flex-direction:column;min-height:480px}
+.coach-log{display:grid;gap:var(--s2);align-content:start;flex:1;max-height:460px;overflow-y:auto;padding-right:4px;scroll-behavior:smooth}
+.msg{max-width:92%;border:1px solid var(--line);border-radius:18px;padding:12px 16px;font-size:var(--t-md);line-height:1.55;white-space:pre-wrap;overflow-wrap:break-word;animation:sigIn .5s var(--ease) both}
+.msg.user{justify-self:end;background:linear-gradient(135deg,rgba(99,102,241,.45),rgba(168,85,247,.35));border-bottom-right-radius:6px}
+.msg.coach{justify-self:start;background:rgba(255,255,255,.06);border-bottom-left-radius:6px}
+.msg.coach .who{display:block;font-size:var(--t-sm);font-weight:800;color:var(--gold);margin-bottom:4px}
+.msg.typing{color:var(--muted)}
+.coach-form{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:var(--s2);margin-top:var(--s3)}
+.coach-form textarea{width:100%;min-height:52px;max-height:120px;resize:vertical;border-radius:16px;border:1px solid var(--line);background:rgba(0,0,0,.3);color:var(--ink);padding:12px 16px;font:400 var(--t-md)/1.5 system-ui,sans-serif;transition:border-color .3s,box-shadow .3s}
+.coach-form textarea:focus{outline:none;border-color:var(--violet);box-shadow:0 0 0 4px rgba(168,85,247,.22)}
+.coach-send{min-height:52px;padding:0 var(--s4);border:none;border-radius:999px;background:linear-gradient(92deg,var(--indigo),var(--violet));color:#fff;font-weight:800;font-size:var(--t-md);cursor:pointer;transition:transform .35s var(--ease),box-shadow .35s var(--ease),opacity .3s}
+.coach-send:hover{transform:translateY(-2px);box-shadow:0 14px 36px rgba(99,102,241,.45)}
+.coach-send:disabled{opacity:.6;cursor:wait;transform:none}
+.coach-chips{display:flex;flex-wrap:wrap;gap:var(--s1);margin-top:var(--s2)}
+.coach-chip{border:1px solid var(--line);background:var(--glass);color:var(--muted);border-radius:999px;padding:8px 14px;font-size:var(--t-sm);font-weight:700;cursor:pointer;transition:color .3s,border-color .3s,transform .3s var(--ease)}
+.coach-chip:hover{color:var(--ink);border-color:rgba(255,255,255,.35);transform:translateY(-1px)}
+.coach-status{margin-top:var(--s2);font-size:var(--t-sm);color:var(--muted);line-height:1.5}
+.coach-status .on{color:var(--green);font-weight:800}
+.coach-status .off{color:var(--gold);font-weight:800}
+@media(max-width:900px){.coach-grid{grid-template-columns:minmax(0,1fr)}.coach-chat{min-height:420px}}
+@media(max-width:420px){.coach-form{grid-template-columns:minmax(0,1fr)}.coach-send{width:100%}.msg{max-width:100%}}
+</style>
+</head>
+<body>
+
+<nav><div class="wrap">
+  <a class="logo" href="#top">Trade<span>ALGO</span></a>
+  <span class="pill"><span class="dot"></span>PAPER ONLY · Live orders OFF</span>
+  <div class="links">
+    <a href="#validator">Validator</a><a href="#coach">AI Coach</a><a href="#how">How it works</a>
+    <a href="#safety">Safety</a><a href="#pricing">Pricing</a><a href="#faq">FAQ</a>
+  </div>
+</div></nav>
+
+<!-- FULL-BLEED HERO: one big honest number first -->
+<header class="hero" id="top">
+  <canvas id="chart" aria-hidden="true"></canvas>
+  <div class="ticker" aria-hidden="true">
+    <span class="chip"><span class="pulse"></span>NIFTY · illustrative</span>
+    <span class="chip"><span class="pulse"></span>BANKNIFTY · delayed label</span>
+    <span class="chip">PAPER ONLY · not live prices</span>
+  </div>
+  <div class="glow g1"></div><div class="glow g2"></div>
+  <div class="fade"></div>
+  <div class="wrap inner hero-grid">
+   <div class="hero-copy">
+    <p class="eyebrow">1,277 strategy candidates tested</p>
+    <div class="bignum"><span class="zero">0</span> passed.</div>
+    <h1>The tool that tries to talk you <em>out</em> of bad trades.</h1>
+    <p class="lead">Your strategy might not work after charges. Find out in 2 minutes — on paper, with real delayed data, before a single rupee is at risk. No profit guarantee. Ever.</p>
+    <div class="cta">
+      <a class="btn primary" href="#validator">See the validator fail a strategy</a>
+      <a class="btn ghost" href="#pricing">Free forever · Pro ₹199/mo planned</a>
+    </div>
+    <p class="small chart-note">Background chart is illustrative only — not live prices. Market data inside TradeALGO is delayed Yahoo data, labelled as delayed. Parameter variants swept by our simulator are <strong>not</strong> distinct strategies, and we never market them as such.</p>
+   </div>
+   <aside class="signals" aria-label="Paper trading signals, illustrative delayed data">
+     <div class="sig-head">
+       <div>
+         <p class="sig-title">Paper signals</p>
+         <p class="sig-sub">Delayed/illustrative data · not live, not advice</p>
+       </div>
+       <span class="sig-badge">PAPER ONLY</span>
+     </div>
+     <div class="sig-wheel-wrap" aria-label="Rotating paper signal wheel">
+       <div class="sig-wheel" aria-hidden="true">
+         <div class="sig-wheel-disc" id="sig-wheel-disc">
+           <span class="sig-wheel-label buy">BUY</span>
+           <span class="sig-wheel-label wait">WAIT</span>
+           <span class="sig-wheel-label sell">SELL</span>
+         </div>
+         <div class="sig-needle" id="sig-needle"></div>
+         <div class="sig-hub"></div>
+       </div>
+       <div class="sig-wheel-copy">
+         <p class="small">Current paper signal</p>
+         <p class="sig-wheel-state wait" id="sig-wheel-state">WAIT</p>
+         <p class="sig-wheel-note" id="sig-wheel-note">Wheel illustrative hai — needle latest paper signal dikhati hai, live market nahi.</p>
+       </div>
+     </div>
+     <button class="ai-btn" id="ai-build" type="button">AI se strategy banao</button>
+     <ol class="ai-steps" id="ai-steps" aria-live="polite">
+       <li class="ai-step"><span class="tick">1</span><span>Delayed data padh raha hai…</span></li>
+       <li class="ai-step"><span class="tick">2</span><span>Charges + slippage check…</span></li>
+       <li class="ai-step"><span class="tick">3</span><span>Backtest — next-bar entry, out-of-sample…</span></li>
+       <li class="ai-step"><span class="tick">4</span><span>Validator ke 5 checks…</span></li>
+       <li class="ai-step"><span class="tick">5</span><span>Paper signal taiyaar…</span></li>
+     </ol>
+     <div class="ai-result" id="ai-result" aria-live="polite"></div>
+     <ul class="sig-list" id="sig-list"></ul>
+     <p class="sig-foot">EMA-cross style examples generated in your browser from the illustrative chart logic. Levels are examples only — no profit guarantee, no order is placed.</p>
+   </aside>
+  </div>
+</header>
+
+<!-- VALIDATOR EXAMPLE -->
+<section id="validator" class="reveal">
+  <div class="glow g3"></div>
+  <div class="wrap">
+    <p class="eyebrow">Real example, real rejection</p>
+    <h2>Our own default strategy scored 0/5. We published that.</h2>
+    <div class="grid g2col" style="margin-top:var(--s4)">
+      <div class="glass deep stack">
+        <p class="small">Default test · ₹10,000 capital · Normal risk · delayed NIFTY 5-minute data (1,650 candles, 25 Nov – 24 Dec 2026)</p>
+        <p class="stat num" style="margin-top:var(--s2)"><span class="down">−₹2,288</span> after charges</p>
+        <p class="small num">29 trades · 3 won / 26 lost · gross result was negative too (about −₹519 before charges)</p>
+        <ul class="checks">
+          <li><span class="mark fail">✕</span><span><strong>Sample size</strong> — too few trades to trust</span></li>
+          <li><span class="mark fail">✕</span><span><strong>Out-of-sample (70/30)</strong> — edge did not survive unseen data</span></li>
+          <li><span class="mark fail">✕</span><span><strong>Cost sensitivity</strong> — dies at 2× charges</span></li>
+          <li><span class="mark fail">✕</span><span><strong>Robustness</strong> — breaks across risk styles</span></li>
+          <li><span class="mark fail">✕</span><span><strong>Concentration</strong> — result rides on too few trades</span></li>
+        </ul>
+        <p style="margin-top:var(--s3)"><span class="tag">Validator: 0/5 passed</span> <span class="tag">AI coach verdict: REJECT</span></p>
+      </div>
+      <div class="glass">
+        <h2>Why show a failure?</h2>
+        <p style="color:var(--muted);margin-top:var(--s2)">Because most tools sell you the dream first. TradeALGO runs five hard checks — sample size, out-of-sample, cost sensitivity, robustness, concentration — and the AI coach is forbidden from predicting profit. It can only say <em>reject</em>, <em>caution</em> or <em>promising</em>, with reasons.</p>
+        <p style="color:var(--muted);margin-top:var(--s2)">If your idea fails, you just saved real money. That is the product.</p>
+        <div class="tablewrap" style="margin-top:var(--s3)"><table>
+          <tr><th>Paper record (audit ledger)</th><th>Value</th></tr>
+          <tr><td>Net after charges</td><td class="num down">−₹456</td></tr>
+          <tr><td>Record progress</td><td class="num">Day 29 of 90</td></tr>
+          <tr><td>Daily max loss rule</td><td class="num">₹300, then stop</td></tr>
+          <tr><td>Daily profit lock</td><td class="num">₹250, then stop</td></tr>
+          <tr><td>Live orders</td><td>OFF — paper only</td></tr>
+        </table></div>
+        <p class="small" style="margin-top:var(--s2)">Paper results are not a promise of live results. The record is negative, and we show it anyway.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+
+<!-- INTERACTIVE VALIDATOR DEMO (illustrative example, not live) -->
+<section id="demo" class="reveal">
+  <div class="wrap">
+    <p class="eyebrow">Try the maths yourself</p>
+    <h2>Validator demo — charges kha jaate hain edge ko?</h2>
+    <p class="small" style="margin-top:var(--s2)">Illustrative example only — your numbers, calculated in this browser. Not live data, not a backtest, not a profit prediction.</p>
+    <div class="grid g2col" style="margin-top:var(--s4)">
+      <div class="glass demo">
+        <div class="row">
+          <label>Trades <span class="num" id="d-trades-v">29</span><input type="range" id="d-trades" min="5" max="200" value="29"></label>
+          <label>Win rate % <span class="num" id="d-win-v">40</span><input type="range" id="d-win" min="5" max="90" value="40"></label>
+          <label>Avg win ₹ <span class="num" id="d-aw-v">300</span><input type="range" id="d-aw" min="50" max="2000" step="50" value="300"></label>
+          <label>Avg loss ₹ <span class="num" id="d-al-v">200</span><input type="range" id="d-al" min="50" max="2000" step="50" value="200"></label>
+          <label>Charges per trade ₹ <span class="num" id="d-ch-v">60</span><input type="range" id="d-ch" min="0" max="300" step="5" value="60"></label>
+          <label>Capital ₹ <span class="num" id="d-cap-v">10000</span><input type="range" id="d-cap" min="1000" max="50000" step="1000" value="10000"></label>
+        </div>
+      </div>
+      <div class="glass deep">
+        <p class="small">Expected result after charges (example maths)</p>
+        <p class="stat num" id="d-net" style="margin-top:var(--s2)">—</p>
+        <p class="small num" id="d-detail">—</p>
+        <ul class="checks" id="d-checks"></ul>
+        <p class="verdict" id="d-verdict" style="margin-top:var(--s3)">—</p>
+        <p class="small">Real Validator uses delayed market data, next-bar entry and 5 hard checks. This demo only shows why charges + small samples kill most ideas.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+
+<!-- AI COACH: Inferway free AI via Cloudflare Pages Function /api/ai (key = Cloudflare secret) -->
+<section id="coach" class="reveal">
+  <div class="glow g2"></div>
+  <div class="wrap">
+    <p class="eyebrow">AI Coach · Paper only</p>
+    <h2>Strategy idea hai? Pehle coach se cross-check karo.</h2>
+    <div class="grid coach-grid" style="margin-top:var(--s4)">
+      <div class="glass">
+        <p class="stat">Coach, oracle nahi.</p>
+        <p style="color:var(--muted);margin-top:var(--s1)">AI Coach tumhari strategy ko Validator wali nazar se dekhta hai — charges, sample size, out-of-sample, drawdown aur concentration. Ye price ya profit predict nahi karta, aur personalised advice nahi deta.</p>
+        <ul class="checks">
+          <li><span class="mark ok">✓</span><span>Paper-only mindset: pehle reject karne ki koshish</span></li>
+          <li><span class="mark ok">✓</span><span>Charges + slippage hamesha hisaab me</span></li>
+          <li><span class="mark ok">✓</span><span>Free AI (Inferway) — key server-side secret me rehti hai, browser me kabhi nahi</span></li>
+        </ul>
+        <p class="coach-status" id="coach-status"><span class="off">● Demo/offline mode</span> — live AI Cloudflare upload ke baad chalega, jab <strong>INFERWAY_API_KEY</strong> secret set hoga. Local preview me coach ek honest demo jawab dega.</p>
+      </div>
+      <div class="glass deep coach-chat">
+        <div class="coach-log" id="coach-log" aria-live="polite">
+          <div class="msg coach"><span class="who">AI Coach</span>Namaste! Apni strategy idea likho — instrument, entry/exit rule, capital aur risk. Main use Validator ke 5 checks se cross-check karunga. Yaad rakho: paper only, profit ki koi guarantee nahi.</div>
+        </div>
+        <div class="coach-chips">
+          <button class="coach-chip" type="button">EMA crossover NIFTY, ₹5,000 capital — chalegi?</button>
+          <button class="coach-chip" type="button">29 trades me 3 win, phir bhi strategy achhi hai?</button>
+          <button class="coach-chip" type="button">Charges strategy ko kaise kha jaate hain?</button>
+        </div>
+        <form class="coach-form" id="coach-form">
+          <label class="small" for="coach-input" style="grid-column:1/-1">Apna strategy sawal likho</label>
+          <textarea id="coach-input" rows="2" maxlength="1200" placeholder="e.g. NIFTY 5-min EMA 9/21 crossover, ₹5,000 capital, per trade ₹100 risk…" required></textarea>
+          <button class="coach-send" id="coach-send" type="submit">Coach se pucho</button>
+        </form>
+        <p class="small" style="margin-top:var(--s2)">Educational review only — not SEBI-registered advice, no profit guarantee, live orders OFF.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- HOW IT WORKS / GUIDE SUMMARY -->
+<section id="how" class="reveal">
+  <div class="glow g4"></div>
+  <div class="wrap">
+    <p class="eyebrow">How to use TradeALGO</p>
+    <h2>Three steps. Two minutes. Zero rupees at risk.</h2>
+    <div class="grid g3col" style="margin-top:var(--s4)">
+      <div class="glass"><p class="stat">1 · Build</p>
+        <p style="color:var(--muted);margin-top:var(--s1)">Describe your idea in child-simple English in the Strategy Builder. Real delayed data only — placeholder numbers are never shown as live.</p></div>
+      <div class="glass deep"><p class="stat">2 · Validate</p>
+        <p style="color:var(--muted);margin-top:var(--s1)">Run the 5-check Validator with charges and slippage included. Backtests use next-bar entry — no look-ahead tricks.</p></div>
+      <div class="glass"><p class="stat">3 · Paper trade</p>
+        <p style="color:var(--muted);margin-top:var(--s1)">Only ideas that survive go to the paper record, under hard daily loss/profit-lock rules. Live orders stay OFF.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- SAFETY -->
+<section id="safety" class="reveal">
+  <div class="wrap">
+    <p class="eyebrow">Safety is never paywalled</p>
+    <h2>Protection stays free. Forever.</h2>
+    <div class="grid g3col" style="margin-top:var(--s4)">
+      <div class="glass"><p class="stat">Guard</p><p style="color:var(--muted);margin-top:var(--s1)">Daily max-loss and profit-lock rules that stop the day before emotion takes over.</p></div>
+      <div class="glass"><p class="stat">Compliance</p><p style="color:var(--muted);margin-top:var(--s1)">Checks that flag risky, leveraged or non-compliant setups before you act on them.</p></div>
+      <div class="glass"><p class="stat">Honest labels</p><p style="color:var(--muted);margin-top:var(--s1)">Delayed data says “delayed”. Paper says “paper”. Nothing here claims to be live or guaranteed.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- PRICING -->
+<section id="pricing" class="reveal">
+  <div class="glow g2"></div>
+  <div class="wrap">
+    <p class="eyebrow">One customer. One problem. One tool.</p>
+    <h2>Built for small-capital F&amp;O traders (₹1,000–₹5,000).</h2>
+    <div class="grid g2col" style="margin-top:var(--s4)">
+      <div class="glass deep stack">
+        <p class="small">FREE</p>
+        <p class="price num">₹0 <span class="small">forever, fair-use</span></p>
+        <ul class="checks">
+          <li><span class="mark ok">✓</span><span>Strategy Builder + backtest with charges</span></li>
+          <li><span class="mark ok">✓</span><span>Guard, compliance &amp; safety tools — never paywalled</span></li>
+          <li><span class="mark ok">✓</span><span>Paper record with honest labels</span></li>
+        </ul>
+      </div>
+      <div class="glass pro-card"><span class="pro-badge">PLANNED</span>
+        <p class="small">PRO — PLANNED, NOT LIVE YET</p>
+        <p class="price num">₹199<span class="small">/month</span></p>
+        <ul class="checks">
+          <li><span class="mark ok">✓</span><span>Unlimited Strategy Validator runs</span></li>
+          <li><span class="mark ok">✓</span><span>Saved strategies</span></li>
+          <li><span class="mark ok">✓</span><span>AI coach history + weekly digest</span></li>
+        </ul>
+        <form id="waitlist" style="margin-top:var(--s3);display:grid;gap:var(--s2)">
+          <label class="small" for="wl-email">Notify me when Pro launches</label>
+          <input id="wl-email" type="email" required placeholder="you@example.com" autocomplete="email">
+          <button class="btn primary" type="submit">Join the waitlist</button>
+          <p class="small" id="wl-msg">Honest note: your email is stored only in this browser (localStorage). Nothing is sent anywhere, no payment is taken today — there is no email server yet.</p>
+        </form>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- FAQ -->
+<section id="faq" class="reveal">
+  <div class="wrap">
+    <p class="eyebrow">Straight answers</p>
+    <h2>FAQ</h2>
+    <div style="margin-top:var(--s3)">
+      <details><summary>Will TradeALGO make me profit?</summary>
+        <p>No one can promise that, and we won't. 1,277 candidates tested, 0 passed our gates so far. The tool's job is to reject bad ideas cheaply, on paper.</p></details>
+      <details><summary>Is the data live?</summary>
+        <p>No. Data is delayed Yahoo data and is labelled delayed everywhere it appears. There is no fake LIVE badge and no invented ticks.</p></details>
+      <details><summary>Can I place real orders?</summary>
+        <p>No. TradeALGO is PAPER ONLY and live orders are OFF. Options work is paper-only, defined-risk, max ₹300 daily loss, 1 trade a day.</p></details>
+      <details><summary>Do you sell strategies or signals?</summary>
+        <p>No. We sell (eventually) the testing tool, not winning strategies. Full strategy details are never shown publicly, and nothing here is SEBI-registered investment advice.</p></details>
+      <details><summary>What does the AI coach do?</summary>
+        <p>It reviews compliance, rationale and validation results. It is forbidden from predicting prices or profit — a coach, not an oracle.</p></details>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="glow g1" style="opacity:.3"></div>
+  <div class="wrap">
+    <div class="foot-grid">
+      <div><p><strong>TradeALGO</strong></p><p class="small" style="margin-top:var(--s1)">PAPER ONLY · Live orders OFF · Delayed data, honestly labelled</p></div>
+      <div><p><strong>Tool</strong></p><a href="#validator">Validator</a><a href="#demo">Charges demo</a><a href="#how">How it works</a></div>
+      <div><p><strong>Trust</strong></p><a href="#safety">Safety</a><a href="#pricing">Pricing</a><a href="#faq">FAQ</a></div>
+    </div>
+    <p class="small" style="margin-top:var(--s2)">Disclaimer: Educational analysis only, not personalised financial advice and not SEBI-registered advice. Trading, especially F&amp;O, involves substantial risk of loss; most individual derivative traders lose money. Paper results do not guarantee live results. Consult a SEBI-registered adviser / qualified CA for personal decisions. Current live site: <a href="https://tradealgo-git.pages.dev">tradealgo-git.pages.dev</a></p>
+  </div>
+</footer>
+
+<script>
+// Running trade visual — illustrative candlesticks + travelling marker (like a flight path).
+// Random walk only, NOT market data, no price numbers shown. Pauses when tab hidden / reduced motion.
+(function(){
+  var c=document.getElementById('chart'),x=c.getContext('2d');
+  var reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var DPR=Math.min(devicePixelRatio||1,1.75),W=0,H=0;
+  function size(){W=c.offsetWidth;H=c.offsetHeight;c.width=W*DPR;c.height=H*DPR;x.setTransform(DPR,0,0,DPR,0,0);}
+  size();var rT;addEventListener('resize',function(){clearTimeout(rT);rT=setTimeout(function(){size();smx=null;if(reduced)draw(performance.now());},120);});
+  // candle series: {o,h,l,cl} in 0..1 price space
+  var candles=[],v=.52;
+  function nextCandle(prev){
+    var o=prev,cl=o+(Math.random()-.485)*.07;
+    cl=Math.max(.18,Math.min(.82,cl));
+    var h=Math.max(o,cl)+Math.random()*.025,l=Math.min(o,cl)-Math.random()*.025;
+    return{o:o,h:Math.min(.88,h),l:Math.max(.12,l),cl:cl};
+  }
+  for(var i=0;i<90;i++){var cd=nextCandle(v);candles.push(cd);v=cd.cl;}
+  var offset=0,last=performance.now(),running=true,smx=null,smy=null,sang=0;
+  function y(p){return H*(1-p);}
+  function draw(now){
+    var dt=Math.min(50,now-last);last=now;
+    if(running&&!reduced){
+      offset+=dt*0.038; // px per ms drift leftwards (delta-based, frame-rate independent)
+      var step=Math.max(14,W/64);
+      while(offset>=step){offset-=step;candles.shift();candles.push(nextCandle(candles[candles.length-1].cl));}
+    }
+    x.clearRect(0,0,W,H);
+    var step=Math.max(14,W/64),bw=Math.max(5,step*.55);
+    // grid
+    x.strokeStyle='rgba(255,255,255,.05)';x.lineWidth=1;
+    for(var gy=1;gy<6;gy++){x.beginPath();x.moveTo(0,H*gy/6);x.lineTo(W,H*gy/6);x.stroke();}
+    // price line path (flight path) through closes
+    var pts=candles.map(function(cd,i){return{x:i*step-offset+step/2,y:y(cd.cl)};});
+    x.beginPath();x.moveTo(pts[0].x,pts[0].y);
+    for(var ci=0;ci<pts.length-1;ci++){var p0=pts[Math.max(0,ci-1)],p1=pts[ci],p2=pts[ci+1],p3=pts[Math.min(pts.length-1,ci+2)];
+      x.bezierCurveTo(p1.x+(p2.x-p0.x)/6,p1.y+(p2.y-p0.y)/6,p2.x-(p3.x-p1.x)/6,p2.y-(p3.y-p1.y)/6,p2.x,p2.y);}
+    var grad=x.createLinearGradient(0,0,W,0);
+    grad.addColorStop(0,'rgba(99,102,241,.95)');grad.addColorStop(.55,'rgba(168,85,247,.95)');grad.addColorStop(1,'rgba(245,196,81,.95)');
+    x.strokeStyle=grad;x.lineWidth=2.5;x.lineJoin='round';x.stroke();
+    x.lineTo(W,H);x.lineTo(0,H);x.closePath();
+    var fill=x.createLinearGradient(0,0,0,H);fill.addColorStop(0,'rgba(99,102,241,.22)');fill.addColorStop(1,'rgba(99,102,241,0)');
+    x.fillStyle=fill;x.fill();
+    // candlesticks
+    candles.forEach(function(cd,i){
+      var cx=i*step-offset+step/2;if(cx<-step||cx>W+step)return;
+      var up=cd.cl>=cd.o,col=up?'rgba(52,211,153,.85)':'rgba(248,113,113,.85)';
+      x.strokeStyle=col;x.fillStyle=col;x.lineWidth=1.4;
+      x.beginPath();x.moveTo(cx,y(cd.h));x.lineTo(cx,y(cd.l));x.stroke();
+      var top=y(Math.max(cd.o,cd.cl)),bot=y(Math.min(cd.o,cd.cl));
+      x.fillRect(cx-bw/2,top,bw,Math.max(2,bot-top));
+    });
+    // travelling glowing marker along the line (the "plane")
+    var span=Math.max(1,pts.length-1);
+    var prog=reduced?0.72:((now*0.000045)%1); // ~22s left-to-right journey, loops
+    var fi=prog*span,i0=Math.floor(fi),fr=fi-i0;
+    var a=pts[Math.min(i0,span)],b=pts[Math.min(i0+1,span)];
+    var tx=a.x+(b.x-a.x)*fr,ty=a.y+(b.y-a.y)*fr;
+    if(smx===null||Math.abs(tx-smx)>W*.5){smx=tx;smy=ty;}
+    var k=1-Math.pow(0.0015,dt/1000); // frame-rate independent easing
+    smx+=(tx-smx)*k;smy+=(ty-smy)*k;
+    var mx=smx,my=smy;
+    var tang=Math.atan2(b.y-a.y,b.x-a.x);
+    var da=tang-sang;while(da>Math.PI)da-=2*Math.PI;while(da<-Math.PI)da+=2*Math.PI;
+    sang+=da*k;var ang=sang;
+    // trail
+    x.beginPath();
+    for(var ti=Math.max(0,i0-14);ti<=i0;ti++){var tp=pts[ti];ti===Math.max(0,i0-14)?x.moveTo(tp.x,tp.y):x.lineTo(tp.x,tp.y);}
+    x.lineTo(mx,my);x.strokeStyle='rgba(245,196,81,.55)';x.lineWidth=4;x.lineCap='round';x.stroke();
+    // glow + arrowhead marker
+    var glow=x.createRadialGradient(mx,my,0,mx,my,34);
+    glow.addColorStop(0,'rgba(245,196,81,.85)');glow.addColorStop(1,'rgba(245,196,81,0)');
+    x.fillStyle=glow;x.beginPath();x.arc(mx,my,34,0,7);x.fill();
+    x.save();x.translate(mx,my);x.rotate(ang);
+    x.fillStyle='#f5c451';x.beginPath();x.moveTo(13,0);x.lineTo(-8,-7);x.lineTo(-4,0);x.lineTo(-8,7);x.closePath();x.fill();
+    x.restore();
+    x.fillStyle='#fff';x.beginPath();x.arc(mx,my,3,0,7);x.fill();
+    if(running&&!reduced)requestAnimationFrame(draw);
+  }
+  document.addEventListener('visibilitychange',function(){
+    running=!document.hidden;last=performance.now();
+    if(running&&!reduced)requestAnimationFrame(draw);
+  });
+  requestAnimationFrame(draw);
+})();
+// Waitlist: localStorage only, nothing sent (same honest behaviour as live site).
+document.getElementById('waitlist').addEventListener('submit',function(e){
+  e.preventDefault();
+  var email=document.getElementById('wl-email').value.trim();
+  var list=[];try{list=JSON.parse(localStorage.getItem('ta_pro_waitlist')||'[]');}catch(_){}
+  if(email&&list.indexOf(email)<0)list.push(email);
+  localStorage.setItem('ta_pro_waitlist',JSON.stringify(list));
+  document.getElementById('wl-msg').textContent='Saved in this browser only. Nothing was sent and no payment was taken.';
+  e.target.reset();
+});
+
+// v2: sticky nav shadow, scroll reveal, FAQ single-open, demo calculator
+var navEl=document.querySelector('nav'),scrollTick=false;
+addEventListener('scroll',function(){if(!scrollTick){scrollTick=true;requestAnimationFrame(function(){navEl.classList.toggle('scrolled',scrollY>24);scrollTick=false;});}},{passive:true});
+var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target);}});},{threshold:.1,rootMargin:'0px 0px -8% 0px'});
+document.querySelectorAll('.reveal').forEach(function(el){io.observe(el);});
+document.querySelectorAll('#faq details').forEach(function(d){d.addEventListener('toggle',function(){if(d.open)document.querySelectorAll('#faq details[open]').forEach(function(o){if(o!==d)o.open=false;});});});
+(function(){
+  var ids=['trades','win','aw','al','ch','cap'];
+  function fmt(n){return (n<0?'−₹':'₹')+Math.abs(Math.round(n)).toLocaleString('en-IN');}
+  var shown={net:null},tweenId=null;
+  function tweenNet(target,render){
+    if(shown.net===null||matchMedia('(prefers-reduced-motion: reduce)').matches){shown.net=target;render(target);return;}
+    var from=shown.net,start=performance.now(),dur=420;
+    cancelAnimationFrame(tweenId);
+    (function step(t){var p=Math.min(1,(t-start)/dur),e=1-Math.pow(1-p,3);
+      shown.net=from+(target-from)*e;render(shown.net);
+      if(p<1)tweenId=requestAnimationFrame(step);})(start);
+  }
+  function calc(){
+    var v={};ids.forEach(function(id){v[id]=+document.getElementById('d-'+id).value;document.getElementById('d-'+id+'-v').textContent=v[id].toLocaleString('en-IN');});
+    var wins=v.trades*v.win/100, losses=v.trades-wins;
+    var gross=wins*v.aw-losses*v.al, charges=v.trades*v.ch, net=gross-charges;
+    var exp=net/v.trades;
+    var netEl=document.getElementById('d-net');
+    netEl.className='stat num '+(net>=0?'up':'down');
+    tweenNet(net,function(val){netEl.textContent=fmt(val)+' after charges';});
+    document.getElementById('d-detail').textContent=v.trades+' trades · gross '+fmt(gross)+' · charges −'+fmt(charges).replace('−','')+' · expectancy '+fmt(exp)+'/trade · '+((net/v.cap*100).toFixed(1))+'% of capital (example)';
+    var checks=[
+      ['Sample size ≥ 100 trades', v.trades>=100],
+      ['Positive expectancy after charges', exp>0],
+      ['Survives 2× charges', (gross-2*charges)>0],
+      ['Win rate with reward:risk ≥ 1.5', (v.aw/v.al)>=1.5],
+      ['Charges under 30% of gross edge', gross>0 && charges<gross*.3]
+    ];
+    var passed=checks.filter(function(c){return c[1];}).length;
+    document.getElementById('d-checks').innerHTML=checks.map(function(c){
+      return '<li><span class="mark '+(c[1]?'ok':'fail')+'">'+(c[1]?'✓':'✕')+'</span><span>'+c[0]+'</span></li>';}).join('');
+    var vd=document.getElementById('d-verdict');
+    vd.textContent='Demo score: '+passed+'/5 — '+(passed>=4?'CAUTION: paper-test it, no guarantee':passed>=2?'CAUTION: weak, fix charges/sample first':'REJECT: ye idea paper par hi rukna chahiye');
+    vd.style.color=passed>=4?'var(--gold)':passed>=2?'var(--gold)':'var(--red)';
+  }
+  ids.forEach(function(id){document.getElementById('d-'+id).addEventListener('input',calc);});
+  calc();
+})();
+
+// Paper signals panel: illustrative EMA-cross logic, NOT live data or advice.
+(function(){
+  var list=document.getElementById('sig-list'); if(!list)return;
+  var reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var syms=[
+    {name:'NIFTY',price:24350,step:9,emaF:24342,emaS:24355},
+    {name:'BANKNIFTY',price:51280,step:22,emaF:51295,emaS:51270},
+    {name:'FINNIFTY',price:23140,step:8,emaF:23136,emaS:23144}
+  ];
+  var idx=0;
+  function fmt(n){return Math.round(n).toLocaleString('en-IN');}
+  function ist(d){return d.toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:true,timeZone:'Asia/Kolkata'}).toUpperCase()+' IST';}
+  function makeSignal(when){
+    var s=syms[idx%syms.length]; idx++;
+    // illustrative random-walk tick + EMA update
+    s.price+=(Math.random()-.49)*s.step*2.2;
+    s.emaF+=(s.price-s.emaF)*.32;
+    s.emaS+=(s.price-s.emaS)*.12;
+    var gap=(s.emaF-s.emaS)/s.step;
+    var side=gap>.55?'BUY':gap<-.55?'SELL':'WAIT';
+    var conf=Math.round(Math.min(82,48+Math.abs(gap)*13));
+    var risk=s.step*4.2;
+    var entry=s.price;
+    var stop=side==='BUY'?entry-risk:side==='SELL'?entry+risk:null;
+    var target=side==='BUY'?entry+risk*1.6:side==='SELL'?entry-risk*1.6:null;
+    var li=document.createElement('li');
+    li.className='sig '+side.toLowerCase();
+    var arrow=side==='BUY'?'▲':side==='SELL'?'▼':'●';
+    var levels=side==='WAIT'?'EMA flat · no paper trade':fmt(entry)+' · SL '+fmt(stop)+' · T '+fmt(target);
+    li.innerHTML='<span class="sig-arrow" aria-hidden="true">'+arrow+'</span>'+
+      '<span class="sig-main"><span class="sig-top"><span class="sig-sym">'+s.name+'</span><span class="sig-side">'+side+'</span></span>'+
+      '<span class="sig-levels num">'+levels+'</span></span>'+
+      '<span class="sig-meta"><span class="sig-conf num">'+conf+'%</span><br><span class="num">'+ist(when)+'</span></span>';
+    li.dataset.side=side; li.dataset.sym=s.name; li.dataset.conf=conf;
+    return li;
+  }
+  var disc=document.getElementById('sig-wheel-disc');
+  var wheelState=document.getElementById('sig-wheel-state');
+  var wheelNote=document.getElementById('sig-wheel-note');
+  var discAngle=0, discMode='spin', settleFrom=0, settleTo=0, settleStart=0, lastFrame=0, spinSpeed=0.021;
+  function easeOut(t){return 1-Math.pow(1-t,3);}
+  function wheelLoop(now){
+    var dt=lastFrame?Math.min(50,now-lastFrame):16; lastFrame=now;
+    if(discMode==='spin'){ discAngle+=dt*spinSpeed; }
+    else if(discMode==='settle'){
+      var t=Math.min(1,(now-settleStart)/1250);
+      discAngle=settleFrom+(settleTo-settleFrom)*easeOut(t);
+      if(t>=1)discMode='hold';
+    }
+    if(disc)disc.style.transform='rotate('+discAngle+'deg)';
+    if(!reduced && !document.hidden)requestAnimationFrame(wheelLoop);
+    else if(!reduced)setTimeout(function(){requestAnimationFrame(wheelLoop);},600);
+  }
+  function pointWheel(li){
+    if(!li)return;
+    var side=li.dataset.side||'WAIT';
+    var center=side==='BUY'?0:side==='WAIT'?120:240;
+    // rotate disc so that segment centre stops under the fixed top needle, at least one full turn
+    var targetMod=((360-center)%360+360)%360;
+    var curMod=((discAngle%360)+360)%360;
+    var delta=((targetMod-curMod)+360)%360;
+    settleFrom=discAngle; settleTo=discAngle+360+delta; settleStart=performance.now(); discMode='settle';
+    wheelState.textContent=side;
+    wheelState.className='sig-wheel-state '+side.toLowerCase();
+    wheelNote.textContent=li.dataset.sym+' · '+li.dataset.conf+'% confidence · paper only, illustrative/delayed, not advice.';
+  }
+  if(reduced){discMode='hold';}
+  requestAnimationFrame(wheelLoop);
+  var now=Date.now();
+  for(var i=4;i>=0;i--){list.appendChild(makeSignal(new Date(now-i*42000)));}
+  // newest on top: reverse initial order
+  Array.prototype.slice.call(list.children).reverse().forEach(function(el){list.appendChild(el);});
+  pointWheel(list.firstChild);
+  if(reduced)return;
+  setInterval(function(){
+    if(document.hidden)return;
+    var fresh=makeSignal(new Date()); fresh.classList.add('fresh');
+    list.insertBefore(fresh,list.firstChild);
+    pointWheel(fresh);
+    setTimeout(function(){if(discMode==='hold')discMode='spin';},3200);
+    while(list.children.length>5)list.removeChild(list.lastChild);
+  },4500);
+
+  // AI strategy builder demo animation (illustrative only)
+  var aiBtn=document.getElementById('ai-build');
+  var aiSteps=document.getElementById('ai-steps');
+  var aiResult=document.getElementById('ai-result');
+  if(aiBtn){
+    aiBtn.addEventListener('click',function(){
+      if(aiBtn.disabled)return;
+      aiBtn.disabled=true; aiBtn.textContent='AI strategy bana raha hai…';
+      aiResult.className='ai-result'; aiResult.innerHTML='';
+      aiSteps.className='ai-steps show';
+      var steps=Array.prototype.slice.call(aiSteps.children);
+      steps.forEach(function(st,i){st.className='ai-step';st.querySelector('.tick').textContent=i+1;});
+      discMode='spin'; spinSpeed=reduced?0:0.32; // wheel fast spin
+      var delay=reduced?60:720;
+      steps.forEach(function(st,i){
+        setTimeout(function(){
+          if(i>0){steps[i-1].className='ai-step done';steps[i-1].querySelector('.tick').textContent='✓';}
+          st.className='ai-step active';
+        },i*delay);
+      });
+      setTimeout(function(){
+        steps[steps.length-1].className='ai-step done';
+        steps[steps.length-1].querySelector('.tick').textContent='✓';
+        spinSpeed=0.021;
+        var fresh=makeSignal(new Date()); fresh.classList.add('fresh');
+        list.insertBefore(fresh,list.firstChild);
+        while(list.children.length>5)list.removeChild(list.lastChild);
+        pointWheel(fresh); // wheel settles on result segment
+        setTimeout(function(){if(discMode==='hold')discMode='spin';},3200);
+        var side=fresh.dataset.side, score=side==='WAIT'?1:(2+Math.floor(Math.random()*3));
+        var levels=fresh.querySelector('.sig-levels').textContent;
+        aiResult.innerHTML='<h3>Paper result: '+fresh.dataset.sym+' · '+side+'</h3>'+
+          '<p class="num">'+levels+' · '+fresh.dataset.conf+'% confidence</p>'+
+          '<p>Validator demo score: <span class="score">'+score+'/5</span> — '+(score>=4?'CAUTION: paper-test karo':'REJECT/CAUTION: paper par hi rakho')+'</p>'+
+          '<p>Ye illustrative demo hai, delayed/example data par. PAPER ONLY — koi order nahi, profit guarantee nahi, advice nahi.</p>';
+        aiResult.className='ai-result show';
+        aiBtn.disabled=false; aiBtn.textContent='AI se strategy banao';
+      },steps.length*delay+250);
+    });
+  }
+})();
+
+// AI Coach: POST /api/ai (Cloudflare Pages Function, Inferway key as server secret).
+// Locally /api/ai does not exist -> graceful demo/offline reply, never fake "live AI".
+(function(){
+  var form=document.getElementById('coach-form'); if(!form)return;
+  var input=document.getElementById('coach-input'), send=document.getElementById('coach-send');
+  var log=document.getElementById('coach-log'), status=document.getElementById('coach-status');
+  var history=[];
+  function addMsg(cls,text,who){
+    var d=document.createElement('div'); d.className='msg '+cls;
+    if(who){var w=document.createElement('span');w.className='who';w.textContent=who;d.appendChild(w);}
+    d.appendChild(document.createTextNode(text));
+    log.appendChild(d); log.scrollTop=log.scrollHeight; return d;
+  }
+  function demoReply(q){
+    return 'Demo/offline jawab (live AI Cloudflare upload + INFERWAY_API_KEY secret ke baad chalega):\n\n'+
+      'Tumhara sawal: "'+q.slice(0,140)+'"\n\n'+
+      'Validator nazar se pehle ye 5 checks lagao:\n'+
+      '1) Sample size — 100+ trades hain? Kam hain toh result sirf kahani hai.\n'+
+      '2) Charges + slippage ke baad expectancy positive hai?\n'+
+      '3) Out-of-sample (unseen data) par bhi chali, ya sirf backtest me?\n'+
+      '4) 2× charges par bhi survive karti hai?\n'+
+      '5) Ek-do bade trades par hi poora profit tika hai toh concentration risk hai.\n\n'+
+      'Paper par test karo, live paisa nahi. Profit ki koi guarantee nahi — 1,277 candidates me se 0 pass hue hain, isiliye pehle reject karna seekho.';
+  }
+  function setLive(){
+    status.innerHTML='<span class="on">● Live AI connected</span> — jawab Inferway free AI se aa raha hai, key server-side secret me hai. Paper only, advice nahi.';
+  }
+  function ask(q){
+    addMsg('user',q);
+    var typing=addMsg('coach typing','Coach soch raha hai…','AI Coach');
+    send.disabled=true; send.textContent='Soch raha hai…';
+    var ctrl=('AbortController' in window)?new AbortController():null;
+    var timer=ctrl?setTimeout(function(){ctrl.abort();},25000):null;
+    fetch('/api/ai',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({message:q,history:history.slice(-6)}),
+      signal:ctrl?ctrl.signal:undefined})
+    .then(function(r){ if(timer)clearTimeout(timer); if(!r.ok)throw new Error('api '+r.status); return r.json(); })
+    .then(function(data){
+      var reply=(data&&data.reply)?String(data.reply):'';
+      if(!reply)throw new Error('empty');
+      typing.remove(); addMsg('coach',reply,'AI Coach'); setLive();
+      history.push({role:'user',content:q},{role:'assistant',content:reply});
+    })
+    .catch(function(){
+      if(timer)clearTimeout(timer);
+      typing.remove(); addMsg('coach',demoReply(q),'AI Coach · demo');
+      history.push({role:'user',content:q});
+    })
+    .then(function(){send.disabled=false;send.textContent='Coach se pucho';input.focus();});
+  }
+  form.addEventListener('submit',function(e){
+    e.preventDefault();
+    var q=input.value.trim(); if(!q)return;
+    input.value=''; ask(q);
+  });
+  input.addEventListener('keydown',function(e){
+    if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();form.requestSubmit();}
+  });
+  document.querySelectorAll('.coach-chip').forEach(function(chip){
+    chip.addEventListener('click',function(){ if(!send.disabled)ask(chip.textContent.trim()); });
+  });
+})();
+</script>
+</body>
+</html>
