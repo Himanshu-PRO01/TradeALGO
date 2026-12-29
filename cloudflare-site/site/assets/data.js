@@ -6,7 +6,7 @@
 window.TA_DATA = {
   paper: {
     net: -456,           // total net ₹ (after charges), cumulative -455.68
-    daysRecorded: 33,    // 90-day record me kitne din hue (21 Dec: 0 naye trades)
+    daysRecorded: 34,    // 90-day record me kitne din hue (21 Dec: 0 naye trades)
     daysTotal: 90,
     trades: 8,
     won: 5,
@@ -14,7 +14,7 @@ window.TA_DATA = {
     bestDay: 474,  bestDayLabel: "11 Nov 2026",
     worstDay: -604, worstDayLabel: "28 Oct 2026",
     firstDay: "7 Oct 2026",
-    lastRecorded: "25 Dec 2026"
+    lastRecorded: "29 Dec 2026"
   },
   rules: { dailyMaxLoss: 300, dailyProfitLock: 250 },
   capitalPlan: 5000,
