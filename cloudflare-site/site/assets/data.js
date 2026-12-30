@@ -5,16 +5,16 @@
    ============================================================ */
 window.TA_DATA = {
   paper: {
-    net: -456,           // total net ₹ (after charges), cumulative -455.68
-    daysRecorded: 34,    // 90-day record me kitne din hue (21 Dec: 0 naye trades)
+    net: -455,           // total net ₹ (after charges), cumulative -455.68
+    daysRecorded: 35,    // 90-day record me kitne din hue (21 Dec: 0 naye trades)
     daysTotal: 90,
-    trades: 8,
+    trades: 9,
     won: 5,
-    winPct: 62,
+    winPct: 56,
     bestDay: 474,  bestDayLabel: "11 Nov 2026",
-    worstDay: -604, worstDayLabel: "28 Oct 2026",
+    worstDay: -609, worstDayLabel: "30 Dec 2026",
     firstDay: "7 Oct 2026",
-    lastRecorded: "29 Dec 2026"
+    lastRecorded: "30 Dec 2026"
   },
   rules: { dailyMaxLoss: 300, dailyProfitLock: 250 },
   capitalPlan: 5000,
