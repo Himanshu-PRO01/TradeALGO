@@ -121,9 +121,34 @@ window.TA = (() => {
   function sma(a, n, i) { if (i < n - 1) return null; let s = 0; for (let k = i - n + 1; k <= i; k++) s += a[k]; return s / n; }
   function rsi(c, n, i) { if (i < n) return null; let g = 0, l = 0; for (let k = i - n + 1; k <= i; k++) { const d = c[k] - c[k - 1]; if (d > 0) g += d; else l -= d; } return l === 0 ? 100 : 100 - 100 / (1 + g / l); }
 
-  /* Bar-by-bar test, no look-ahead: signal on bar i, entry at the NEXT
-     bar's open. 2 bps slippage each side plus flat charges per trade. */
+  /* Bar-by-bar test, no look-ahead. Fill model (paper only): exchanges do
+     not take plain market orders from algos, so every order here is a LIMIT
+     order with price protection. Signal on bar i -> buy limit at
+     signalClose * (1 + protectionBps), valid for fillWindowBars next bar(s).
+     It fills only if a later bar trades at/below the limit (bar low <=
+     limit); fill price is the bar open when marketable, else the limit,
+     plus 2 bps slippage but NEVER worse than the limit. Unfilled signal =
+     no trade, no charges, counted separately. Exits work the same way in
+     reverse (sell limit at triggerClose * (1 - protectionBps)); an
+     unfilled exit leaves the position open and the order is re-sent at the
+     next bar's close. All-or-none: no partial fills are modelled.
+     Defaults: protection 10 bps, validity 1 bar. Both configurable via opts. */
   const SLIPPAGE = 0.0002; // 2 bps per side
+  const FILL_DEFAULTS = { protectionBps: 10, fillWindowBars: 1 };
+  /* Pure fill check for one bar. side "buy": fills if bar.l <= limit.
+     side "sell": fills if bar.h >= limit. Returns fill price (slippage
+     applied, clamped so it is never worse than the limit) or null. */
+  function limitFill(bar, limit, side) {
+    if (!bar || !(limit > 0)) return null;
+    if (side === "buy") {
+      if (!(bar.l <= limit)) return null;
+      const raw = Math.min(bar.o, limit);
+      return Math.min(limit, raw * (1 + SLIPPAGE));
+    }
+    if (!(bar.h >= limit)) return null;
+    const raw = Math.max(bar.o, limit);
+    return Math.max(limit, raw * (1 - SLIPPAGE));
+  }
   /* Causal local-linear-trend Kalman filter (level+slope), q=0.01, R=25.
      Uses only bars up to i — no look-ahead. Research version was 1h
      long/short; this website preset is long-only on 5m builder data. */
@@ -145,35 +170,58 @@ window.TA = (() => {
     const slopes = idea === "kalman" ? kalmanSlopes(closes) : null;
     const stopPct = risk === "safe" ? 0.0015 : risk === "bold" ? 0.004 : 0.0025;
     const charge = (opts && opts.charge != null) ? opts.charge : window.TA_DATA.chargePerTrade;
-    let pos = null, pending = false, trades = [], dayKey = "";
-    const close = (bar, why) => { const sell = bar.c * (1 - SLIPPAGE); const gross = sell - pos.entry; const slip = pos.rawEntry * SLIPPAGE + bar.c * SLIPPAGE; trades.push({ in: pos.t, out: bar.t, buy: pos.entry, sell, gross, charges: charge, slippage: slip, net: gross - charge, why }); pos = null; };
+    const protectionBps = (opts && opts.protectionBps != null) ? opts.protectionBps : FILL_DEFAULTS.protectionBps;
+    const fillWindowBars = Math.max(1, (opts && opts.fillWindowBars) || FILL_DEFAULTS.fillWindowBars);
+    const prot = protectionBps / 10000;
+    let pos = null, pendingEntry = null, pendingExit = null, trades = [], dayKey = "";
+    let signals = 0, unfilledSignals = 0, unfilledExits = 0;
+    const closeAt = (bar, sell, why) => { const gross = sell - pos.entry; const slip = pos.rawEntry * SLIPPAGE + sell * SLIPPAGE; trades.push({ in: pos.t, out: bar.t, buy: pos.entry, sell, gross, charges: charge, slippage: slip, net: gross - charge, why, limit: pos.limit }); pos = null; pendingExit = null; };
     for (let i = 50; i < cs.length; i++) {
       const d = new Date(cs[i].t * 1000).toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
-      if (d !== dayKey) { if (pos) close(cs[i - 1], "Day end"); pending = false; dayKey = d; }
-      if (pending && !pos) { pos = { entry: cs[i].o * (1 + SLIPPAGE), rawEntry: cs[i].o, t: cs[i].t }; pending = false; }
+      if (d !== dayKey) {
+        if (pendingEntry) { unfilledSignals++; pendingEntry = null; } // day-end cancels entry order
+        if (pos && !pendingExit) pendingExit = { limit: cs[i - 1].c * (1 - prot), why: "Day end" };
+        dayKey = d;
+      }
+      if (pendingExit && pos) {
+        const sell = limitFill(cs[i], pendingExit.limit, "sell");
+        if (sell != null) closeAt(cs[i], sell, pendingExit.why);
+        else { unfilledExits++; pendingExit = { limit: cs[i].c * (1 - prot), why: pendingExit.why }; } // re-send at new reference
+      }
+      if (pendingEntry && !pos) {
+        const fill = limitFill(cs[i], pendingEntry.limit, "buy");
+        if (fill != null) { pos = { entry: fill, rawEntry: Math.min(cs[i].o, pendingEntry.limit), limit: pendingEntry.limit, t: cs[i].t }; pendingEntry = null; }
+        else if (--pendingEntry.barsLeft <= 0) { unfilledSignals++; pendingEntry = null; }
+      }
       const s20 = sma(closes, 20, i), s50 = sma(closes, 50, i), r = rsi(closes, 14, i), p = closes[i];
-      if (pos) {
-        if (p <= pos.entry * (1 - stopPct)) close(cs[i], "Stop-loss hit");
-        else if (p >= pos.entry * (1 + stopPct * 2)) close(cs[i], "Target hit");
-        else if (idea === "trend" && s20 < s50) close(cs[i], "Trend turned down");
-        else if (idea === "pullback" && r > 65) close(cs[i], "Recovered");
-        else if (idea === "fade" && r > 55) close(cs[i], "Back to normal");
-        else if (idea === "kalman" && slopes[i] < 0 && slopes[i - 1] >= 0) close(cs[i], "Kalman slope flipped down");
-      } else {
+      if (pos && !pendingExit) {
+        let why = null;
+        if (p <= pos.entry * (1 - stopPct)) why = "Stop-loss hit";
+        else if (p >= pos.entry * (1 + stopPct * 2)) why = "Target hit";
+        else if (idea === "trend" && s20 < s50) why = "Trend turned down";
+        else if (idea === "pullback" && r > 65) why = "Recovered";
+        else if (idea === "fade" && r > 55) why = "Back to normal";
+        else if (idea === "kalman" && slopes[i] < 0 && slopes[i - 1] >= 0) why = "Kalman slope flipped down";
+        if (why && i + 1 < cs.length) pendingExit = { limit: p * (1 - prot), why };
+      } else if (!pos && !pendingEntry) {
         let enter = false;
         if (idea === "trend") enter = s20 > s50 && r > 50 && r < 75;
         if (idea === "pullback") enter = s20 > s50 && r < 40;
         if (idea === "breakout") { const hi = Math.max(...closes.slice(i - 24, i)); enter = p > hi && r > 55; }
         if (idea === "fade") enter = r < 30;
         if (idea === "kalman") enter = slopes[i] > 0 && slopes[i - 1] <= 0;
-        if (enter && i + 1 < cs.length) pending = true; // fill next bar open, never signal close
+        if (enter && i + 1 < cs.length) { signals++; pendingEntry = { limit: p * (1 + prot), barsLeft: fillWindowBars }; }
       }
     }
-    if (pos) close(cs[cs.length - 1], "Test ended");
+    if (pendingEntry) unfilledSignals++;
+    if (pos) closeAt(cs[cs.length - 1], cs[cs.length - 1].c * (1 - SLIPPAGE), "Test ended (marked at last close, not a fill)");
     const net = trades.reduce((a, t) => a + t.net, 0), gross = trades.reduce((a, t) => a + t.gross, 0);
     const won = trades.filter(t => t.net > 0).length;
     let eq = 0, peak = 0, worst = 0; trades.forEach(t => { eq += t.net; peak = Math.max(peak, eq); worst = Math.min(worst, eq - peak); });
-    return { trades, net, gross, won, worst, charges: trades.length * charge, slippage: trades.reduce((a, t) => a + t.slippage, 0) };
+    return { trades, net, gross, won, worst, charges: trades.length * charge, slippage: trades.reduce((a, t) => a + t.slippage, 0),
+      signals, filledSignals: signals - unfilledSignals, unfilledSignals, unfilledExits,
+      fillModel: { type: "limit-price-protection", protectionBps, fillWindowBars, partialFills: false,
+        label: "Paper only · Limit order with price protection (" + protectionBps + " bps), unfilled signals are not counted as trades and pay no charges. All-or-none fills." } };
   }
 
   function drawChart(canvas, cs, opts) {
@@ -668,5 +716,5 @@ window.TA = (() => {
       instrument:o.instrument||"NIFTY",direction:dir,lot,capital,trades,net:all.net,won:all.won,worst,
       charges:trades.reduce((a,t)=>a+t.charges,0),oos,oosNote:trades.length>=5?"":"insufficient trades for OOS",inSample:agg(trades.slice(0,split))};
   }
-  return { loadData, bsPrice, nextExpiryISO, parseAiStrategy, parseRationaleCheck, parseValidation, marketSummary, validateStrategy, optionsSpreadBacktest, loadSpot, readPerOrderFee, spotAfterInstrumentChange, suggestStrikes, capitalFitExample, BROKERS, marketOpen, fmtINR, signed, fmtTime, fmtDate, sma, rsi, backtest, drawChart, creditSpread, INSTRUMENTS, attachChartHover, pulseLatestCandle, redrawVisibleCharts, startLivePolling, stopLivePolling, lastFetchAge, fmtAge, get source() { return source; } };
+  return { loadData, bsPrice, nextExpiryISO, parseAiStrategy, parseRationaleCheck, parseValidation, marketSummary, validateStrategy, optionsSpreadBacktest, loadSpot, readPerOrderFee, spotAfterInstrumentChange, suggestStrikes, capitalFitExample, BROKERS, marketOpen, fmtINR, signed, fmtTime, fmtDate, sma, rsi, backtest, limitFill, FILL_DEFAULTS, drawChart, creditSpread, INSTRUMENTS, attachChartHover, pulseLatestCandle, redrawVisibleCharts, startLivePolling, stopLivePolling, lastFetchAge, fmtAge, get source() { return source; } };
 })();
