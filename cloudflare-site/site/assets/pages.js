@@ -154,7 +154,7 @@ breakeven: () => hero("OPTION BREAKEVEN & RUIN", "Know the maths before buying o
  <button class="btn" id="obBtn">Run synthetic spread backtest (paper)</button><div id="obOut"></div>
  <div class="note">Costs are estimates (brokerage, STT, exchange, SEBI, stamp, GST, slippage) — your broker's actual charges may differ. Max profit is before costs. No profit is guaranteed; a credit spread can still lose its full max loss.</div>`,
 
-backtest: () => hero("BACKTEST", "Check an idea on past real data", "Real NIFTY 5-minute candles, bar by bar, next-bar entry, no look-ahead, charges and slippage included. Past results do not guarantee future profit.") + `
+backtest: () => hero("BACKTEST", "Check an idea on past real data", "Real NIFTY 5-minute candles, bar by bar, limit order with price protection (unfilled signals are not counted), no look-ahead, charges and slippage included. Past results do not guarantee future profit.") + `
  <div class="tabs" id="btTabs">
   <button class="sel" data-t="ready">Tested & ready-made</button>
   <button data-t="photo">AI photo-to-strategy</button>
@@ -183,7 +183,7 @@ testlab: () => hero("TEST LAB", "Is the result real, or luck?", "A strategy must
 research: () => hero("MARKET RESEARCH", "What is NIFTY doing?", "Trend, momentum and volatility from real 5-minute candles. Facts first, opinion second.") + `
  <div class="grid" id="rsGrid"><div class="card"><h3>Loading real data…</h3><div class="sub">If data cannot load, this page says so. No fake readings.</div></div></div>`,
 
-builder: () => hero("STRATEGY BUILDER", "Build a strategy in 3 easy steps", "Pick an idea, pick your test money and risk, then run the test on real NIFTY 5-minute data. Charges and 2 bps slippage are counted; entry fills at the next bar open, never the signal close. No fake results — if real data cannot load, no test runs. After the test, use <b>🔬 Validate</b> to run statistical checks + AI coach review — the tool that helps you reject bad strategies before losing money on them.") + `
+builder: () => hero("STRATEGY BUILDER", "Build a strategy in 3 easy steps", "Pick an idea, pick your test money and risk, then run the test on real NIFTY 5-minute data. Charges and 2 bps slippage are counted; entry is a limit order with price protection from the signal price — if the next bar never trades at your limit, the signal is unfilled and is not counted as a trade. No fake results — if real data cannot load, no test runs. After the test, use <b>🔬 Validate</b> to run statistical checks + AI coach review — the tool that helps you reject bad strategies before losing money on them.") + `
  <h3 class="step">Step 1 — Pick an idea</h3>
  <div class="choices" id="ideaChoices">
   <button class="card choice sel" data-idea="trend"><b>Going up — go with it</b><span>Buy when the short trend is above the long trend. Sell when it turns down.</span></button>

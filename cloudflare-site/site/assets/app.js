@@ -135,6 +135,7 @@ function resultHTML(r, cs, capital) {
   return `<div class="card" style="margin-top:16px"><span class="pill green">REAL DATA</span>
   <p class="sub" style="font-size:14px">Source: ${TA.source} · ${cs.length.toLocaleString("en-IN")} five-minute candles · ${TA.fmtDate(cs[0].t)} to ${TA.fmtDate(cs[cs.length-1].t)} · Last price ${TA.fmtINR(cs[cs.length-1].c,2)} · Per 1 unit of index${capital ? `, test money ${TA.fmtINR(capital)} for scale` : ""}.</p>
   <div class="big ${r.net >= 0 ? "pos" : "neg"}" style="margin-top:10px">${TA.signed(r.net)} after charges</div>
+  <p class="sub" style="font-size:15px">${r.fillModel ? r.fillModel.label : ""} ${r.signals != null ? `${r.signals} signals, ${r.filledSignals} filled, ${r.unfilledSignals} unfilled (not counted).` : ""}</p>
   <p class="sub" style="font-size:15px"><b>${r.trades.length} trades</b> · ${r.won} won · ${r.trades.length - r.won} lost · Before charges ${TA.signed(r.gross)} · Charges ${TA.fmtINR(r.charges)} (approx ₹${D.chargePerTrade}/trade) · Worst fall −${TA.fmtINR(Math.abs(r.worst))}</p>
   <p class="sub" style="font-size:15px">${r.net > 0 ? "This idea made money in this period after charges — still not proof it will repeat. Paper trade it before any real money." : "This idea lost money after charges in this period. Do not use real money on it."}</p>
   <div class="tablewrap"><table><tr><th>Bought at</th><th>Buy price</th><th>Sell price</th><th>Before charges (₹)</th><th>Charges (₹)</th><th>Final profit/loss (₹)</th><th>Why it closed</th></tr>
@@ -157,9 +158,9 @@ async function runAll(outId, risks) {
     }
     rows.sort((a, b) => b.net - a.net);
     out.innerHTML = `<div class="card" style="margin-top:16px"><span class="pill green">REAL DATA</span>
-     <p class="sub">${TA.source} · ${cs.length.toLocaleString("en-IN")} candles · ${TA.fmtDate(cs[0].t)} to ${TA.fmtDate(cs[cs.length-1].t)} · per 1 unit, charges approx ₹${window.TA_DATA.chargePerTrade}/trade.</p>
-     <div class="tablewrap"><table><tr><th>Idea</th><th>Risk</th><th>Trades</th><th>Won</th><th>Before charges</th><th>Charges</th><th>Final</th><th>Worst fall</th></tr>
-     ${rows.map(r => `<tr><td>${r.idea}</td><td>${r.risk}</td><td>${r.trades.length}</td><td>${r.won}</td><td>${TA.signed(r.gross)}</td><td>${TA.fmtINR(r.charges)}</td><td class="${r.net >= 0 ? "pos" : "neg"}"><b>${TA.signed(r.net)}</b></td><td>−${TA.fmtINR(Math.abs(r.worst))}</td></tr>`).join("")}
+     <p class="sub">${TA.source} · ${cs.length.toLocaleString("en-IN")} candles · ${TA.fmtDate(cs[0].t)} to ${TA.fmtDate(cs[cs.length-1].t)} · per 1 unit, charges approx ₹${window.TA_DATA.chargePerTrade}/trade. Paper only · limit order with price protection, unfilled signals are not counted.</p>
+     <div class="tablewrap"><table><tr><th>Idea</th><th>Risk</th><th>Trades</th><th>Unfilled signals</th><th>Won</th><th>Before charges</th><th>Charges</th><th>Final</th><th>Worst fall</th></tr>
+     ${rows.map(r => `<tr><td>${r.idea}</td><td>${r.risk}</td><td>${r.trades.length}</td><td>${r.unfilledSignals ?? 0}</td><td>${r.won}</td><td>${TA.signed(r.gross)}</td><td>${TA.fmtINR(r.charges)}</td><td class="${r.net >= 0 ? "pos" : "neg"}"><b>${TA.signed(r.net)}</b></td><td>−${TA.fmtINR(Math.abs(r.worst))}</td></tr>`).join("")}
      </table></div>
      <p class="sub">Fewer than 100 trades is not proof. A green row here still needs paper trading before any real money.</p></div>`;
   } catch (e) { out.innerHTML = dataFail; }
